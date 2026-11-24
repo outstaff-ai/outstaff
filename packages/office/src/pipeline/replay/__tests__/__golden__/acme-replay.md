@@ -8,7 +8,7 @@ How to read it:
 - A merge re-checks the repository's other open pull requests and raises `pr.conflicted`, `pr.behind_base` or `pr.base_merged` for every pull request the merge changed something under; those rows say derived.
 - A change to the policies that changes a decision changes this file: review the difference like any other.
 
-**62 events** (5 derived from merges).
+**65 events** (5 derived from merges).
 
 ## A stacked pull request series merges
 
@@ -137,8 +137,17 @@ How to read it:
 | 61 | `ticket.commented` ACME-201 by ada.admin | wake priya (ticket_comment): _ada.admin commented on ACME-201, where you asked them something: this is their answer to you. Act on it: continue the work you held for it, on whichever ticket that is (for example the one you are blocked on, or a parent you were splitting), and say there what you did. It is a trusted human's word, so it starts new work a teammate's mention cannot, such as filing the tickets it confirms. If it does not answer what you asked, answer it on ACME-201 and keep waiting. ACME-201's status now: done. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work._ |
 | 62 | `ticket.commented` ACME-201 by ada.admin | (drop: no policy matched) |
 
+## The PM answers a blocked ticket in a mention and gives it back: one assigned round
+
+| # | Event | Decisions |
+| - | - | - |
+| 63 | `agent.handed_back` ACME-195 by kofi | (drop: the team's PM, priya, unblocks it: hand_back_blocked_to_pm gives it to them)<br>move ACME-195 to blocked (for kofi)<br>assign ACME-195 to agent priya (for kofi)<br>wake priya (unblock): _kofi handed ACME-195 back as blocked, and it is assigned to you to unblock. Try everything before involving a human: answer from what you know, find the information, or ask the right teammate with `ost ask`. You start no new work: file no ticket and open no pull request (both are refused in this round); a workaround that needs new work is a proposal for the human. When it is unblocked, comment the answer on the ticket and assign it back to kofi. Only if a human is needed, assign it to the requester, ada.admin, with a comment that says exactly what is needed. If all it waits on is a review the human already has (the ticket or its pull request is in review with them), nothing is blocked: leave it, send no new message, and hand back silent._ |
+| 64 | `ticket.commented` ACME-195 by priya | wake kofi (asked): _priya mentioned you in a comment on ACME-195. Read the comment and judge first whether anything in it is for you: a question you can answer, or an action that is yours. If something is, answer it, or do what it asks, on the ticket, once. If nothing is, end the round silently: no comment and no message; finish with `ost handback silent` and a one-line journal note. Never restate what someone else already said or asked. The ticket stays with its assignee: leave its assignee and status as they are, unless the comment asks you to take the ticket over. ACME-195's status now: blocked. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work._ |
+| 65 | `ticket.assigned` ACME-195 by priya | wake kofi (assigned): _ACME-195 is assigned to you. Work on it the way the repository asks._ |
+
 ## Coalescing
 
-The pipeline's 30 wakes become 28 runs when wakes for the same person and subject within the window are folded together.
+The pipeline's 33 wakes become 30 runs when wakes for the same person and subject within the window are folded together.
 
 - sam, review_feedback on pr acme-example/shop#60: 3 events (replay:s3-changes, replay:s3-comment-1, replay:s3-comment-2)
+- kofi, assigned on ticket ACME-195: 2 events (replay:s13-answer, replay:s13-assigned); the assigned wake won over asked
