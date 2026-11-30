@@ -4,10 +4,14 @@ import { assigned, ticketComment, type Action } from "#/scripts.js";
 
 const base = { itemId: "w9", journal: "", feedback: [], conventionFiles: [] };
 
-/** Plays a script, answering each tool call by its name, and returns the calls and the final message. */
+/**
+ * Plays a script, answering each tool call by its name, and returns the calls and the final message. `refuse` names
+ * the calls the agent refuses, with the error the script then gets.
+ */
 async function play(
   script: AsyncGenerator<Action, string, string>,
   answers: Record<string, string | (() => string)>,
+  refuse: (a: Action) => string | false = () => false,
 ) {
   const tools: { tool: string; input: Record<string, unknown> }[] = [];
   let step = await script.next();
@@ -15,6 +19,12 @@ async function play(
     const a = step.value;
     if (a.type === "tool") {
       tools.push({ tool: a.tool, input: a.input });
+    }
+
+    const refused = refuse(a);
+    if (refused) {
+      step = await script.throw(new Error(refused));
+      continue;
     }
 
     const answer = a.type === "tool" ? answers[a.tool] : undefined;
@@ -104,6 +114,38 @@ describe("the PM waiting on the human's word on a design ticket", () => {
         },
       },
       { tool: "handback", input: { status: "silent" } },
+    ]);
+
+    expect(r.text).toBe("Split SHOP-60 into SHOP-70, SHOP-71.");
+  });
+
+  it("files the build tickets once and hands back saying there is nothing to keep when the lesson check refuses", async () => {
+    let n = 70;
+    const r = await play(
+      ticketComment({
+        ...base,
+        kind: "ticket_comment",
+        title: "ticket comment: SHOP-61 Design the gift card page",
+        ticket: "SHOP-61",
+        answersAsker: true,
+        feedback: [{ kind: "ticket_comment", body: "All good.", threads: [] }],
+      }),
+      {
+        ticket_show:
+          "SHOP-61: Design the gift card page\nComments (1):\n- Pia Novak: @ada-admin please confirm that revision; then I split SHOP-60 into build tickets.",
+        ticket_create: () => `Created SHOP-${n++}.`,
+      },
+      (a) =>
+        a.type === "tool" &&
+        a.tool === "handback" &&
+        !a.input["nothingToKeep"] &&
+        "Not handed back yet: ... hand back again with --nothing-to-keep.",
+    );
+
+    expect(r.tools.filter((t) => t.tool === "ticket_create")).toHaveLength(BUILD_TICKETS.length);
+    expect(r.tools.slice(-2)).toEqual([
+      { tool: "handback", input: { status: "silent" } },
+      { tool: "handback", input: { status: "silent", nothingToKeep: true } },
     ]);
 
     expect(r.text).toBe("Split SHOP-60 into SHOP-70, SHOP-71.");

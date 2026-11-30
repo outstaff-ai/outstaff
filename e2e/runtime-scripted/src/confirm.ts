@@ -1,4 +1,5 @@
 import type { ItemContext } from "./prompt.js";
+import { handBack } from "./handback.js";
 import type { Action, Script } from "./scripts.js";
 
 /** The build tickets the PM splits a parent into once the human confirmed its design. */
@@ -36,14 +37,10 @@ export async function* askToConfirm(
     input: { key, body: `Blocked: waiting for ada-admin to confirm the design on ${design}.` },
   };
 
-  yield {
-    type: "tool",
-    tool: "handback",
-    input: {
-      status: "blocked",
-      message: `${key} needs ada-admin to confirm the design on ${design}.`,
-    },
-  };
+  yield* handBack({
+    status: "blocked",
+    message: `${key} needs ada-admin to confirm the design on ${design}.`,
+  });
 
   return `Asked ada-admin to confirm the design on ${design}.`;
 }
@@ -79,6 +76,6 @@ export async function* splitOnAnswer(ctx: ItemContext, key: string): Script {
     },
   };
 
-  yield { type: "tool", tool: "handback", input: { status: "silent" } };
+  yield* handBack({ status: "silent" });
   return `Split ${parent} into ${filed.join(", ")}.`;
 }
