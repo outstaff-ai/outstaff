@@ -256,6 +256,17 @@ describe("the office link", () => {
     expect(dash.of("health")[1]!.payload.summary).toEqual({ ok: 1, warn: 0, fail: 0 });
   });
 
+  it("forbids act unless the team file allows actions", async () => {
+    start();
+    await connected();
+    expect(
+      await dash.request({
+        method: "act",
+        params: { item: "w1", action: "unblock", by: "dashboard", note: "Use the sandbox." },
+      }),
+    ).toEqual({ id: expect.any(String), error: { code: "forbidden", message: expect.any(String) } });
+  });
+
   it("answers an unknown method, bad params, a failure and a request that takes too long with an error", async () => {
     let hang = false;
     let broken = false;
