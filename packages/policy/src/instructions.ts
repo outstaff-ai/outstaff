@@ -155,12 +155,20 @@ function milestoneVariables({ ticket, state }: EvaluationContext): Record<string
 const requesterOf = ({ ticket, state, opts }: EvaluationContext): string =>
   (ticket ? state.requester(ticket) : undefined) ?? opts.fallbackRequester ?? "";
 
-/** Free text from outside as a block quote, so it reads as quoted words and not as the instruction around it. */
+/** An `@` followed by a joiner is no mention: posted as the agent, a note must not wake anyone. */
+const defanged = (text: string): string => text.replaceAll("@", "@\u200d");
+
+/**
+ * Free text from outside as a block quote, so it reads as quoted words and not as the instruction around it, with its
+ * mentions broken. Empty when there is nothing to quote.
+ */
 const quoted = (text: string): string =>
-  text
-    .split(/\r?\n/)
-    .map((line) => `> ${line}`)
-    .join("\n");
+  text.trim() === ""
+    ? ""
+    : defanged(text)
+        .split(/\r?\n/)
+        .map((line) => `> ${line}`)
+        .join("\n");
 
 /** Every instruction variable for an event, unavailable ones empty. */
 export function instructionVariables(

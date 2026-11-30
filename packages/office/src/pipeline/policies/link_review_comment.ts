@@ -10,6 +10,12 @@ const comment: ActSpec = {
   note: "",
 };
 
+/** The same, when the dashboard left no note: nothing to quote. */
+const bare: ActSpec = {
+  ...comment,
+  ops: [{ comment: "Review requested from the dashboard (not signed in), as {{by}} says so." }],
+};
+
 export const policy = definePolicy({
   id: "link_review_comment",
   summary:
@@ -19,6 +25,6 @@ export const policy = definePolicy({
   decides: acts(comment).decides,
   decide: (event, ctx) =>
     event.data["action"] === "review"
-      ? ctx.act(comment)
+      ? ctx.act(event.data["note"] ? comment : bare)
       : [{ type: "drop", reason: "the dashboard did not ask for a review" }],
 });

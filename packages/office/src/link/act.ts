@@ -93,9 +93,10 @@ export async function act(opts: OfficeLinkOptions, id: string, p: Params): Promi
   }
 
   const at = opts.clock.now().toISOString();
-  await opts.judge?.(event(opts, p, ticket), {
+  await opts.judge(event(opts, p, ticket), {
     source: "link",
-    externalId: `${p.action}:${item.id}:${at}`,
+    // To the minute, so a double click or a resend is one act and a later request is another.
+    externalId: `${p.action}:${item.id}:${at.slice(0, 16)}`,
   });
 
   const found = await findItem(opts.store, item.id);

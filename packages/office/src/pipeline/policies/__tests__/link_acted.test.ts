@@ -44,6 +44,14 @@ describe("link_unblock_to_agent", () => {
     });
   });
 
+  it("breaks an @handle in the note, so it wakes no one", () => {
+    const world = { tickets: { "ACME-3": t("blocked", "sam") } };
+    const decisions = traceOf(acted("unblock", "Ask @kwame."), world).decisions;
+    const body = JSON.stringify(decisions.filter((d) => d.policy === "link_unblock_to_agent"));
+    expect(body).toContain("> Ask @\u200dkwame.");
+    expect(body).not.toContain("@kwame");
+  });
+
   it("does nothing when a human has moved the ticket on, or for a review", () => {
     expect(
       judge("link_unblock_to_agent", acted("unblock", "Go."), {
@@ -69,6 +77,19 @@ describe("link_review_comment", () => {
     expect(
       traceOf(acted("review", "Please look."), world).decisions.some((d) => d.type === "wake"),
     ).toBe(false);
+  });
+
+  it("posts no empty quote without a note, and breaks an @handle in one", () => {
+    const world = { tickets: { "ACME-3": t("review", "sam") } };
+    const bodyOf = (note?: string) =>
+      JSON.stringify(
+        traceOf(acted("review", note), world).decisions.filter(
+          (d) => d.policy === "link_review_comment",
+        ),
+      );
+    expect(bodyOf()).toContain("as dash says so.");
+    expect(bodyOf()).not.toContain("> ");
+    expect(bodyOf("cc @kwame")).not.toContain("@kwame");
   });
 
   it("does nothing for an unblock or a ticket not in review", () => {

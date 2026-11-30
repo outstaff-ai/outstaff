@@ -77,7 +77,7 @@ describe("act", () => {
     expect(judged).toEqual([
       {
         source: "link",
-        externalId: `unblock:${id}:2026-11-30T10:00:00.000Z`,
+        externalId: `unblock:${id}:2026-11-30T10:00`,
         event: {
           type: "link.acted",
           subject: { ticket: "ACME-7" },
