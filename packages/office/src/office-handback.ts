@@ -191,3 +191,14 @@ export function createHandedBack(deps: {
     log.info(handedBackText(item), { person: item.person });
   };
 }
+
+/** An item the scheduler blocked: the report the blocked agent owes the requester, queued so the agent posts it as itself. */
+export const reportBlocked =
+  (desk: () => { blocked(item: WorkItem, reason: string): Promise<void> }, log: Logger) =>
+  async (b: { item: WorkItem; reason: string }) => {
+    try {
+      await desk().blocked(b.item, b.reason);
+    } catch (error) {
+      log.warn("could not report a blocked item", { item: b.item.id, error: String(error) });
+    }
+  };

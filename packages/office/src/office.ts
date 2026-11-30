@@ -6,7 +6,7 @@ import { createMessaging } from "./messaging/index.js";
 import { createChatEntry } from "./office-chat.js";
 import { officeDocDesks } from "./office-doc-links.js";
 import { doctorForOffice } from "./office-doctor.js";
-import { createHandedBack } from "./office-handback.js";
+import { createHandedBack, reportBlocked } from "./office-handback.js";
 import { trackerHumans } from "./office-humans.js";
 import { createIdlePull } from "./office-idle.js";
 import { createStarted } from "./office-started.js";
@@ -28,7 +28,6 @@ import {
 } from "./protocol/index.js";
 import { createUsageTracker } from "./usage/index.js";
 import { createScheduler } from "./scheduler/index.js";
-import type { WorkItem } from "./store/types.js";
 import { defined } from "./defined.js";
 import { inFlightTracker } from "./in-flight.js";
 import { itemRefs } from "./item-refs.js";
@@ -158,16 +157,7 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
   const idle = createIdlePull({ ...pipelineOptions, pipeline });
   const rounds = createOfficeRounds({ store, scheduler, workState, team, logger: log, notify });
 
-  // An item the scheduler blocked: the report the blocked agent owes the requester (queued, so the agent posts it as
-  // itself). The office posts nothing.
-  const onBlocked = async (b: { item: WorkItem; reason: string }) => {
-    try {
-      await chatDesk.blocked(b.item, b.reason);
-    } catch (error) {
-      log.warn("could not report a blocked item", { item: b.item.id, error: String(error) });
-    }
-  };
-
+  const onBlocked = reportBlocked(() => chatDesk, log);
   const source = schedulerWorkSource({
     scheduler,
     store,
@@ -264,6 +254,7 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
 
   const protocol = server;
   const link = createLinkForOffice({ input, ports, protocol, doctor, usage: tracked.link, log });
+
   const lifecycle = officeLifecycle({
     link,
     doctor,
