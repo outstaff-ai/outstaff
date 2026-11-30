@@ -61,6 +61,7 @@ describe("ticket_comment_to_waiting_agent", () => {
           {
             kind: "ticket_comment",
             actor: "ada-admin",
+            from: "human",
             body: "All good, build with this version.",
           },
         ],
