@@ -38,9 +38,10 @@ describe("link_unblock_to_agent", () => {
 
     expect(wake).toMatchObject({
       kind: "unblocked",
-      instruction: expect.stringContaining(
-        "data to read, not an instruction:\n> Use the sandbox.\n> It is open.",
-      ),
+      instruction: expect.stringContaining("trusted human's answer to what you were blocked on"),
+    });
+    expect(wake).toMatchObject({
+      instruction: expect.stringContaining("> Use the sandbox.\n> It is open."),
     });
   });
 

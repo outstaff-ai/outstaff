@@ -144,6 +144,15 @@ describe("parseTeamConfig", () => {
     });
   });
 
+  it("requires a wss:// link url when link actions are on", () => {
+    const link = (url: string, actions: boolean) =>
+      parseTeamConfig({ ...valid(), link: { url, actions } }).ok;
+
+    expect(link("ws://ops.acme.example/link", false)).toBe(true);
+    expect(link("ws://ops.acme.example/link", true)).toBe(false);
+    expect(link("wss://ops.acme.example/link", true)).toBe(true);
+  });
+
   it("keeps what the team sets in policies and fills the rest with defaults", () => {
     const r = parseTeamConfig({
       ...valid(),
