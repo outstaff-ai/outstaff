@@ -264,7 +264,10 @@ describe("the office link", () => {
         method: "act",
         params: { item: "w1", action: "unblock", by: "dashboard", note: "Use the sandbox." },
       }),
-    ).toEqual({ id: expect.any(String), error: { code: "forbidden", message: expect.any(String) } });
+    ).toEqual({
+      id: expect.any(String),
+      error: { code: "forbidden", message: expect.any(String) },
+    });
   });
 
   it("answers an unknown method, bad params, a failure and a request that takes too long with an error", async () => {
