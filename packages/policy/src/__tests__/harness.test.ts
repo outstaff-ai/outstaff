@@ -67,6 +67,12 @@ describe("describeProposal", () => {
       "act for sam: move ACME-1 (note: n)",
     );
 
+    const onTicket = { op: "comment" as const, on: { ticket: "ACME-2" }, body: "b" };
+    const onDoc = { op: "comment" as const, on: { doc: "42" }, body: "b" };
+    expect(describeProposal({ type: "act", as: "sam", ops: [onTicket, onDoc], reason: "r" })).toBe(
+      "act for sam: comment ACME-2, comment 42",
+    );
+
     expect(describeProposal({ type: "suppress", person: "sam", reason: "frozen" })).toBe(
       "suppress waking sam: frozen",
     );
