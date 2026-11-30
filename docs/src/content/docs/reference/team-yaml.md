@@ -1529,7 +1529,7 @@ Where the office connects, for example wss://ops.acme.example/link.
 
 ### link.actions
 
-Let the service act on work items over the link: unblock a blocked item and ask for review of one in review (the `act` method), each a tracker comment and status. Anyone who can reach the service can then do it, since the link carries no user identity. Default off; the office answers `forbidden` while it is.
+Let the service act on work items over the link: unblock a blocked item and ask for review of one in review (the `act` method), each a tracker comment and status. The dashboard counts as a trusted channel for that one item, since the link carries no user identity, so `url` must then be `wss://`. Default off; the office answers `forbidden` while it is.
 
 - Type: `boolean`
 - Optional
