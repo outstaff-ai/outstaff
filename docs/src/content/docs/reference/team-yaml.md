@@ -1527,6 +1527,14 @@ Where the office connects, for example wss://ops.acme.example/link.
 - Required
 - Must match `^wss?:\/\/\S+$`
 
+### link.actions
+
+Let the service act on work items over the link: unblock a blocked item and ask for review of one in review (the `act` method), each a tracker comment and status. Anyone who can reach the service can then do it, since the link carries no user identity. Default off; the office answers `forbidden` while it is.
+
+- Type: `boolean`
+- Optional
+- Default: `false`
+
 ## policies
 
 Team-wide guardrails, message style and switches for what outstaff does on its own.

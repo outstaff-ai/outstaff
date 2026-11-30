@@ -380,6 +380,19 @@ describe("the office link messages", () => {
     expect(bad).toMatchObject({ ok: false, id: "r2", problem: expect.stringContaining("limit") });
   });
 
+  it("reads an `act` request, and refuses an action it does not know or a note that is too long", () => {
+    const act = (params: unknown) =>
+      decodeLinkMessage(
+        JSON.stringify({ type: "request", payload: { id: "a1", method: "act", params } }),
+      );
+
+    expect(act({ item: "i1", action: "unblock", by: "dashboard", note: "Go." }).ok).toBe(true);
+    expect(act({ item: "i1", action: "review", by: "dashboard" }).ok).toBe(true);
+    expect(act({ item: "i1", action: "cancel", by: "dashboard" }).ok).toBe(false);
+    expect(act({ item: "i1", action: "review" }).ok).toBe(false);
+    expect(act({ item: "i1", action: "review", by: "d", note: "x".repeat(2001) }).ok).toBe(false);
+  });
+
   it("describes every message and method, and the committed reference page is current (run `pnpm --filter @outstaff/protocol run docs:protocol`)", () => {
     expect(Object.keys(LINK_MESSAGE_META).toSorted()).toEqual(
       linkMessageSchema.options.map((o) => o.shape.type.value).toSorted(),

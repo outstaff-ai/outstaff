@@ -42,6 +42,8 @@ export const INSTRUCTION_VARIABLES = [
   "recovered",
   "why",
   "stale",
+  "by",
+  "note",
 ] as const;
 
 const isCause = (v: unknown): v is MergeCause =>
@@ -153,6 +155,13 @@ function milestoneVariables({ ticket, state }: EvaluationContext): Record<string
 const requesterOf = ({ ticket, state, opts }: EvaluationContext): string =>
   (ticket ? state.requester(ticket) : undefined) ?? opts.fallbackRequester ?? "";
 
+/** Free text from outside as a block quote, so it reads as quoted words and not as the instruction around it. */
+const quoted = (text: string): string =>
+  text
+    .split(/\r?\n/)
+    .map((line) => `> ${line}`)
+    .join("\n");
+
 /** Every instruction variable for an event, unavailable ones empty. */
 export function instructionVariables(
   ctx: EvaluationContext,
@@ -177,6 +186,8 @@ export function instructionVariables(
     recovered: recoveredOf(event),
     why: stringOf(event.data["why"]),
     stale: staleOf(event.data["tickets"]),
+    by: stringOf(event.data["by"]),
+    note: quoted(stringOf(event.data["note"])),
   };
 }
 

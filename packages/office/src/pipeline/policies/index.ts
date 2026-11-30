@@ -12,6 +12,8 @@ import { policy as handBackDone } from "./hand_back_done.js";
 import { policy as handBackSilentRestores } from "./hand_back_silent_restores.js";
 import { policy as idlePullsNext } from "./idle_pulls_next.js";
 import { policy as linkDocOnTicket } from "./link_doc_on_ticket.js";
+import { policy as linkReviewComment } from "./link_review_comment.js";
+import { policy as linkUnblockToAgent } from "./link_unblock_to_agent.js";
 import { policy as linkPrOnTicket } from "./link_pr_on_ticket.js";
 import { policy as mergeChecksFailedToAgent } from "./merge_checks_failed_to_agent.js";
 import { policy as mergedClosesTicket } from "./merged_closes_ticket.js";
@@ -70,6 +72,8 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   docCommentToAgent,
   docCommentToMentionedAgent,
   linkDocOnTicket,
+  linkUnblockToAgent,
+  linkReviewComment,
   startMarksActive,
   handBackDone,
   handBackSilentRestores,

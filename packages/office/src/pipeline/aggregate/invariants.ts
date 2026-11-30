@@ -6,10 +6,10 @@ const FOR_THE_AGENT = new Set(["agent.idle"]);
 
 /**
  * The office's own automation, whose events may wake: the merge re-check (`office`, in `pipeline/derive.ts`) and the
- * work state's conflict and CI checks (`workstate`, in `workstate/prs.ts`). A new source of synthetic events adds its
+ * work state's conflict and CI checks (`workstate`, in `workstate/prs.ts`), and the link's `act` (`link`, in `link/act.ts`). A new source of synthetic events adds its
  * actor here, or the loop guard drops its wakes.
  */
-const OFFICE_ACTORS = new Set(["office", "workstate"]);
+const OFFICE_ACTORS = new Set(["office", "workstate", "link"]);
 
 const BOOKKEEPING: ReadonlySet<string> = new Set(BOOKKEEPING_OPS);
 

@@ -253,7 +253,16 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
   });
 
   const protocol = server;
-  const link = createLinkForOffice({ input, ports, protocol, doctor, usage: tracked.link, log });
+  const link = createLinkForOffice({
+    input,
+    ports,
+    protocol,
+    doctor,
+    usage: tracked.link,
+    judge,
+    workState,
+    log,
+  });
 
   const lifecycle = officeLifecycle({
     link,
