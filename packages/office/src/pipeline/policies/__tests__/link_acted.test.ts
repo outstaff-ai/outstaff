@@ -87,6 +87,7 @@ describe("link_review_comment", () => {
           (d) => d.policy === "link_review_comment",
         ),
       );
+
     expect(bodyOf()).toContain("as dash says so.");
     expect(bodyOf()).not.toContain("> ");
     expect(bodyOf("cc @kwame")).not.toContain("@kwame");
