@@ -38,3 +38,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0027](/decisions/0027-stale-blocks-resolve-themselves/)      | A failed merge check that passes later counts, and the PM rechecks blocks      |
 | [0028](/decisions/0028-periodic-board-sweep/)                 | The office sweeps the board and wakes the PM with what is out of step          |
 | [0029](/decisions/0029-teammates-feedback-wakes-the-author/)  | A teammate's review wakes the author, as a human's does                        |
+| [0030](/decisions/0030-office-link-is-a-trusted-channel/)     | The office link is a trusted channel when the team allows actions on it        |

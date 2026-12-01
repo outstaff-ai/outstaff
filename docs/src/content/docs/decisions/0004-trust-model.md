@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-**Status:** accepted
+**Status:** accepted. The office link is added as a third channel by [0030](/decisions/0030-office-link-is-a-trusted-channel/).
 
 ## Context
 
