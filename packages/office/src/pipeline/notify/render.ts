@@ -1,5 +1,5 @@
 import type { NoticePr } from "@outstaff/policy";
-import type { NoticeEntry, NoticeGroup, NoticeItem } from "./notify.types.js";
+import type { NoticeEntry, NoticeGroup, NoticeItem, OpenThread } from "./notify.types.js";
 
 /**
  * The agent's words, safe to post: all of them, and no mention that would notify anyone. Chat adapters keep a
@@ -39,11 +39,13 @@ export function groupNotices(entries: readonly NoticeEntry[]): NoticeGroup[] {
   return [...groups.values()].map((group) => {
     const latest = group.at(-1)!;
     const text = group.findLast((e) => e.text)?.text;
+    const peer = group.findLast((e) => e.peer)?.peer;
     return {
       need: latest.need,
       ...(latest.ticket ? { ticket: latest.ticket } : {}),
       prs: unionPrs(group),
       ...(text ? { text } : {}),
+      ...(peer ? { peer } : {}),
     };
   });
 }
@@ -73,10 +75,48 @@ function itemLine(item: NoticeItem): string {
   return `${NEED[item.need]}: ${what}`;
 }
 
-/** An item's lines: the agent's words first, when it gave any, then what is needed with the links. */
+/** The most of a thread's first comment a notice shows. */
+const THREAD_CHARS = 120;
+
+/** A thread still open, as a line: the first line of its first comment, linked. */
+function threadLine(t: OpenThread): string {
+  const first = guardText(t.body).split("\n")[0]!;
+  const short = first.length > THREAD_CHARS ? `${first.slice(0, THREAD_CHARS - 1)}…` : first;
+  return `- ${link(short || "(no text)", t.url)}`;
+}
+
+/**
+ * How the peer review the notice waited for ended: approved, with a link to the review and the suggestions still
+ * open; or stopped at the cap of review rounds, with the must-fix threads still open.
+ */
+function peerLines(item: NoticeItem): string[] {
+  const peer = item.peer;
+  if (!peer) {
+    return [];
+  }
+
+  const threads = (item.threads ?? []).map(threadLine);
+  if (peer.outcome === "approved") {
+    const review = peer.url ? ` ([review](${peer.url}))` : "";
+    return [
+      `Approved by ${peer.by}, its peer reviewer${review}.`,
+      ...(threads.length > 0 ? ["Suggestions still open:", ...threads] : []),
+    ];
+  }
+
+  return [
+    `Peer review by ${peer.by} stopped after ${peer.rounds} rounds without an approval.`,
+    ...(threads.length > 0 ? ["Must-fix threads still open:", ...threads] : []),
+  ];
+}
+
+/**
+ * An item's lines: the agent's words first, when it gave any, then how a peer review it waited for ended, then what
+ * is needed with the links.
+ */
 function itemLines(item: NoticeItem): string[] {
   const said = item.text ? guardText(item.text) : "";
-  return [...(said ? said.split("\n") : []), itemLine(item)];
+  return [...(said ? said.split("\n") : []), ...peerLines(item), itemLine(item)];
 }
 
 /** An item as an entry of a list: its first line bulleted, the others indented under it. */

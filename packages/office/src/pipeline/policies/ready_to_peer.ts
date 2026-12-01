@@ -1,6 +1,7 @@
 import { eligiblePeers, type PeerReviewOptions, type Resolved } from "@outstaff/core";
 import { definePolicy, type PolicyContext, type Proposal } from "@outstaff/policy";
 import { routeRole } from "#/messaging/routing.js";
+import { repoOf, reviewerRoles } from "./peer-review.js";
 
 /** The kind of a peer's review round. */
 export const REVIEW_KIND = "review";
@@ -22,8 +23,7 @@ function pickPeer(
   author: string,
   roles: readonly string[],
 ): Resolved<Peer> {
-  const { owner, name } = ctx.pr!.ref.repo;
-  const repo = `${owner}/${name}`.toLowerCase();
+  const repo = repoOf(ctx.pr!);
   for (const role of roles) {
     const people = eligiblePeers(review, role, author, repo);
     const load = new Map(people.map((p) => [p.handle, ctx.state.workload(p.handle)]));
@@ -36,19 +36,6 @@ function pickPeer(
   return {
     skip: `no one can review it: no agent of ${roles.join(", ")} other than ${author} has a grant on ${repo} and an identities.vcs`,
   };
-}
-
-/** The roles that review the author's pull requests, by its role; or why none do. */
-function reviewerRoles(review: PeerReviewOptions, author: string): Resolved<readonly string[]> {
-  const role = review.reviewers.find((r) => r.handle === author)?.role;
-  const roles = role ? review.peers[role] : undefined;
-  if (!role) {
-    return { skip: `${author} has no identities.vcs, so its role is not known for peer review` };
-  }
-
-  return roles?.length
-    ? { value: roles }
-    : { skip: `policies.review.peers names no reviewers for ${role}` };
 }
 
 /** The wake of the peer, with the instruction rendered for them. */

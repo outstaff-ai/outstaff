@@ -56,10 +56,20 @@ describe("the acme replay", () => {
       "replay:s16-round-3",
     ];
 
-    expect(changed).toEqual(reviews);
+    expect(changed).toEqual([
+      ...reviews.slice(0, 2),
+      "replay:s15-peer-approves",
+      ...reviews.slice(2),
+    ]);
+
     for (const id of reviews) {
       expect(only.get(id)).toEqual(["(drop: no policy matched)"]);
     }
+
+    // The peer's approval wakes no one, and still tells the human.
+    expect(only.get("replay:s15-peer-approves")).toEqual([
+      "notify ada.admin in chat, as sam (review, approved by peer noor) of ACME-150 with acme-example/shop#70",
+    ]);
   });
 
   it("has no stale golden files", () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { configurePipeline } from "#/pipeline/configure.js";
 import { evaluatePipeline } from "#/pipeline/evaluate.js";
 import { BUILT_IN_POLICIES } from "#/pipeline/policies/index.js";
 import { HUMAN_AUTHOR, judge, OFFICE, onPr, OPTS, prWorld, stateOf } from "./support.js";
@@ -158,5 +159,59 @@ describe("merge_ready", () => {
         reason: "not ready to merge: acme-example/shop is not in policies.merge.repos",
       },
     ]);
+  });
+
+  describe("a peer's approval", () => {
+    const MIRA = { kind: "agent" as const, id: "mira" };
+    const PEER = [{ actor: "mira", kind: "agent" as const, state: "approved" as const }];
+
+    /** The options and switch of a team that lets agents merge, with the approvers it gives, if any. */
+    const configured = (approvers?: string[]) =>
+      configurePipeline({
+        people: [
+          { handle: "sam", role: "developer" },
+          { handle: "mira", role: "architect" },
+        ],
+        repos: [],
+        policies: {
+          merge: { on_approval: true, ...(approvers ? { approvers } : {}) },
+          review: { peers: {} },
+        },
+      } as never);
+
+    const decided = (e: ReturnType<typeof onPr>, approvers?: string[]) => {
+      const { policies, options } = configured(approvers);
+      const world = stateOf({
+        ...prWorld({ verdicts: PEER, ci: "success" }),
+        roles: { architect: "mira" },
+      });
+
+      return evaluatePipeline(e, world, policies, options).decisions.filter(
+        (d) => d.policy === "merge_ready",
+      );
+    };
+
+    it("wakes no one to merge under the default approvers (humans)", () => {
+      expect(configured().options.approvers).toEqual(["humans"]);
+      expect(configured().policies.find((p) => p.id === "merge_ready")?.enabled).toBe(true);
+
+      expect(
+        decided(onPr("pr.review_submitted", { state: "approved", body: "LGTM." }, MIRA)),
+      ).toEqual([]);
+
+      expect(decided(onPr("pr.ci_passed", {}, OFFICE))).toEqual([]);
+    });
+
+    it("counts once the team adds the peer's role, or the peer, to policies.merge.approvers", () => {
+      const approval = onPr("pr.review_submitted", { state: "approved", body: "LGTM." }, MIRA);
+      for (const approvers of [
+        ["humans", "role:architect"],
+        ["humans", "mira"],
+      ]) {
+        expect(decided(approval, approvers)).toEqual([
+          expect.objectContaining({ type: "wake", person: "sam", kind: "merge" }),
+        ]);
+      }
+    });
   });
 });

@@ -27,7 +27,8 @@ const supersedes = (e: NoticeEntry, subjects: ReadonlySet<string>) => (i: WorkIt
 /**
  * Drops the notices that more work of the same agent on the same ticket or pull request, queued or running, makes
  * stale: that round hands back after it, and its notice is the one sent. A dropped notice tells the human nothing, so
- * it is not recorded as what they were told.
+ * it is not recorded as what they were told. The end of a peer review is never stale: the author's next round does not
+ * say it, and its notice is the one the human waited for.
  */
 export function createSupersede(opts: Pick<NoticeDeskOptions, "store" | "workState" | "logger">) {
   const { store, workState, logger: log } = opts;
@@ -42,7 +43,7 @@ export function createSupersede(opts: Pick<NoticeDeskOptions, "store" | "workSta
     );
 
     return entries.filter((e) => {
-      const by = ahead.find(supersedes(e, subjectsOf(workState, e)));
+      const by = e.peer ? undefined : ahead.find(supersedes(e, subjectsOf(workState, e)));
       if (by) {
         log.info(
           `notify: nothing sent to ${p.human} about ${e.ticket ?? e.prs[0]?.ref}: superseded by ${by.id} (${by.kind} on ${by.subject!.ref})`,
