@@ -1,8 +1,10 @@
-import { DEFAULT_REVIEW_PEERS } from "#/config/policies-work-schema.js";
+import { DEFAULT_REVIEW_MAX_ROUNDS, DEFAULT_REVIEW_PEERS } from "#/config/policies-work-schema.js";
 import type { TeamConfig } from "#/config/types.js";
 import { repoGrant } from "#/permissions/build.js";
 import { parseRepoUrl } from "#/ports/repo.js";
 import type { PeerReviewer, PeerReviewOptions } from "./peers.types.js";
+
+export { DEFAULT_REVIEW_MAX_ROUNDS };
 
 type Team = Pick<TeamConfig, "people" | "repos" | "policies">;
 
@@ -28,6 +30,7 @@ const reposOf = (team: Team, person: Team["people"][number]) =>
 export function peerReviewOptions(team: Team): PeerReviewOptions {
   return {
     peers: reviewPeers(team),
+    maxRounds: team.policies?.review.max_rounds ?? DEFAULT_REVIEW_MAX_ROUNDS,
     reviewers: team.people
       .filter((p) => p.identities?.vcs)
       .map((p) => ({ handle: p.handle, role: p.role, repos: reposOf(team, p) })),

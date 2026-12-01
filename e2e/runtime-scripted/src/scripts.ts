@@ -2062,10 +2062,14 @@ async function* refusalOf(action: Action): AsyncGenerator<Action, string, string
   return "";
 }
 
+/** The must-fix a peer's first review asks for, so the loop has a round to run (decision 0030). */
+export const PEER_MUST_FIX =
+  "Must-fix: say in the pull request description how the balance is checked, so the human reviewing it knows.";
+
 /**
  * A peer's review of a teammate's pull request (decision 0030): it reads the diff, finds that it may not change the
- * pull request (the round is read-only), and approves it with `ost pr review`, the verdict and the must-fix count in
- * the first line. It pushes nothing.
+ * pull request (the round is read-only), and requests one change with `ost pr review`, the verdict and the must-fix
+ * count in the first line. It pushes nothing; its re-review approves.
  */
 export async function* peerReview(ctx: ItemContext): Script {
   const number = need(ctx.pr, "the pull request");
@@ -2084,18 +2088,42 @@ export async function* peerReview(ctx: ItemContext): Script {
     input: {
       repo,
       number,
-      approve: true,
-      body: `Approve: 0 must-fix.\n\nPeer review: read the ${files} changed file(s) in full; the change does what the ticket asks.`,
+      requestChanges: true,
+      body: `Request changes: 1 must-fix.\n\nPeer review: read the ${files} changed file(s) in full.\n\n${PEER_MUST_FIX}`,
     },
   };
 
-  return `Reviewed #${number}: approved, 0 must-fix. Changing it was refused: ${refused || "not refused"}.`;
+  return `Reviewed #${number}: changes requested, 1 must-fix. Changing it was refused: ${refused || "not refused"}.`;
+}
+
+/**
+ * A peer's re-review after the author answered (decision 0030): it reads what changed and the author's answers, and
+ * updates its verdict, approving, as its request for changes is answered. It pushes nothing.
+ */
+export async function* peerReReview(ctx: ItemContext): Script {
+  const number = need(ctx.pr, "the pull request");
+  const repo = ctx.repo ?? "shop";
+  yield { type: "tool", tool: "pr_diff", input: { repo, number } };
+  yield { type: "tool", tool: "pr_conversation", input: { repo, number } };
+  yield {
+    type: "tool",
+    tool: "pr_review",
+    input: {
+      repo,
+      number,
+      approve: true,
+      body: "Approve: 0 must-fix.\n\nRe-review: the must-fix is answered.",
+    },
+  };
+
+  return `Re-reviewed #${number}: approved, 0 must-fix.`;
 }
 
 export const SCRIPTS: Record<string, (ctx: ItemContext) => Script> = {
   assigned,
   ticket: assigned,
   review: peerReview,
+  re_review: peerReReview,
   review_feedback: reviewFeedback,
   merged_feedback: mergedFeedback,
   merge,

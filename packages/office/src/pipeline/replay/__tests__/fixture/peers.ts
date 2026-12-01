@@ -1,5 +1,5 @@
 import type { ReplayScenario, ReplayWorld } from "#/pipeline/replay/replay.types.js";
-import { at, ev, pr, ticket } from "./build.js";
+import { approved, at, ev, pr, ticket } from "./build.js";
 
 const draft = pr(70, "Gift cards", { by: "sam", head: "sam/acme-150", draft: true });
 const ready = { ...draft, draft: false };
@@ -63,6 +63,96 @@ export const peerReview: ReplayScenario = {
         title: "Holiday banner",
       }),
       world: world([ready, schema, banner]),
+    },
+  ],
+};
+
+/** noor's review of sam's pull request: its verdict and its rounds, as the work state keeps them. */
+const reviewed = (state: "changes_requested" | "approved", rounds: number, human = false) =>
+  pr(70, "Gift cards", {
+    by: "sam",
+    head: "sam/acme-150",
+    verdicts: [...(human ? [approved()] : []), { actor: "noor", kind: "agent", state }],
+    agentReviews: [{ actor: "noor", state, rounds }],
+  });
+
+const asked = (rounds: number, human = false) =>
+  world([reviewed("changes_requested", rounds, human), schema]);
+
+export const reReview: ReplayScenario = {
+  title:
+    "The author's answer wakes the peer again, until the loop's cap; a human's approval over its request for changes still does",
+  steps: [
+    {
+      event: ev("s16-push", "pr.synchronize", "office", { pr: 70 }, at(700), {
+        sha: "c2",
+        before: "c1",
+      }),
+      world: asked(1),
+    },
+    {
+      // The reply folds into the re-review the push queued.
+      event: ev("s16-reply", "pr.comment", "sam", { pr: 70 }, at(700, 20), {
+        kind: "review_comment",
+        body: "Fixed in c2: the balance cannot go negative now.",
+      }),
+      world: asked(1),
+    },
+    {
+      event: ev(
+        "s16-re-review-handed-back",
+        "agent.handed_back",
+        "noor",
+        { pr: 70, ticket: "ACME-150" },
+        at(705),
+        { kind: "re_review", status: "done", workItem: "item-70-re-review" },
+      ),
+      world: asked(1),
+    },
+    {
+      event: ev("s16-round-2", "pr.review_submitted", "noor", { pr: 70 }, at(706), {
+        state: "changes_requested",
+        body: "Must-fix 1: a test for the refund path.",
+      }),
+      world: asked(2),
+    },
+    {
+      // The wake says it is the last round.
+      event: ev("s16-push-2", "pr.synchronize", "office", { pr: 70 }, at(720), {
+        sha: "c3",
+        before: "c2",
+      }),
+      world: asked(2),
+    },
+    {
+      event: ev("s16-round-3", "pr.review_submitted", "noor", { pr: 70 }, at(726), {
+        state: "changes_requested",
+        body: "Last round: must-fix 1 still stands; the human decides.",
+      }),
+      world: asked(3),
+    },
+    {
+      // At the cap: the author's push wakes no one; it says in the pull request that the human decides.
+      event: ev("s16-push-3", "pr.synchronize", "office", { pr: 70 }, at(740), {
+        sha: "c4",
+        before: "c3",
+      }),
+      world: asked(3),
+    },
+    {
+      // A trusted human approves over noor's request for changes: the code host still blocks the merge on it.
+      event: ev("s16-human-approves", "pr.review_submitted", "ada-admin", { pr: 70 }, at(750), {
+        state: "approved",
+        body: "",
+      }),
+      world: asked(3, true),
+    },
+    {
+      event: ev("s16-noor-approves", "pr.review_submitted", "noor", { pr: 70 }, at(756), {
+        state: "approved",
+        body: "",
+      }),
+      world: world([reviewed("approved", 4, true), schema]),
     },
   ],
 };

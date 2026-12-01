@@ -1,4 +1,4 @@
-import type { CanonicalStatus } from "@outstaff/core";
+import { PEER_REVIEW_KINDS, type CanonicalStatus } from "@outstaff/core";
 import type { PipelineCondition } from "@outstaff/policy";
 
 /** Statuses of work that is not finished. */
@@ -28,10 +28,10 @@ export const NOT_WAITING_ON_BLOCKERS: PipelineCondition = {
 export const BLOCKED_ON_AGENT: PipelineCondition = { blocked_agent: true };
 
 /**
- * Not a peer's review round: its pull request, and the ticket of it, are the author's, so the reviewer's hand-back
- * changes nothing on the ticket and tells no human.
+ * Not a peer's review or re-review round: its pull request, and the ticket of it, are the author's, so the reviewer's
+ * hand-back changes nothing on the ticket and tells no human.
  */
-export const NOT_PEER_REVIEW: PipelineCondition = { not: { work_kind: ["review"] } };
+export const NOT_PEER_REVIEW: PipelineCondition = { not: { work_kind: [...PEER_REVIEW_KINDS] } };
 
 /**
  * A hand-back as blocked, or as done on a ticket the agent moved to blocked, on a ticket still open; not of a peer's

@@ -6,16 +6,20 @@ import type {
   MergeCheckOps,
   PrOps,
   RefreshCtx,
+  RefreshPrOptions,
   RequesterOps,
   TicketOps,
   UnblockOps,
   WorkstateCore,
 } from "./core.types.js";
 import type { BlockNudges } from "./block-nudges.types.js";
+import type { AgentReview } from "./review-rounds.types.js";
 import { openPrs } from "./derive.js";
 import { isOpen } from "./open.js";
 
 const VERDICTS = new Set<string>(["approved", "changes_requested", "dismissed"]);
+
+const AGENT_REVIEW_STATES = new Set<string>([...VERDICTS, "commented"]);
 
 const isVerdict = (state: string): state is PrVerdict["state"] => VERDICTS.has(state);
 
@@ -36,6 +40,41 @@ function verdictOf(event: WorkflowEvent, review: string | undefined): PrVerdict 
   return event.data["untrusted"] !== true && event.actor.kind !== "automation"
     ? { actor: event.actor.id, kind: event.actor.kind, state: review }
     : undefined;
+}
+
+/** Whether a review is a round: it approves, requests changes or has text. A reply in a thread is not one. */
+function isRound(state: string, body: unknown): boolean {
+  return state !== "commented" || (typeof body === "string" && body.trim() !== "");
+}
+
+/** A round of a team agent's review, as `isRound` says. */
+function agentReviewOf(event: WorkflowEvent): AgentReview | undefined {
+  const state = event.data["state"];
+  if (event.type !== "pr.review_submitted" || event.actor.kind !== "agent") {
+    return undefined;
+  }
+
+  const known = typeof state === "string" && AGENT_REVIEW_STATES.has(state);
+  return known && isRound(state, event.data["body"])
+    ? {
+        actor: event.actor.id,
+        state: state as AgentReview["state"],
+        id: String(event.data["reviewId"] ?? event.data["at"]),
+      }
+    : undefined;
+}
+
+/** What a pull request event tells the refresh of it: the review it brings, and whether it merged. */
+function refreshOptionsOf(event: WorkflowEvent): RefreshPrOptions {
+  const review = reviewOf(event);
+  const verdict = verdictOf(event, review);
+  const agentReview = agentReviewOf(event);
+  return {
+    ...(review ? { review } : {}),
+    ...(verdict ? { verdict } : {}),
+    ...(agentReview ? { agentReview } : {}),
+    ...(event.type === "pr.merged" ? { merged: true } : {}),
+  };
 }
 
 /** Applies events to the records, and delivers the synthetic events that raises. */
@@ -105,13 +144,7 @@ export function createEvents(
       return;
     }
 
-    const review = reviewOf(event);
-    const verdict = verdictOf(event, review);
-    await refreshPr(ctx, pr, {
-      ...(review ? { review } : {}),
-      ...(verdict ? { verdict } : {}),
-      ...(event.type === "pr.merged" ? { merged: true } : {}),
-    });
+    await refreshPr(ctx, pr, refreshOptionsOf(event));
 
     if (event.type === "pr.review_submitted" || event.type === "pr.comment") {
       await recordFeedbackRequester(event, pr);

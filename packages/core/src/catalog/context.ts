@@ -1,4 +1,5 @@
 import type { TeamConfig } from "#/config/types.js";
+import { DEFAULT_REVIEW_MAX_ROUNDS } from "#/config/policies-work-schema.js";
 import { policyOn, policyValue } from "#/policies/switches.js";
 import type {
   CatalogContext,
@@ -101,6 +102,11 @@ const ticketsOf = (team: TeamConfig): CatalogContext["policies"]["tickets"] => (
   many_prs: policyValue(team.policies, "tickets.prs_per_ticket") === "many",
 });
 
+/** How peer review runs, for the process files that say when the loop ends. */
+const reviewOf = (team: TeamConfig): CatalogContext["policies"]["review"] => ({
+  max_rounds: team.policies?.review.max_rounds ?? DEFAULT_REVIEW_MAX_ROUNDS,
+});
+
 function policiesOf(team: TeamConfig): CatalogContext["policies"] {
   const messages = team.policies?.messages;
 
@@ -114,5 +120,6 @@ function policiesOf(team: TeamConfig): CatalogContext["policies"] {
     design: { canvas: policyOn(team.policies, "design.canvas") },
     notify_handoff: policyOn(team.policies, "notify_handoff"),
     recheck_blocked: policyOn(team.policies, "recheck_blocked"),
+    review: reviewOf(team),
   };
 }

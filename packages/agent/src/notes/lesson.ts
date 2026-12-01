@@ -1,3 +1,4 @@
+import { PEER_REVIEW_KINDS } from "@outstaff/core";
 import type { Feedback } from "@outstaff/protocol";
 import type { LessonSources, Lessons } from "./types.js";
 
@@ -14,7 +15,7 @@ const TAUGHT_IN = new Set<Feedback["kind"]>([
 const REVIEWED_IN = new Set<Feedback["kind"]>(["review", "comment", "inline_comment"]);
 
 /** The kinds of round in which the agent reviews a teammate's pull request. */
-const REVIEW_KINDS = new Set(["review", "re_review"]);
+const REVIEW_KINDS = new Set(PEER_REVIEW_KINDS);
 
 const actors = (feedback: readonly Feedback[], keep: (f: Feedback) => boolean) => [
   ...new Set(feedback.filter(keep).map((f) => f.actor)),

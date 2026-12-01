@@ -9,7 +9,13 @@ export {
 
 export { capabilityOn } from "./capability-on.js";
 export { isApprover } from "./approvers.js";
-export { eligiblePeers, peerReviewOptions, reviewPeers } from "./peers.js";
+export {
+  DEFAULT_REVIEW_MAX_ROUNDS,
+  eligiblePeers,
+  peerReviewOptions,
+  reviewPeers,
+} from "./peers.js";
+
 export type { PeerReviewer, PeerReviewOptions } from "./peers.types.js";
 export { describePolicies } from "./describe.js";
 export type {

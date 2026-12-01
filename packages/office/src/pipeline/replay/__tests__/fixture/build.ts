@@ -1,4 +1,11 @@
-import type { CanonicalStatus, PrRef, PrVerdict, StaticTicket, WorkflowPr } from "@outstaff/core";
+import type {
+  CanonicalStatus,
+  PrAgentReview,
+  PrRef,
+  PrVerdict,
+  StaticTicket,
+  WorkflowPr,
+} from "@outstaff/core";
 import type { PipelineEvent, PipelineEventType, PipelineSubject } from "@outstaff/policy";
 
 /** The acme team's agents (examples/acme). */
@@ -31,6 +38,7 @@ export function pr(
     state?: WorkflowPr["state"];
     draft?: boolean;
     verdicts?: PrVerdict[];
+    agentReviews?: PrAgentReview[];
   },
 ): WorkflowPr {
   const agent = AGENTS.has(o.by);
@@ -46,6 +54,7 @@ export function pr(
       ? { login: `acme-${o.by}[bot]`, kind: "agent", person: o.by }
       : { login: o.by, kind: "human" },
     ...(o.verdicts ? { verdicts: o.verdicts } : {}),
+    ...(o.agentReviews ? { agentReviews: o.agentReviews } : {}),
   };
 }
 

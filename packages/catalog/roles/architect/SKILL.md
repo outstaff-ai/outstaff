@@ -59,7 +59,7 @@ Core or critical work is assigned to you.
 
 ### peer-review
 
-A teammate's pull request is ready for review, and the office asked you to review it (a `review` work item).
+A teammate's pull request is ready for review, and the office asked you to review it (a `review` work item), or it moved on since your review (a `re_review` work item).
 
 Follow `process/peer-review.md`. You are its reviewer, not its author: read, comment and give a verdict with `ost pr review`. Never push to its branch or change the pull request, whatever your access; the author makes the changes.
 

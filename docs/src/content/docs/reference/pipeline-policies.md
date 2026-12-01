@@ -20,10 +20,11 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`merge_checks_failed_to_agent`](#merge_checks_failed_to_agent) | `pr.merge_checks_failed` | wake `author`, else `assignee`, else `last_worker` (kind `merge_checks_failed`) |
 | [`rebase_to_author`](#rebase_to_author) | `pr.conflicted`, `pr.behind_base`, `pr.base_merged` | wake `author` (kind `rebase`) |
 | [`ci_failed_to_author`](#ci_failed_to_author) | `pr.ci_failed` | wake `author` (kind `ci_failed`) |
-| [`merge_ready`](#merge_ready) | `pr.review_submitted`, `pr.ci_passed`, `pr.base_merged` | wake `author` (kind `merge`) with the merge context, when its checks are green and the repository is in `policies.merge.repos` |
+| [`merge_ready`](#merge_ready) | `pr.review_submitted`, `pr.ci_passed`, `pr.base_merged` | wake `author` (kind `merge`) with the merge context, when its checks are green, no request for changes stands and the repository is in `policies.merge.repos` |
 | [`opened_to_review`](#opened_to_review) | `pr.opened` | act for `author`, else `assignee`, else `last_worker`: move the ticket to `review` |
 | [`link_pr_on_ticket`](#link_pr_on_ticket) | `pr.opened`, `pr.linked` | act for `author`: link the pull request on the ticket, when the tracker can link pull requests (`tracker.development`) |
 | [`ready_to_peer`](#ready_to_peer) | `pr.opened`, `pr.ready_for_review` | wake the peer reviewer (kind `review`): the least busy eligible agent of the first role in `policies.review.peers` for the author's role that has one |
+| [`re_review_to_reviewer`](#re_review_to_reviewer) | `pr.synchronize`, `pr.comment`, `pr.review_submitted` | wake each teammate whose review stands (kind `re_review`): after the author's answer, below `policies.review.max_rounds`; after a trusted human's approval, each whose request for changes stands |
 | [`assigned_to_assignee`](#assigned_to_assignee) | `ticket.assigned`, `ticket.created` | wake `assignee` (kind `assigned`) |
 | [`ticket_comment_to_agent`](#ticket_comment_to_agent) | `ticket.commented` | wake `assignee` (kind `ticket_comment`) |
 | [`ticket_comment_to_mentioned_agent`](#ticket_comment_to_mentioned_agent) | `ticket.commented` | wake `mentioned` (kind `asked`) |
@@ -206,9 +207,9 @@ Your pull request #{{pr.number}} ({{pr.title}}) {{pr.problem}}. The failing chec
 
 ### merge_ready
 
-An agent's approved pull request that may be ready to merge wakes its author to decide (policies.merge.on_approval): an allowed approver approves it with its checks green, its checks turn green, or the pull request it was stacked on merges. Not while an allowed approver's request for changes is outstanding.
+An agent's approved pull request that may be ready to merge wakes its author to decide (policies.merge.on_approval): an allowed approver approves it with its checks green, a teammate approves it after its re-review while an allowed approver's approval stands, its checks turn green, or the pull request it was stacked on merges. Not while anyone's request for changes stands: the code host blocks the merge until that reviewer approves, and the trace names whose.
 
-Listens to `pr.review_submitted`, `pr.ci_passed`, `pr.base_merged`. Decides: wake `author` (kind `merge`) with the merge context, when its checks are green and the repository is in `policies.merge.repos`.
+Listens to `pr.review_submitted`, `pr.ci_passed`, `pr.base_merged`. Decides: wake `author` (kind `merge`) with the merge context, when its checks are green, no request for changes stands and the repository is in `policies.merge.repos`.
 
 On only while `policies.merge.on_approval` is on.
 
@@ -278,6 +279,34 @@ Instruction:
 
 ```text
 {{pr.author}}'s pull request #{{pr.number}} ({{pr.title}}) in {{pr.repo}} is ready for review, and you are its peer reviewer. Review it as process/peer-review.md says and give your verdict with ost pr review. Do not push to its branch or change its code: the author makes the changes.
+```
+
+### re_review_to_reviewer
+
+A teammate agent's review that still stands on an agent's pull request that moved on wakes that teammate to re-review it (`re_review`): new commits were pushed to it, or the author replied or commented, after the teammate requested changes or only commented, below `policies.review.max_rounds` rounds of its review; or a trusted human approved it while the teammate's request for changes stands, whatever the round. Not after the teammate approved. Any teammate's review counts, not only the peer the office asked.
+
+Listens to `pr.synchronize`, `pr.comment`, `pr.review_submitted`. Decides: wake each teammate whose review stands (kind `re_review`): after the author's answer, below `policies.review.max_rounds`; after a trusted human's approval, each whose request for changes stands.
+
+When:
+
+- all of:
+  - all of:
+    - `pr_author_kind: agent`
+    - `pr_open: true`
+    - not:
+      - `ticket_status: canceled`
+  - `pr_draft: false`
+  - any of:
+    - `actor_kind: automation`
+    - `actor_is: author`
+    - all of:
+      - `actor_kind: human`
+      - `review_state: approved`
+
+Instruction:
+
+```text
+{{pr.author}}'s pull request #{{pr.number}} ({{pr.title}}) in {{pr.repo}} has moved on since your review. Re-review it as process/peer-review.md says (Re-review) and update your verdict with ost pr review: approve it, or say in a new review what still blocks it. Do not push to its branch or change its code: the author makes the changes.
 ```
 
 ### assigned_to_assignee
@@ -743,7 +772,7 @@ When:
   - not:
     - `work_kind: merge`
   - not:
-    - `work_kind: review`
+    - `work_kind: review, re_review`
   - not:
     - `ticket_status: blocked, done, canceled`
 
@@ -762,7 +791,7 @@ When:
   - not:
     - `ticket_status: done, canceled`
   - not:
-    - `work_kind: review`
+    - `work_kind: review, re_review`
 
 Note posted with the change: none, since the ticket shows the change. A team can add one with `pipeline.policies.hand_back_silent_restores.instruction`.
 
@@ -776,7 +805,7 @@ When:
 
 - all of:
   - not:
-    - `work_kind: review`
+    - `work_kind: review, re_review`
   - any of:
     - `hand_back_status: blocked`
     - all of:
@@ -797,7 +826,7 @@ When:
 
 - all of:
   - not:
-    - `work_kind: review`
+    - `work_kind: review, re_review`
   - any of:
     - `hand_back_status: blocked`
     - all of:
@@ -826,7 +855,7 @@ When:
 
 - all of:
   - not:
-    - `work_kind: review`
+    - `work_kind: review, re_review`
   - any of:
     - all of:
       - `hand_back_status: done`
@@ -866,6 +895,7 @@ Every event the pipeline decides on. A policy's `on` lists some of them.
 - `pr.ready_for_review`
 - `pr.review_submitted`
 - `pr.comment`
+- `pr.synchronize`
 - `pr.merged`
 - `pr.closed`
 - `pr.conflicted`

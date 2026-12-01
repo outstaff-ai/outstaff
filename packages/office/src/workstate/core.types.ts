@@ -11,6 +11,7 @@ import type {
 } from "@outstaff/core";
 import type { Store, WorkItem } from "#/store/index.js";
 import type { Clock } from "#/types.js";
+import type { AgentReview } from "./review-rounds.types.js";
 import type { DocLink, DocRecord, PrRecord, TicketRecord, WorkstateHandler } from "./types.js";
 
 /** A person's work items on one ticket: whether one is still open, and when the latest was created. */
@@ -135,6 +136,7 @@ export interface PrFacts {
   ticket: string | undefined;
   review: string | undefined;
   verdict: PrVerdict | undefined;
+  agentReview?: AgentReview | undefined;
 }
 
 /** How a pull request is refreshed. */
@@ -147,6 +149,7 @@ export interface RefreshPrOptions {
 
   review?: string;
   verdict?: PrVerdict;
+  agentReview?: AgentReview;
 
   /** A `pr.merged` asked for the read: the merge is news even when the pull request is first seen merged. */
   merged?: boolean;

@@ -20,4 +20,4 @@ modes:
   - name: implement
     when: Core or critical work is assigned to you; follow the developer skill.
   - name: peer-review
-    when: A teammate's pull request is ready for review and the office asked you to review it; read-only.
+    when: A teammate's pull request is ready for review and the office asked you to review it, or it moved on since your review; read-only.

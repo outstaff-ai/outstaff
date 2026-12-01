@@ -1,5 +1,5 @@
 import { compileTicketLink, TICKET_KEY as KEY } from "@outstaff/core";
-import type { TicketCandidate } from "./types.js";
+import type { TicketCandidate } from "./infer.types.js";
 
 // The closing keywords GitHub uses; a bare mention or a softer verb (`Refs`) links nothing.
 const CLOSING = new RegExp(

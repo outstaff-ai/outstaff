@@ -1689,7 +1689,7 @@ Peer review of agents' pull requests.
 
 - Type: `object`
 - Optional
-- Default: `{"peers":{"developer":["developer","architect"],"devops":["devops","architect"],"architect":["architect","developer"]}}`
+- Default: `{"peers":{"developer":["developer","architect"],"devops":["devops","architect"],"architect":["architect","developer"]},"max_rounds":3}`
 
 #### policies.review.peers
 
@@ -1698,6 +1698,15 @@ Who reviews an agent's pull request once it is ready for review (opened not as a
 - Type: `map`
 - Optional
 - Default: `{"developer":["developer","architect"],"devops":["devops","architect"],"architect":["architect","developer"]}`
+
+#### policies.review.max_rounds
+
+How many rounds a teammate agent reviews a pull request without approving it before the office stops waking it again: counted per pull request and reviewer, a round being a review that approves, requests changes or has text. After each review that requests changes or only comments, the author's push, reply or comment wakes the reviewer again (re_review); the wake for the last round says so. At the cap the author says in the pull request that the human needs to decide. A trusted human's approval over the reviewer's standing request for changes still wakes it to update its verdict, even after the cap. Default 3.
+
+- Type: `integer`
+- Optional
+- Default: `3`
+- Minimum 1
 
 ### policies.tickets
 
