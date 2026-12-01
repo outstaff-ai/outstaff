@@ -39,3 +39,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0028](/decisions/0028-periodic-board-sweep/)                 | The office sweeps the board and wakes the PM with what is out of step          |
 | [0029](/decisions/0029-teammates-feedback-wakes-the-author/)  | A teammate's review wakes the author, as a human's does                        |
 | [0030](/decisions/0030-peers-review-pull-requests/)           | Peers review pull requests; the reviewer role is for outside reviews           |
+| [0031](/decisions/0031-office-link-is-a-trusted-channel/)     | The office link is a trusted channel when the team allows actions on it        |
