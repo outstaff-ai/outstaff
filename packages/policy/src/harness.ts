@@ -13,13 +13,14 @@ import type {
 import { runPolicy } from "./run.js";
 
 /**
- * The state a step's world describes: the office's static work state plus the agents' ready tickets and the agents
- * waiting on a human.
+ * The state a step's world describes: the office's static work state plus the agents' ready tickets, the agents
+ * waiting on a human and how busy each agent is.
  */
 export const harnessState = (world: HarnessWorld = {}): PolicyState => ({
   ...createStaticWorkflowState(world),
   readyTickets: (person) => world.ready?.[person] ?? [],
   waitingOn: (ticket, human) => world.waiting?.[ticket]?.[human] ?? [],
+  workload: (person) => world.load?.[person] ?? 0,
 });
 
 /** An event for a test: a human's, now-ish, with nothing in it unless told otherwise. */

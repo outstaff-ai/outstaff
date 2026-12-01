@@ -6,6 +6,7 @@ import {
   type PolicyContext,
   type Proposal,
 } from "@outstaff/policy";
+import { NOT_PEER_REVIEW } from "./conditions.js";
 import { handedIn } from "./hand-in.js";
 import { handedOver, requesterOf } from "./handover.js";
 
@@ -214,21 +215,27 @@ export const policy = definePolicy({
     "When work lands on a human, the agent tells them in chat: its own message from the hand-back first (its summary when it gave none), then what is needed, with the pull request links and the ticket they are for: a hand-back as done that gives the ticket to them, listing every ticket it gives them (the item's sub-tickets in review and the tickets of the pull requests it opened too), a ticket in review or blocked that an agent gives to them (a PM that cannot unblock it, for example), or an agent's pull request opened for review, for the requester of its ticket. It is a direct message, or a reply in the chat thread of the agent with that human the ticket's work is tied to (work filed or attached from chat, and its later rounds). Nothing more is sent for a round that posts its own result in a chat thread with that human, nor for a round that put nothing new in front of them: it found the ticket in review with them and left no pull request open for review with a head they were not told of, such as a merge round on a merged pull request or a rebase that pushed nothing. The office batches one agent's messages to one human.",
   on: ["agent.handed_back", "ticket.assigned", "pr.opened"],
   when: {
-    any: [
+    all: [
+      // A peer's review round tells no human: the pull request and its ticket are the author's.
+      NOT_PEER_REVIEW,
       {
-        all: [
-          { hand_back_status: ["done"] },
-          { not: { ticket_status: ["blocked", "done", "canceled"] } },
+        any: [
+          {
+            all: [
+              { hand_back_status: ["done"] },
+              { not: { ticket_status: ["blocked", "done", "canceled"] } },
+            ],
+          },
+          {
+            all: [
+              { actor_kind: "agent" },
+              { assignee_kind: "human" },
+              { ticket_status: ["review", "blocked"] },
+            ],
+          },
+          { all: [{ pr_author_kind: "agent" }, { not: { pr_draft: true } }] },
         ],
       },
-      {
-        all: [
-          { actor_kind: "agent" },
-          { assignee_kind: "human" },
-          { ticket_status: ["review", "blocked"] },
-        ],
-      },
-      { all: [{ pr_author_kind: "agent" }, { not: { pr_draft: true } }] },
     ],
   },
   decides:

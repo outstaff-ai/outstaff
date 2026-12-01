@@ -11,5 +11,6 @@ export const WARNING_CODES = {
   identityVcsNotBotLogin: "identities.vcs_not_bot_login",
   identityTrackerEmpty: "identities.tracker_empty",
   policyCapabilityMissing: "policies.capability_missing",
+  policyReviewNoPeer: "policies.review_no_peer",
   peopleRuntimeWithoutUsage: "people.runtime_without_usage",
 } as const;

@@ -4,6 +4,10 @@ import { toPipelineEvent } from "#/pipeline/from-workflow.js";
 import type { Act, Decision, Notify, Wake } from "#/pipeline/decisions.types.js";
 import type { PipelineEvent } from "@outstaff/policy";
 import type { PipelineRunner } from "#/pipeline/runner.types.js";
+import type { PipelineState } from "#/pipeline/state.types.js";
+import type { WorkItem } from "#/store/types.js";
+import { loadByPerson } from "#/messaging/roster.js";
+import { withWorkload } from "./workload.js";
 import type { LiveOptions } from "./live.types.js";
 import { stopWork } from "./stop.js";
 import { enqueueWake } from "./wake.js";
@@ -59,6 +63,16 @@ export function createLivePipeline(opts: LiveOptions): PipelineRunner {
     logger.info(`pipeline: ${did} work item ${itemId} for ${d.person} (${d.kind})${over}`);
   };
 
+  /**
+   * The work state as policies read it, with how busy each agent is. Items on the event's pull request are left out,
+   * so judging it again, after a redelivery, picks the same reviewer as the first time.
+   */
+  const policyState = async (event: PipelineEvent): Promise<PipelineState> => {
+    const pr = event.subject.pr && state.prSubject(event.subject.pr);
+    const onPr = (item: WorkItem) => pr !== undefined && item.subject?.ref === pr;
+    return withWorkload(state, await loadByPerson(opts.store, onPr));
+  };
+
   const runner: PipelineRunner = {
     async handle(raw, meta) {
       const event = toPipelineEvent(raw, meta, clock.now().toISOString());
@@ -67,12 +81,12 @@ export function createLivePipeline(opts: LiveOptions): PipelineRunner {
       }
 
       // The tracker's echo of an office act carries the act's id, and wakes no one (see the invariants).
-      const echo = await opts.echoOf?.(event, state);
+      const echo = await opts.echoOf?.(event, await policyState(event));
       return runner.judge(echo ? { ...event, data: { ...event.data, echo } } : event);
     },
 
     async judge(event) {
-      const trace = evaluatePipeline(event, state, policies, options);
+      const trace = evaluatePipeline(event, await policyState(event), policies, options);
       await traces.record(trace);
       // Judged on the state before it: a silent hand-back holds its ticket from the idle pull only after.
       await state.heard(event);

@@ -49,8 +49,9 @@ describe("the acme replay", () => {
       (id) => JSON.stringify(all.get(id)) !== JSON.stringify(only.get(id)),
     );
 
-    expect(changed).toEqual(["replay:s11-agent-review"]);
+    expect(changed).toEqual(["replay:s11-agent-review", "replay:s15-peer-review"]);
     expect(only.get("replay:s11-agent-review")).toEqual(["(drop: no policy matched)"]);
+    expect(only.get("replay:s15-peer-review")).toEqual(["(drop: no policy matched)"]);
   });
 
   it("has no stale golden files", () => {

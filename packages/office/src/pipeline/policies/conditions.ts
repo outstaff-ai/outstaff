@@ -27,9 +27,19 @@ export const NOT_WAITING_ON_BLOCKERS: PipelineCondition = {
 /** A blocked ticket an agent is blocked on: a comment on it goes to that agent. */
 export const BLOCKED_ON_AGENT: PipelineCondition = { blocked_agent: true };
 
-/** A hand-back as blocked, or as done on a ticket the agent moved to blocked, on a ticket still open. */
+/**
+ * Not a peer's review round: its pull request, and the ticket of it, are the author's, so the reviewer's hand-back
+ * changes nothing on the ticket and tells no human.
+ */
+export const NOT_PEER_REVIEW: PipelineCondition = { not: { work_kind: ["review"] } };
+
+/**
+ * A hand-back as blocked, or as done on a ticket the agent moved to blocked, on a ticket still open; not of a peer's
+ * review round.
+ */
 export const BLOCKED_HAND_BACK: PipelineCondition = {
   all: [
+    NOT_PEER_REVIEW,
     {
       any: [
         { hand_back_status: ["blocked"] },

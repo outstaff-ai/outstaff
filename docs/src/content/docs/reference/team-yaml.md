@@ -102,6 +102,8 @@ people:
     repos:
       shop: write
       "kind:baseline": read
+      # Reads the infrastructure to review kofi's pull requests there (policies.review.peers).
+      infra: read
   - handle: leo
     name: Leo Fischer
     pronouns: he/him
@@ -1680,6 +1682,22 @@ Who stands in when a ticket has no known requester: the first human in humans wi
 - Optional
 - Default: `first_human`
 - Allowed values: `first_human`, `none`
+
+### policies.review
+
+Peer review of agents' pull requests.
+
+- Type: `object`
+- Optional
+- Default: `{"peers":{"developer":["developer","architect"],"devops":["devops","architect"],"architect":["architect","developer"]}}`
+
+#### policies.review.peers
+
+Who reviews an agent's pull request once it is ready for review (opened not as a draft, or a draft marked ready): the author's role mapped to the roles that review it, in order. The office wakes the least busy eligible person of the first role that has one (ties in team order) with a review work item. Eligible means an agent other than the author with a grant on the repository and an identities.vcs. A role with no entry gets no peer review, and {} turns peer review off. Humans' and bots' pull requests are never routed. The office does not request the review on the code host. Default developer: [developer, architect], devops: [devops, architect], architect: [architect, developer].
+
+- Type: `map`
+- Optional
+- Default: `{"developer":["developer","architect"],"devops":["devops","architect"],"architect":["architect","developer"]}`
 
 ### policies.tickets
 

@@ -13,6 +13,7 @@ import { REPO, teamConfig } from "#/intake/__tests__/test-support.js";
 import { openStore } from "#/store/open.js";
 import type { Store } from "#/store/types.js";
 import { formatCurrentWork } from "#/workstate/derive.js";
+import { withWorkload } from "#/pipeline/live/workload.js";
 import { createWorkState } from "#/workstate/workstate.js";
 import type { WorkState, WorkstateMeta } from "#/workstate/types.js";
 
@@ -186,6 +187,27 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
         actor: { kind: "automation", id: "workstate" },
         data: { ticket: issue.key },
       });
+    });
+
+    it("raises pr.ready_for_review once when a draft is marked ready, and nothing for one opened ready", async () => {
+      const draft = await pr({ title: "Add search", draft: true });
+      const ready = await pr({ title: "Add filters" });
+      await ws.apply(prEvent("pr.opened", draft.number), meta("d"));
+      await ws.apply(prEvent("pr.opened", ready.number), meta("r"));
+      await ws.rescan();
+      expect(types()).toEqual([]);
+
+      await vcs.seed.permission(REPO, "sam", "write");
+      await vcs.updatePullRequest(REPO, draft.number, { draft: false });
+      await ws.rescan();
+      await ws.rescan();
+      expect(types()).toEqual([`pr.ready_for_review#${draft.number}`]);
+      expect(seen[0]).toMatchObject({
+        subject: { pr: prRef(draft.number) },
+        actor: { kind: "automation", id: "workstate" },
+      });
+
+      expect(ws.pullRequest(prRef(draft.number))?.draft).toBe(false);
     });
 
     it("raises no pr.linked for a pull request linked when it is opened", async () => {
@@ -883,11 +905,11 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
           at: clock.now().toISOString(),
           subject: { ticket: key },
           actor: sam,
-          data: { status: "done", kind: "review" },
+          data: { status: "done", kind: "review_feedback" },
         };
 
         // The decision has the changes; the policy's proposal in the trace says who was chosen and why.
-        const trace = evaluatePipeline(event, ws, policies, options);
+        const trace = evaluatePipeline(event, withWorkload(ws, new Map()), policies, options);
         const act = trace.decisions.find((d) => d.type === "act" && d.policy === "hand_back_done");
         const run = trace.policies.find((r) => r.policy === "hand_back_done");
         return { ...act, reason: run?.proposals[0]?.reason };
@@ -1077,7 +1099,7 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
           data: { body: "Needs a human: the release date.", at: at.toISOString() },
         };
 
-        return evaluatePipeline(event, ws, policies, options)
+        return evaluatePipeline(event, withWorkload(ws, new Map()), policies, options)
           .decisions.filter((d) => d.type === "wake")
           .map((d) => `${d.policy}: ${d.type === "wake" ? d.person : ""}`);
       };

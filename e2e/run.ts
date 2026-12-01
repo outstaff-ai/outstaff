@@ -337,7 +337,10 @@ function prepareKeys() {
 /** The bearer token of the stub's home service: sam's secret, which the agent must never see. */
 const homeToken = randomBytes(12).toString("hex");
 
-function prepareSecrets(privateKey: string, keys: { office: string; sam: string; pia: string }) {
+function prepareSecrets(
+  privateKey: string,
+  keys: { office: string; sam: string; pia: string; mira: string },
+) {
   const s = join(work, "secrets");
   const token = randomBytes(24).toString("hex");
   write(join(s, "office/GH_OFFICE_APP_ID"), "100");
@@ -352,6 +355,9 @@ function prepareSecrets(privateKey: string, keys: { office: string; sam: string;
   write(join(s, "sam/ITSAPLAN_API_KEY"), keys.sam);
   write(join(s, "sam/E2E_HOME_TOKEN"), homeToken);
   write(join(s, "pia/ITSAPLAN_API_KEY"), keys.pia);
+  write(join(s, "mira/GH_APP_ID"), "202");
+  write(join(s, "mira/GH_APP_PRIVATE_KEY"), privateKey);
+  write(join(s, "mira/ITSAPLAN_API_KEY"), keys.mira);
 }
 
 const TEAM = `version: 1
@@ -417,6 +423,9 @@ policies:
   # A merge with no checks on its merge commit closes its ticket after 3 seconds instead of 5 minutes, finished checks
   # pass after 3 seconds with no new one instead of 2 minutes, and a check still running after a minute fails it.
   merge_checks: { wait_for_start_minutes: 0.05, timeout_minutes: 1, settle_minutes: 0.05 }
+  # No peer review until its own step, the last: mira, the architect sam's pull requests would go to, runs no agent
+  # before it.
+  review: { peers: {} }
 `;
 
 /**
@@ -474,13 +483,11 @@ function hire() {
 
     const text = readFileSync(file, "utf8");
     // Sam runs on the scripted runtime and may also reach the stub's two services: the hub with no authentication,
-    // the home service with a token. Pia, the PM, runs on the scripted runtime too.
+    // the home service with a token. Pia, the PM, and mira, the architect, run on the scripted runtime too.
     const network =
       p.handle === "sam"
         ? `    runtime: { adapter: scripted }\n    network:\n      http:\n        - { name: hub, url: "http://hub.acme.example:8081" }\n        - { name: home, url: "http://home.acme.example:8081", token: E2E_HOME_TOKEN }\n`
-        : p.handle === "pia"
-          ? "    runtime: { adapter: scripted }\n"
-          : "";
+        : "    runtime: { adapter: scripted }\n";
 
     const patched = text.replace(
       new RegExp(`(\\n {4}role: ${p.role}\\n)`),
@@ -640,6 +647,7 @@ async function main() {
     office: randomBytes(12).toString("hex"),
     sam: randomBytes(12).toString("hex"),
     pia: randomBytes(12).toString("hex"),
+    mira: randomBytes(12).toString("hex"),
   };
 
   prepareSecrets(privateKey, keys);
@@ -650,8 +658,8 @@ async function main() {
     E2E_STUB_PORT: port,
     E2E_OFFICE_HEALTH_PORT: officePort,
     POSTGRES_PASSWORD: randomBytes(12).toString("hex"),
-    STUB_APPS: "100=acme-office,201=acme-sam",
-    STUB_TRACKER_KEYS: `${keys.office}=office,${keys.sam}=sam,${keys.pia}=pia`,
+    STUB_APPS: "100=acme-office,201=acme-sam,202=acme-mira",
+    STUB_TRACKER_KEYS: `${keys.office}=office,${keys.sam}=sam,${keys.pia}=pia,${keys.mira}=mira`,
     STUB_HOME_TOKEN: homeToken,
   };
 
@@ -2866,6 +2874,7 @@ async function main() {
   await keepsWhatItIsTaught();
   await keepsWhatATeammateTaught();
   await answeredInMentionOneRound();
+  await peerReviewsPullRequest();
 
   log(`all steps passed in ${((Date.now() - started) / 1000).toFixed(0)}s`);
 }
@@ -5625,6 +5634,100 @@ async function answeredInMentionOneRound() {
 
   step(
     `one round: ${key} blocked -> pia answered in a comment that mentions sam and gave it back -> one assigned round, which resumed and opened #${opened.pr.number}`,
+  );
+}
+
+/** The team file's `review: { peers: {} }`, in the flow or the block layout the CLI writes it in. */
+const PEERS_OFF = /\n\s*review:\s*(?:\{\s*peers:\s*\{\s*\}\s*\}|\n\s+peers:\s*\{\s*\})[ \t]*(?=\n)/;
+
+const GIFT_CARDS = "Add the gift card balance";
+
+/**
+ * 20. peer review (decision 0030): with `policies.review.peers` back to its default, a pull request sam, the only
+ * developer, opens for review wakes mira, the architect (the next role), with a review item. She reads the diff, is
+ * refused a change to the pull request, and approves it with her own GitHub App; she pushes nothing and leaves the
+ * ticket alone. Her review wakes sam. Last in the run: mira's agent starts only here, and her work by role from the
+ * earlier steps is canceled first, so the review is all she does.
+ */
+async function peerReviewsPullRequest() {
+  for (const t of (await state()).tickets.filter(
+    (x: Json) => x.assignee === "mira" && !["Done", "Canceled"].includes(x.status),
+  )) {
+    await stub("POST", `/_test/tickets/${t.key}/move`, { to: "Canceled" });
+  }
+
+  await restartOfficeWith("with peer review", (text) => {
+    if (!PEERS_OFF.test(text)) {
+      throw new Error(`The team file does not turn peer review off:\n${text}`);
+    }
+
+    return text.replace(PEERS_OFF, "");
+  });
+
+  dcOrFail("mira did not start", "up", "-d", "--no-deps", "mira");
+  await awaitAgent("mira");
+  await agentIdle();
+  const miraBefore = wakesOf("mira").length;
+  const samBefore = wakesOf("sam").length;
+  const { key } = await stub("POST", "/_test/tickets", { title: GIFT_CARDS, assignee: "sam" });
+  const opened = await until(`sam's pull request for ${key}, opened for review`, (s) =>
+    s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`)),
+  );
+
+  const reviewed = await until(`mira's review of #${opened.number}`, (s) => {
+    const pr = s.github.pulls.find((p: Json) => p.number === opened.number);
+    const review = pr?.reviews.find((r: Json) => r.author === "acme-mira[bot]");
+    return review ? { pr, review } : undefined;
+  });
+
+  assertEq(
+    wakesOf("mira")
+      .slice(miraBefore)
+      .filter((k) => k === "review").length,
+    1,
+    "the office woke mira once, with a review item",
+  );
+
+  assertEq(reviewed.review.state, "APPROVED", "mira approved the pull request");
+  assertEq(
+    reviewed.review.body.split("\n")[0],
+    "Approve: 0 must-fix.",
+    "the review's first line gives the verdict and the must-fix count",
+  );
+
+  assertEq(reviewed.pr.title, opened.title, "the reviewer did not change the pull request");
+  assertEq(
+    `${reviewed.review.commitId} ${reviewed.pr.head.sha}`,
+    `${opened.head.sha} ${opened.head.sha}`,
+    "mira reviewed the head sam pushed, and pushed nothing to it",
+  );
+
+  assertEq(
+    logs("mira").includes(
+      "This round reviews a teammate's pull request, so it does not update a pull request",
+    ),
+    true,
+    "changing the pull request was refused in the review round",
+  );
+
+  await until(`mira's review woke sam on #${opened.number}`, () =>
+    wakesOf("sam").slice(samBefore).includes("review_feedback") ? true : undefined,
+  );
+
+  await agentIdle();
+  await officePolledTwice(`${key}: the review rounds handed back`);
+  const t = ticketOf(await state(), key);
+  assertEq(
+    [
+      ...t.moves.filter((m: Json) => m.by === "mira"),
+      ...t.comments.filter((c: Json) => c.author === "mira"),
+    ].length,
+    0,
+    `mira changed nothing on ${key}: the ticket is sam's`,
+  );
+
+  step(
+    `peer review: sam opened #${opened.number} for ${key} -> the office woke mira, the architect (sam is the only developer), with a review item -> she was refused a change, approved it with her own App, pushed nothing, and her review woke sam`,
   );
 }
 

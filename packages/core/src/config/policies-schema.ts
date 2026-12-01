@@ -7,6 +7,7 @@ import {
   agentLoopGuardSchema,
   feedbackSchema,
   handBackSchema,
+  reviewSchema,
   ticketsSchema,
   usageSchema,
 } from "./policies-work-schema.js";
@@ -49,6 +50,7 @@ export const policiesSchema = z
     acknowledge: acknowledgeSchema,
     feedback: feedbackSchema,
     hand_back: handBackSchema,
+    review: reviewSchema,
     tickets: ticketsSchema,
     notify_handoff: z
       .boolean()

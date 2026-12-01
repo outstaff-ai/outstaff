@@ -1,12 +1,13 @@
 import {
   parseRepoUrl,
+  peerReviewOptions,
   policyOn,
   workflowOptions,
   type Capability,
   type TeamConfig,
 } from "@outstaff/core";
 import { instructionProblem, type ConfiguredPolicy, type Policy } from "@outstaff/policy";
-import { BUILT_IN_POLICIES, POLICY_SWITCH_OF } from "./policies/index.js";
+import { BUILT_IN_POLICIES, POLICY_ON_WHEN, POLICY_SWITCH_OF } from "./policies/index.js";
 import type { ConfiguredPipeline, PipelineOptions } from "./state.types.js";
 
 type Team = Pick<TeamConfig, "pipeline" | "policies" | "humans" | "workflow" | "people" | "repos">;
@@ -100,6 +101,7 @@ function optionsOf(team: Team, capabilities: readonly Capability[] | undefined):
     people: team.people.map((p) => p.handle),
     ...(mergeRepos ? { mergeRepos } : {}),
     ...(capabilities ? { capabilities } : {}),
+    peerReview: peerReviewOptions(team),
     ...(seconds === undefined ? {} : { coalesceMs: seconds * 1000 }),
   };
 }
@@ -126,6 +128,11 @@ export function configurePipeline(
   }
 
   const switchedOn = (id: string) => {
+    const on = POLICY_ON_WHEN[id];
+    if (on) {
+      return on(team);
+    }
+
     const path = POLICY_SWITCH_OF[id];
     return path === undefined || policyOn(team.policies, path);
   };

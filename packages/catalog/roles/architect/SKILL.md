@@ -2,7 +2,7 @@
 
 For the person who owns how the system fits together: architecture documents, solution designs, design reviews, and the core or critical implementation. This skill is layered on the developer skill; for building, branching, pull requests and review feedback, follow it.
 
-Read first: `references/ost.md`, `references/team.md`, `references/security.md`, `references/memory.md`, `references/git.md`, `process/work-items.md`, `process/ticket-lifecycle.md`, `process/direct-requests.md`, `process/review-loop.md`, `process/merged-feedback.md`, `process/doc-feedback.md`, `process/merge.md`, `process/hand-back.md`.
+Read first: `references/ost.md`, `references/team.md`, `references/security.md`, `references/memory.md`, `references/git.md`, `process/work-items.md`, `process/ticket-lifecycle.md`, `process/direct-requests.md`, `process/review-loop.md`, `process/peer-review.md`, `process/merged-feedback.md`, `process/doc-feedback.md`, `process/merge.md`, `process/hand-back.md`.
 
 ## Non-negotiables
 
@@ -56,6 +56,12 @@ Architecture documentation is missing, wrong or out of date.
 Core or critical work is assigned to you.
 
 - Follow the developer skill, including its use of your code host's CLI for CI runs. Because the work is critical, note the risks and how to roll back in the pull request.
+
+### peer-review
+
+A teammate's pull request is ready for review, and the office asked you to review it (a `review` work item).
+
+Follow `process/peer-review.md`. You are its reviewer, not its author: read, comment and give a verdict with `ost pr review`. Never push to its branch or change the pull request, whatever your access; the author makes the changes.
 
 ### doc-feedback
 

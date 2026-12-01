@@ -46,7 +46,13 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
   const { ensureTicket } = ticketOps;
   const synthetic = async (
     ctx: RefreshCtx,
-    type: "pr.conflicted" | "pr.ci_failed" | "pr.ci_passed" | "pr.base_merged" | "pr.linked",
+    type:
+      | "pr.conflicted"
+      | "pr.ci_failed"
+      | "pr.ci_passed"
+      | "pr.base_merged"
+      | "pr.linked"
+      | "pr.ready_for_review",
     rec: PrRecord,
     data: Record<string, unknown>,
     once = rec.headSha,
@@ -176,8 +182,22 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
   };
 
   /**
+   * A draft marked ready, once per head commit: not every code host reports it (GitHub's events feed does not). A link
+   * to a ticket, once per ticket: one linked on first sight is linked by its `pr.opened`.
+   */
+  const raiseChanges = async (ctx: RefreshCtx, rec: PrRecord, prev: PrRecord | undefined) => {
+    if (prev?.draft && !rec.draft) {
+      await synthetic(ctx, "pr.ready_for_review", rec, {});
+    }
+
+    if (prev && rec.ticket && rec.ticket !== prev.ticket) {
+      await synthetic(ctx, "pr.linked", rec, { ticket: rec.ticket }, rec.ticket);
+    }
+  };
+
+  /**
    * The events a change of an open pull request raises, each once per head commit: it conflicts (again on a new head
-   * or base commit), or the CI of its head failed or passed.
+   * or base commit), or the CI of its head failed or passed; and the changes `raiseChanges` raises.
    */
   const raiseEvents = async (
     ctx: RefreshCtx,
@@ -203,10 +223,7 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
       await synthetic(ctx, "pr.ci_passed", rec, { passing: rec.checks.map((c) => c.name) });
     }
 
-    // A pull request linked on first sight is linked by its `pr.opened`; a later link has no event of its own.
-    if (prev && rec.ticket && rec.ticket !== prev.ticket) {
-      await synthetic(ctx, "pr.linked", rec, { ticket: rec.ticket }, rec.ticket);
-    }
+    await raiseChanges(ctx, rec, prev);
   };
 
   const save = async (key: string, rec: PrRecord, prev: PrRecord | undefined) => {

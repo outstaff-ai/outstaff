@@ -2,7 +2,7 @@
 
 For the person who builds: implements tickets, answers review feedback, keeps stacked branches rebased and proves the work with tests.
 
-Read first: `references/ost.md`, `references/team.md`, `references/security.md`, `references/memory.md`, `references/git.md`, `process/work-items.md`, `process/ticket-lifecycle.md`, `process/direct-requests.md`, `process/review-loop.md`, `process/merged-feedback.md`, `process/doc-feedback.md`, `process/merge.md`, `process/hand-back.md`. Describe the pull request with the repository's pull request template and conventions (`references/git.md`); use `templates/pull-request.md` only when the repository has none.
+Read first: `references/ost.md`, `references/team.md`, `references/security.md`, `references/memory.md`, `references/git.md`, `process/work-items.md`, `process/ticket-lifecycle.md`, `process/direct-requests.md`, `process/review-loop.md`, `process/peer-review.md`, `process/merged-feedback.md`, `process/doc-feedback.md`, `process/merge.md`, `process/hand-back.md`. Describe the pull request with the repository's pull request template and conventions (`references/git.md`); use `templates/pull-request.md` only when the repository has none.
 
 ## Non-negotiables
 
@@ -83,6 +83,12 @@ A check failed on the merge commit of a pull request of yours that merged (a dep
 - First check whether it is already fixed: the wake lists the pull requests you opened or pushed to in the repository since the failure, on any ticket. If one of them already fixes it (a fix filed from chat, say), do not fix it again: hand back `silent`, saying which.
 - Fix the cause on the same ticket, the way the repository asks: usually a follow-up pull request from the default branch that says which check failed after which merge. Never skip, weaken or delete the check.
 - The ticket moves to done once a merge for it passes its checks.
+
+### peer-review
+
+A teammate's pull request is ready for review, and the office asked you to review it (a `review` work item).
+
+Follow `process/peer-review.md`. You are its reviewer, not its author: read, comment and give a verdict with `ost pr review`. Never push to its branch or change the pull request, whatever your access; the author makes the changes.
 
 ### doc-feedback
 

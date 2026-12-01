@@ -1753,6 +1753,59 @@
           },
           "additionalProperties": false
         },
+        "review": {
+          "default": {
+            "peers": {
+              "developer": [
+                "developer",
+                "architect"
+              ],
+              "devops": [
+                "devops",
+                "architect"
+              ],
+              "architect": [
+                "architect",
+                "developer"
+              ]
+            }
+          },
+          "description": "Peer review of agents' pull requests.",
+          "type": "object",
+          "properties": {
+            "peers": {
+              "default": {
+                "developer": [
+                  "developer",
+                  "architect"
+                ],
+                "devops": [
+                  "devops",
+                  "architect"
+                ],
+                "architect": [
+                  "architect",
+                  "developer"
+                ]
+              },
+              "description": "Who reviews an agent's pull request once it is ready for review (opened not as a draft, or a draft marked ready): the author's role mapped to the roles that review it, in order. The office wakes the least busy eligible person of the first role that has one (ties in team order) with a review work item. Eligible means an agent other than the author with a grant on the repository and an identities.vcs. A role with no entry gets no peer review, and {} turns peer review off. Humans' and bots' pull requests are never routed. The office does not request the review on the code host. Default developer: [developer, architect], devops: [devops, architect], architect: [architect, developer].",
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "minLength": 1
+              },
+              "additionalProperties": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
         "tickets": {
           "default": {
             "prs_per_ticket": "one"

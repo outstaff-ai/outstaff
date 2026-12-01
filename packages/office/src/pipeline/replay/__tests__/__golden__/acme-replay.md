@@ -8,14 +8,14 @@ How to read it:
 - A merge re-checks the repository's other open pull requests and raises `pr.conflicted`, `pr.behind_base` or `pr.base_merged` for every pull request the merge changed something under; those rows say derived.
 - A change to the policies that changes a decision changes this file: review the difference like any other.
 
-**65 events** (5 derived from merges).
+**71 events** (5 derived from merges).
 
 ## A stacked pull request series merges
 
 | # | Event | Decisions |
 | - | - | - |
-| 1 | `pr.opened` acme-example/shop#41 by sam | move ACME-123 to review (for sam)<br>link acme-example/shop#41 on ACME-123 (for sam)<br>notify ada.admin in chat, as sam (review) of ACME-123 with acme-example/shop#41 |
-| 2 | `pr.opened` acme-example/shop#42 by sam | move ACME-124 to review (for sam)<br>link acme-example/shop#42 on ACME-124 (for sam)<br>notify ada.admin in chat, as sam (review) of ACME-124 with acme-example/shop#42 |
+| 1 | `pr.opened` acme-example/shop#41 by sam | move ACME-123 to review (for sam)<br>link acme-example/shop#41 on ACME-123 (for sam)<br>wake noor (review): _sam's pull request #41 (Search API) in acme-example/shop is ready for review, and you are its peer reviewer. Review it as process/peer-review.md says and give your verdict with ost pr review. Do not push to its branch or change its code: the author makes the changes._<br>notify ada.admin in chat, as sam (review) of ACME-123 with acme-example/shop#41 |
+| 2 | `pr.opened` acme-example/shop#42 by sam | move ACME-124 to review (for sam)<br>link acme-example/shop#42 on ACME-124 (for sam)<br>wake noor (review): _sam's pull request #42 (Search page) in acme-example/shop is ready for review, and you are its peer reviewer. Review it as process/peer-review.md says and give your verdict with ost pr review. Do not push to its branch or change its code: the author makes the changes._<br>notify ada.admin in chat, as sam (review) of ACME-124 with acme-example/shop#42 |
 | 3 | `pr.merged` acme-example/shop#43 by ada-admin | (drop: no policy matched) |
 | 4 | `pr.review_submitted` acme-example/shop#41 by ada-admin | wake sam (merge): _#41 (Search API) is approved and may be ready to merge. Decide whether to merge it now, wait, or coordinate first; follow the repository's instructions on merging._ |
 | 5 | `pr.merged` acme-example/shop#41 by sam | (drop: no policy matched) |
@@ -145,9 +145,20 @@ How to read it:
 | 64 | `ticket.commented` ACME-195 by priya | wake kofi (asked): _priya mentioned you in a comment on ACME-195. Read the comment and judge first whether anything in it is for you: a question you can answer, or an action that is yours. If something is, answer it, or do what it asks, on the ticket, once. If nothing is, end the round silently: no comment and no message; finish with `ost handback silent` and a one-line journal note. Never restate what someone else already said or asked. The ticket stays with its assignee: leave its assignee and status as they are, unless the comment asks you to take the ticket over. ACME-195's status now: blocked. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work._ |
 | 65 | `ticket.assigned` ACME-195 by priya | wake kofi (assigned): _ACME-195 is assigned to you. Work on it the way the repository asks._ |
 
+## Peers review agents' pull requests once they are ready
+
+| # | Event | Decisions |
+| - | - | - |
+| 66 | `pr.opened` acme-example/shop#70 by sam | link acme-example/shop#70 on ACME-150 (for sam) |
+| 67 | `pr.ready_for_review` acme-example/shop#70 | wake noor (review): _sam's pull request #70 (Gift cards) in acme-example/shop is ready for review, and you are its peer reviewer. Review it as process/peer-review.md says and give your verdict with ost pr review. Do not push to its branch or change its code: the author makes the changes._ |
+| 68 | `pr.opened` acme-example/shop#71 by mira | move ACME-151 to review (for mira)<br>link acme-example/shop#71 on ACME-151 (for mira)<br>wake noor (review): _mira's pull request #71 (Order schema v2) in acme-example/shop is ready for review, and you are its peer reviewer. Review it as process/peer-review.md says and give your verdict with ost pr review. Do not push to its branch or change its code: the author makes the changes._<br>notify ada.admin in chat, as mira (review) of ACME-151 with acme-example/shop#71 |
+| 69 | `pr.review_submitted` acme-example/shop#70 by noor | wake sam (review_feedback): _noor left feedback on your pull request #70 (Gift cards). Address each point, answer in its thread and push._ |
+| 70 | `agent.handed_back` acme-example/shop#70 by noor | (drop: no policy matched) |
+| 71 | `pr.opened` acme-example/shop#72 by grace-lead | move ACME-152 to review (for sam)<br>(drop: no agent to act for: pull request has no agent author) |
+
 ## Coalescing
 
-The pipeline's 33 wakes become 30 runs when wakes for the same person and subject within the window are folded together.
+The pipeline's 38 wakes become 35 runs when wakes for the same person and subject within the window are folded together.
 
 - sam, review_feedback on pr acme-example/shop#60: 3 events (replay:s3-changes, replay:s3-comment-1, replay:s3-comment-2)
 - kofi, assigned on ticket ACME-195: 2 events (replay:s13-answer, replay:s13-assigned); the assigned wake won over asked

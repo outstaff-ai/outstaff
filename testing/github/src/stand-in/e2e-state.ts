@@ -22,6 +22,9 @@ async function pullState(s: GithubStore, p: StoredPull) {
     conversation: [...s.issueComments]
       .filter(([, c]) => c.prNumber === p.number)
       .map(([id, c]) => ({ id, seq: c.seq, author: c.author, body: c.body, at: c.at })),
+    reviews: [...s.reviews.values()]
+      .filter((v) => v.prNumber === p.number)
+      .map((v) => ({ author: v.author, state: v.state, body: v.body, commitId: v.commitId })),
     threads: [...s.threads.values()]
       .filter((t) => t.prNumber === p.number)
       .map((t) => ({

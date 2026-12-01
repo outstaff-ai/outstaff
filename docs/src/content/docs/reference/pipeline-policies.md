@@ -23,6 +23,7 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`merge_ready`](#merge_ready) | `pr.review_submitted`, `pr.ci_passed`, `pr.base_merged` | wake `author` (kind `merge`) with the merge context, when its checks are green and the repository is in `policies.merge.repos` |
 | [`opened_to_review`](#opened_to_review) | `pr.opened` | act for `author`, else `assignee`, else `last_worker`: move the ticket to `review` |
 | [`link_pr_on_ticket`](#link_pr_on_ticket) | `pr.opened`, `pr.linked` | act for `author`: link the pull request on the ticket, when the tracker can link pull requests (`tracker.development`) |
+| [`ready_to_peer`](#ready_to_peer) | `pr.opened`, `pr.ready_for_review` | wake the peer reviewer (kind `review`): the least busy eligible agent of the first role in `policies.review.peers` for the author's role that has one |
 | [`assigned_to_assignee`](#assigned_to_assignee) | `ticket.assigned`, `ticket.created` | wake `assignee` (kind `assigned`) |
 | [`ticket_comment_to_agent`](#ticket_comment_to_agent) | `ticket.commented` | wake `assignee` (kind `ticket_comment`) |
 | [`ticket_comment_to_mentioned_agent`](#ticket_comment_to_mentioned_agent) | `ticket.commented` | wake `mentioned` (kind `asked`) |
@@ -258,6 +259,26 @@ Listens to `pr.opened`, `pr.linked`. Decides: act for `author`: link the pull re
 When: always.
 
 Note posted with the change: none, since the ticket shows the change. A team can add one with `pipeline.policies.link_pr_on_ticket.instruction`.
+
+### ready_to_peer
+
+An agent's pull request ready for review (opened not as a draft, or a draft marked ready) wakes a peer to review it: the least busy eligible agent (ties in team order) of the first role `policies.review.peers` names for the author's role. Eligible means not the author, with a grant on the repository and an identities.vcs. With nobody eligible no one is woken. Humans' and bots' pull requests are not routed. The office does not request the review on the code host.
+
+Listens to `pr.opened`, `pr.ready_for_review`. Decides: wake the peer reviewer (kind `review`): the least busy eligible agent of the first role in `policies.review.peers` for the author's role that has one.
+
+When:
+
+- all of:
+  - `pr_author_kind: agent`
+  - `pr_open: true`
+  - not:
+    - `pr_draft: true`
+
+Instruction:
+
+```text
+{{pr.author}}'s pull request #{{pr.number}} ({{pr.title}}) in {{pr.repo}} is ready for review, and you are its peer reviewer. Review it as process/peer-review.md says and give your verdict with ost pr review. Do not push to its branch or change its code: the author makes the changes.
+```
 
 ### assigned_to_assignee
 
@@ -711,7 +732,7 @@ Note posted with the change: none, since the ticket shows the change. A team can
 
 ### hand_back_done
 
-A hand-back as done moves the ticket to review and gives it to the requester, for the agent, unless the agent handed the ticket over to someone else during the work; a ticket with open sub-tickets stays active with the agent instead, unless every sub-ticket is in review or closed. The work item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) go to review and to the requester too. A merge round's hand-back leaves the ticket as it is: nothing in it is left for the human.
+A hand-back as done moves the ticket to review and gives it to the requester, for the agent, unless the agent handed the ticket over to someone else during the work; a ticket with open sub-tickets stays active with the agent instead, unless every sub-ticket is in review or closed. The work item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) go to review and to the requester too. A merge round's hand-back leaves the ticket as it is: nothing in it is left for the human; so does a peer's review round, whose ticket is the author's.
 
 Listens to `agent.handed_back`. Decides: act for `actor`: move the ticket to `review`, assign it to the requester, unless the agent handed the ticket over to someone else; a ticket with open sub-tickets stays `active` with the agent instead, unless every sub-ticket is in review or closed; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and go to the requester.
 
@@ -722,13 +743,15 @@ When:
   - not:
     - `work_kind: merge`
   - not:
+    - `work_kind: review`
+  - not:
     - `ticket_status: blocked, done, canceled`
 
 Note posted with the change: none, since the ticket shows the change. A team can add one with `pipeline.policies.hand_back_done.instruction`.
 
 ### hand_back_silent_restores
 
-A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review and to the requester too. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again.
+A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review and to the requester too. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again. A peer's review round restores nothing: the ticket is the author's.
 
 Listens to `agent.handed_back`. Decides: act for the agent: move the ticket back to the status it had before the round, and assign it back to whom it had, for each of the two still as the round's start set it; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and go to the requester.
 
@@ -738,6 +761,8 @@ When:
   - `hand_back_status: silent`
   - not:
     - `ticket_status: done, canceled`
+  - not:
+    - `work_kind: review`
 
 Note posted with the change: none, since the ticket shows the change. A team can add one with `pipeline.policies.hand_back_silent_restores.instruction`.
 
@@ -750,6 +775,8 @@ Listens to `agent.handed_back`. Decides: act for `actor`: move the ticket to `bl
 When:
 
 - all of:
+  - not:
+    - `work_kind: review`
   - any of:
     - `hand_back_status: blocked`
     - all of:
@@ -769,6 +796,8 @@ Listens to `agent.handed_back`. Decides: act for `actor`: move the ticket to `bl
 When:
 
 - all of:
+  - not:
+    - `work_kind: review`
   - any of:
     - `hand_back_status: blocked`
     - all of:
@@ -795,19 +824,22 @@ On only while `policies.notify_handoff` is on.
 
 When:
 
-- any of:
-  - all of:
-    - `hand_back_status: done`
-    - not:
-      - `ticket_status: blocked, done, canceled`
-  - all of:
-    - `actor_kind: agent`
-    - `assignee_kind: human`
-    - `ticket_status: review, blocked`
-  - all of:
-    - `pr_author_kind: agent`
-    - not:
-      - `pr_draft: true`
+- all of:
+  - not:
+    - `work_kind: review`
+  - any of:
+    - all of:
+      - `hand_back_status: done`
+      - not:
+        - `ticket_status: blocked, done, canceled`
+    - all of:
+      - `actor_kind: agent`
+      - `assignee_kind: human`
+      - `ticket_status: review, blocked`
+    - all of:
+      - `pr_author_kind: agent`
+      - not:
+        - `pr_draft: true`
 
 ### idle_pulls_next
 
@@ -831,6 +863,7 @@ Every event the pipeline decides on. A policy's `on` lists some of them.
 
 - `chat.message`
 - `pr.opened`
+- `pr.ready_for_review`
 - `pr.review_submitted`
 - `pr.comment`
 - `pr.merged`

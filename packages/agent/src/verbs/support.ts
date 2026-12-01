@@ -48,9 +48,14 @@ export function requireOffice(env: AgentEnv): OfficeClient {
   return env.office;
 }
 
-/** What started the round when another agent did: a teammate's question (`ost ask`), an unblock, an agent's mention. */
+/**
+ * What started the round when another agent did: a teammate's question (`ost ask`), an unblock, an agent's mention, a
+ * teammate's pull request to review.
+ */
 function startedByAgent(round: Round): string | undefined {
   switch (round.kind) {
+    case "review":
+      return "a review of a teammate's pull request";
     case "question":
       return "a teammate's question";
     case "unblock":
@@ -99,6 +104,19 @@ export function requireHumanStarted(env: AgentEnv, what: "file a ticket" | "open
     throw new PortError(
       "forbidden",
       `This round is on a ticket in backlog, so it does not ${what}: backlog is work planned for later, and it starts only when a trusted human moves the ticket to ready or active, or asks for the work in chat. Answer the comment or update the ticket instead (its description, its plan, a proposal), then hand back. Backlog is not a blocker: hand back silent, or with the answer, never blocked.`,
+    );
+  }
+}
+
+/**
+ * A review round only reads and reviews: the pull request under review is its author's to change, and the round
+ * changes no other (decision 0030).
+ */
+export function requireNotReviewing(env: AgentEnv, what: string) {
+  if (env.round?.kind === "review") {
+    throw new PortError(
+      "forbidden",
+      `This round reviews a teammate's pull request, so it does not ${what}: a review is read-only. Comment and give your verdict with ost pr review; the author makes the changes.`,
     );
   }
 }

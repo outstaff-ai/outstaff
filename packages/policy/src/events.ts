@@ -4,6 +4,7 @@ import type { PipelineEventType } from "./events.types.js";
 export const PIPELINE_EVENT_TYPES = [
   "chat.message",
   "pr.opened",
+  "pr.ready_for_review",
   "pr.review_submitted",
   "pr.comment",
   "pr.merged",

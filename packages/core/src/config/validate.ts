@@ -13,6 +13,7 @@ import { adapterKey } from "./validate-capabilities.js";
 import { personErrors, personWarnings } from "./validate-people.js";
 import { memoryStoreErrors } from "./validate-memory.js";
 import { idleSwitches } from "./validate-policies.js";
+import { noPeerReviewer } from "./validate-review.js";
 import { runtimeReport } from "./validate-runtime.js";
 import type { TeamCheck } from "./validate.types.js";
 import { WARNING_CODES } from "./warning-codes.js";
@@ -40,6 +41,7 @@ export function validateTeam(config: TeamConfig, ctx: ValidationContext): Valida
     warnings: [
       ...config.people.flatMap((person, i) => personWarnings(c, person, i)),
       ...idleSwitches(c),
+      ...noPeerReviewer(config),
       ...defaultTrust(config),
       ...identityWarnings(c),
       ...runtimes.warnings,

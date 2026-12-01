@@ -11,6 +11,9 @@ import type { PipelineOptions } from "#/pipeline/state.types.js";
 export interface ReplayWorld extends StaticWorkflowData {
   ready?: Record<string, ReadyTicket[]>;
   waiting?: Record<string, Record<string, WaitingAgent[]>>;
+
+  /** Queued and active work items by agent; none when not listed. */
+  load?: Record<string, number>;
 }
 
 /** A merge step also re-checks every other open pull request of the repository, as the work state does. */

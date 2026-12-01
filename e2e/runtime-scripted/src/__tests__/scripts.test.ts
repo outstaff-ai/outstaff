@@ -12,6 +12,7 @@ import {
   mentioned,
   nothingToReview,
   PEER_LESSON,
+  peerReview,
   reviewFeedback,
   ticketComment,
   unblock,
@@ -1668,5 +1669,48 @@ describe("ticketComment on a ticket in backlog", () => {
     expect(seen[1]).toMatchObject({
       input: { body: "Noted for later: CSV first.\nStarted: filed the work." },
     });
+  });
+});
+
+describe("peer review", () => {
+  const peer = {
+    ...ctx,
+    kind: "review",
+    title: "review: PR #7 Add a greeting",
+    ticket: "SHOP-1",
+    pr: 7,
+    branch: undefined,
+  };
+
+  const DIFF = "+++ b/greeting.txt\n@@ -1 +1 @@\n-hi\n+hello\n";
+  const REFUSED =
+    "This round reviews a teammate's pull request, so it does not update a pull request: a review is read-only.";
+
+  it("reads the diff, is refused a change to the pull request, and approves it without pushing", async () => {
+    const done = await play(
+      peerReview(peer),
+      () => DIFF,
+      (a) => isTool(a, "pr_update") && REFUSED,
+    );
+
+    expect(done.seen.map((a) => (a.type === "tool" ? a.tool : a.type))).toEqual([
+      "pr_diff",
+      "pr_update",
+      "pr_review",
+    ]);
+
+    expect(done.seen.at(-1)).toMatchObject({
+      input: {
+        repo: "shop",
+        number: 7,
+        approve: true,
+        body: expect.stringMatching(/^Approve: 0 must-fix\./),
+      },
+    });
+
+    expect(done.seen.some((a) => a.type === "shell")).toBe(false);
+    expect(done.text).toBe(
+      "Reviewed #7: approved, 0 must-fix. Changing it was refused: This round reviews a teammate's pull request, so it does not update a pull request.",
+    );
   });
 });
