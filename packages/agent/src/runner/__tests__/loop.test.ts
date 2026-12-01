@@ -465,7 +465,7 @@ describe("work loop", () => {
     await loop.stop();
   });
 
-  it("asks once for what a trusted human taught, and hands back what the round kept", async () => {
+  it("asks once for what a trusted human and a teammate taught, and hands back what the round kept", async () => {
     await connect();
     const home = mkdtempSync(join(tmpdir(), "ost-lesson-"));
     const refusals: string[] = [];
@@ -511,10 +511,36 @@ describe("work loop", () => {
 
     await until(() => sentOf("handback").length === 1);
     expect(refusals).toHaveLength(1);
-    expect(refusals[0]).toContain("ada-admin (trusted), and no note changed");
+    expect(refusals[0]).toContain("no note changed in this round");
+    expect(refusals[0]).toContain("ada-admin (trusted)");
+    expect(refusals[0]).toContain("your teammate mira");
     expect(sentOf("handback")[0]?.payload).toMatchObject({
       status: "done",
-      lesson: { from: ["ada-admin"], refused: true, kept: "noted" },
+      lesson: { from: ["ada-admin"], teammates: ["mira"], refused: true, kept: "noted" },
+    });
+
+    await loop.stop();
+  });
+
+  it("asks the agent for a lesson after a review of a teammate's pull request it ran", async () => {
+    await connect();
+    const refusals: string[] = [];
+    const runtime: Runtime = {
+      async *run(req) {
+        const handBack = req.tools.find((t) => t.name === "handback")!;
+        const at = { workItemId: "w1" };
+        await handBack.handler({ status: "done" }, at).catch((e) => refusals.push(String(e)));
+        await handBack.handler({ status: "done", nothingToKeep: true }, at);
+        yield { type: "finished", ok: true, text: "Reviewed the pull request." };
+      },
+    };
+
+    start(runtime);
+    socket.offerWith("w1", { kind: "review" });
+    await until(() => sentOf("handback").length === 1);
+    expect(refusals.join("\n")).toContain("You reviewed a teammate's pull request");
+    expect(sentOf("handback")[0]?.payload).toMatchObject({
+      lesson: { from: [], reviewed: true, refused: true, kept: "nothing" },
     });
 
     await loop.stop();

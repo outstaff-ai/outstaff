@@ -30,8 +30,8 @@ export interface HandBackResult {
   silentAgain?: string | undefined;
 
   /**
-   * Set when the round's feedback carried a comment or review by a trusted human: whether `ost handback` refused once
-   * because no note changed, and what the agent kept. The journal and the hand-back's event carry it.
+   * Set when the round had something to learn from (a trusted human's or a teammate's feedback, or a review the agent
+   * ran): whether `ost handback` refused once because no note changed, and what the agent kept. The journal and the hand-back's event carry it.
    */
   lesson?: LessonCheck | undefined;
 

@@ -969,9 +969,24 @@ function addressed(threads: number, number: number, sha: string, followUp?: stri
 /** A reviewer's standing constraint: what the agent will not get, and is not to ask for again. */
 const STANDING = /\byou won't get access to\b/i;
 
-/** A standing constraint a reviewer states is worth keeping: the hand-back asks for it once, and it is noted then. */
+/** A teammate's point this agent judges sound and fixes: its repository's error-handling pattern was missed. */
+const PEER_POINT = /\berror-handling pattern\b/i;
+
+/** What the agent keeps from that point: its own words, as what to do next time, not the teammate's text. */
+export const PEER_LESSON =
+  "Next time, follow the repository's error-handling pattern before asking for review: a teammate's review caught a change that missed it, and I fixed it.";
+
+/**
+ * What the round's review taught that is worth keeping: a trusted human's standing constraint in their words, or a
+ * teammate's point the agent acted on, in its own words.
+ */
+const lessonIn = (feedback: Feedback[]) =>
+  feedback.find((f) => STANDING.test(f.body))?.body ??
+  (feedback.some((f) => PEER_POINT.test(f.body)) ? PEER_LESSON : undefined);
+
+/** A lesson the review taught is worth keeping: the hand-back asks for it once, and it is noted then. */
 async function* keepIfTaught(feedback: Feedback[]): AsyncGenerator<Action, void, string> {
-  const lesson = feedback.find((f) => STANDING.test(f.body))?.body;
+  const lesson = lessonIn(feedback);
   if (lesson) {
     yield* handBack({ status: "done" }, lesson);
   }

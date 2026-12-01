@@ -2864,6 +2864,7 @@ async function main() {
   await notesInTheKnowledgeBase();
   await repositoryMoved();
   await keepsWhatItIsTaught();
+  await keepsWhatATeammateTaught();
   await answeredInMentionOneRound();
 
   log(`all steps passed in ${((Date.now() - started) / 1000).toFixed(0)}s`);
@@ -5731,6 +5732,76 @@ async function keepsWhatItIsTaught() {
 
   step(
     `lesson used: ${later} needs the platform repository -> sam acted on the note, said what it needs, opened a pull request, never blocked`,
+  );
+}
+
+const PEER_POINT =
+  "Teammate review: this change misses the repository's error-handling pattern; wrap the failure as the other handlers do.";
+
+/** What sam keeps from that point: its own words, as what to do next time (e2e/runtime-scripted, `PEER_LESSON`). */
+const PEER_LESSON =
+  "Next time, follow the repository's error-handling pattern before asking for review: a teammate's review caught a change that missed it, and I fixed it.";
+
+/**
+ * 18b. sam keeps what a teammate's review taught it. Mira, the architect, reviews sam's pull request and points out
+ * that it misses the repository's error-handling pattern. Sam agrees, fixes it and hands back; the hand-back is
+ * refused once, as no note changed, and sam keeps the point in its own words as what to do next time, not as mira's
+ * text. The trace and the journal name mira as a teammate. The pull request is closed afterwards.
+ */
+async function keepsWhatATeammateTaught() {
+  await agentIdle();
+  await stub("POST", "/_test/gates/review/open");
+  const { key } = await stub("POST", "/_test/tickets", {
+    title: "Add the orders export",
+    assignee: "sam",
+  });
+
+  const opened = await until(`a pull request for ${key}, in review`, (s) => {
+    const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`));
+    const t = s.tickets.find((x: Json) => x.key === key);
+    return pr && t.status === "In Review" && t.assignee !== "sam" ? pr : undefined;
+  });
+
+  await agentIdle();
+  await officePolledTwice(`${key} handed back`);
+  await stub("POST", `/_test/pulls/${opened.number}/review`, {
+    actor: "acme-mira[bot]",
+    state: "changes_requested",
+    body: PEER_POINT,
+  });
+
+  const page = await until(
+    "sam's note of the teammate's point on its page, in its own words",
+    (s) => (samsPage(s)?.body.includes(PEER_LESSON) ? samsPage(s) : undefined),
+  );
+
+  assertEq(page.body.includes(PEER_POINT), false, "sam did not keep mira's words as they were");
+  await agentIdle();
+  await officePolledTwice("the teammate's review round handed back");
+  const lessonTraced = [`"from":[]`, `"teammates":["mira"]`, `"refused":true`, `"kept":"noted"`]
+    .map((part) => `data like '%"lesson":%${part}%'`)
+    .join(" and ");
+
+  assertEq(
+    countIn(
+      `select count(*) from pipeline_traces where type = 'agent.handed_back' and ${lessonTraced}`,
+    ),
+    "1",
+    "the hand-back's trace names mira as a teammate, refused once for a lesson, and a note was kept",
+  );
+
+  assertEq(
+    countIn(
+      "select count(*) from journal where text like '%Lesson check: feedback from mira, a teammate; the hand-back was refused once to ask for a lesson; a note changed in the round.%'",
+    ),
+    "1",
+    "the round's journal says so too",
+  );
+
+  await stub("POST", `/_test/pulls/${opened.number}/close`);
+  await agentIdle();
+  step(
+    `lesson from a teammate: mira's review on #${opened.number} pointed out a missed pattern -> sam fixed it, was asked once for a lesson, and kept it in its own words`,
   );
 }
 
