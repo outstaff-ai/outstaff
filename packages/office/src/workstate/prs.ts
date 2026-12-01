@@ -182,7 +182,7 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
   };
 
   /**
-   * A draft marked ready, once per head commit: not every code host reports it (GitHub's events feed does not). A link
+   * A draft marked ready, once per head commit: not every code host reports it as an event the office reads. A link
    * to a ticket, once per ticket: one linked on first sight is linked by its `pr.opened`.
    */
   const raiseChanges = async (ctx: RefreshCtx, rec: PrRecord, prev: PrRecord | undefined) => {

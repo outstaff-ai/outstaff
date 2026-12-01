@@ -3,8 +3,11 @@ import type { TicketWork } from "./core.types.js";
 import { isTerminal } from "./derive.js";
 import type { TicketRecord } from "./types.js";
 
-/** Answering a question on a ticket, trying to unblock it, or the PM's round on its milestone, is not working on it. */
-const NOT_WORK = new Set(["asked", "unblock", "milestone", "reconcile"]);
+/**
+ * Answering a question on a ticket, trying to unblock it, the PM's round on its milestone, or a peer's review of its
+ * pull request, is not working on it.
+ */
+const NOT_WORK = new Set(["asked", "unblock", "milestone", "reconcile", "review"]);
 
 /** Whether an item of this kind works on its ticket. */
 export const worksOnTicket = (kind: string) => !NOT_WORK.has(kind);

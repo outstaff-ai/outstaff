@@ -1,6 +1,8 @@
 import type { PeerReviewOptions, StaticTicket } from "@outstaff/core";
 import { describe, expect, it } from "vitest";
+import { runPolicy } from "@outstaff/policy";
 import { configurePipeline } from "#/pipeline/configure.js";
+import { policy as readyToPeer } from "#/pipeline/policies/ready_to_peer.js";
 import {
   event,
   HUMAN_AUTHOR,
@@ -10,6 +12,7 @@ import {
   prRef,
   prWorld,
   SAM,
+  stateOf,
   t,
   traceOf,
   type World,
@@ -145,6 +148,38 @@ describe("ready_to_peer", () => {
 
     const bot = { login: "dependabot[bot]", kind: "bot" as const };
     expect(peerOf(prWorld({ author: bot }))).toEqual({ failed: { pr_author_kind: "agent" } });
+  });
+
+  it("drops when peer review is not configured, or the author is not known for it", () => {
+    expect(judge("ready_to_peer", opened, prWorld(), OPTS)).toEqual([
+      "drop: peer review is not configured",
+    ]);
+
+    expect(peerOf(prWorld(), without("sam"))).toEqual([
+      "drop: sam has no identities.vcs, so its role is not known for peer review",
+    ]);
+
+    const nameless = prWorld({ author: { login: "acme-x[bot]", kind: "agent" } });
+    expect(peerOf(nameless)).toEqual(["drop: the pull request has no agent author"]);
+  });
+
+  it("says so when the instruction cannot be rendered, and wakes with none when it has none", () => {
+    const run = (instruction: string | undefined) =>
+      runPolicy(
+        { ...readyToPeer, instruction },
+        { event: opened, state: stateOf(prWorld()), options: options() },
+      ).proposals;
+
+    expect(run("{{nope}} review it")).toEqual([
+      expect.objectContaining({
+        type: "drop",
+        reason: expect.stringMatching(/^the instruction cannot be rendered: /),
+      }),
+    ]);
+
+    expect(run(undefined)).toEqual([
+      expect.objectContaining({ type: "wake", person: "noor", instruction: "" }),
+    ]);
   });
 
   it("is off with policies.review.peers: {}", () => {

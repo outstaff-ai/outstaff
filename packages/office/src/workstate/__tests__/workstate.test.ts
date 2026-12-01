@@ -1011,8 +1011,8 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
       clock.advance(1000);
       const second = await store.enqueue({
         person: "noor",
-        kind: "review",
-        title: "review",
+        kind: "review_feedback",
+        title: "review feedback",
         trigger: "agent",
         subject: { type: "pr", ref: ws.prSubject(prRef(p.number)) },
       });
@@ -1021,6 +1021,20 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
       expect(ws.lastWorker(issue.key)).toBe("sam");
       await store.updateItem(second.id, { status: "active" });
       await ws.apply(prEvent("pr.comment", p.number), meta());
+      expect(ws.lastWorker(issue.key)).toBe("noor");
+
+      // A peer's review of the pull request is not work on its ticket.
+      clock.advance(1000);
+      const review = await store.enqueue({
+        person: "mira",
+        kind: "review",
+        title: "review",
+        trigger: "agent",
+        subject: { type: "pr", ref: ws.prSubject(prRef(p.number)) },
+      });
+
+      await store.updateItem(review.id, { status: "active" });
+      await ws.refreshWorkers();
       expect(ws.lastWorker(issue.key)).toBe("noor");
     });
 

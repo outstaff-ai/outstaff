@@ -64,6 +64,10 @@ function worktreeLine(w: Workspace, targetUnsettled: boolean, doc: DocPath): str
   return `Your worktree for this item is ${w.worktree} (repository ${w.repo}, ${where}). Scratch space: ${w.scratch}.${settle}`;
 }
 
+/** A peer's review round reads the pull request; it pushes nothing (decision 0030). */
+const REVIEW_LINE =
+  "This round reviews a teammate's pull request: the worktree is only for reading it. To read its code, fetch its branch and check it out detached (git fetch origin <branch> && git switch --detach FETCH_HEAD). Commit nothing and push nothing, to its branch or any other; say what to change in your review, and give your verdict with ost pr review.";
+
 function pushLine(head: string | undefined, branch: string | undefined): string {
   if (head) {
     return `The branch to push to is ${head}, the head of your open pull request: git push origin HEAD:${head} (with --force-with-lease if you rewrite commits that are already pushed), so the pull request itself changes. Never open a new branch or pull request for this round, and never push to the default branch.`;
@@ -92,13 +96,14 @@ export function workspaceLines(offer: Offer, opts: WorkPromptOptions, doc: DocPa
   }
 
   const head = headBranchOf(offer);
-  const targetUnsettled = (opts.repos?.length ?? 0) > 1 && !head;
+  const reviewing = offer.workItem.kind === "review";
+  const targetUnsettled = (opts.repos?.length ?? 0) > 1 && !head && !reviewing;
 
   return [
     "",
     worktreeLine(w, targetUnsettled, doc),
     ...othersLine(w),
-    pushLine(head, w.branch),
+    reviewing ? REVIEW_LINE : pushLine(head, w.branch),
     conventionLine(w.conventionFiles, doc),
   ];
 }

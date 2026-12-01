@@ -5646,8 +5646,8 @@ const GIFT_CARDS = "Add the gift card balance";
  * 20. peer review (decision 0030): with `policies.review.peers` back to its default, a pull request sam, the only
  * developer, opens for review wakes mira, the architect (the next role), with a review item. She reads the diff, is
  * refused a change to the pull request, and approves it with her own GitHub App; she pushes nothing and leaves the
- * ticket alone. Her review wakes sam. Last in the run: mira's agent starts only here, and her work by role from the
- * earlier steps is canceled first, so the review is all she does.
+ * ticket alone. Her review wakes sam. Last in the run: mira's agent starts only here, and what the earlier steps gave
+ * her (tickets by role, questions to the architect) is canceled first, so the review is all she does.
  */
 async function peerReviewsPullRequest() {
   for (const t of (await state()).tickets.filter(
@@ -5655,6 +5655,20 @@ async function peerReviewsPullRequest() {
   )) {
     await stub("POST", `/_test/tickets/${t.key}/move`, { to: "Canceled" });
   }
+
+  await officePolledTwice("mira's tickets canceled");
+  // Her queue from the earlier steps: in a real team she would have worked it; here her agent starts only now.
+  countIn(
+    "update work_items set status = 'canceled' where person = 'mira' and status in ('queued', 'waiting', 'blocked', 'active') returning 1",
+  );
+
+  assertEq(
+    countIn(
+      "select count(*) from work_items where person = 'mira' and status not in ('done', 'canceled')",
+    ),
+    "0",
+    "mira has nothing queued before she starts",
+  );
 
   await restartOfficeWith("with peer review", (text) => {
     if (!PEERS_OFF.test(text)) {
@@ -5713,6 +5727,16 @@ async function peerReviewsPullRequest() {
   await until(`mira's review woke sam on #${opened.number}`, () =>
     wakesOf("sam").slice(samBefore).includes("review_feedback") ? true : undefined,
   );
+
+  for (const [person, kind] of [
+    ["mira", "review"],
+    ["sam", "review_feedback"],
+  ] as const) {
+    const id = lastItemOf(person, kind)!;
+    await until(`${person}'s ${kind} round on #${opened.number} handed back`, () =>
+      ["done", "canceled"].includes(itemStatus(id)) ? true : undefined,
+    );
+  }
 
   await agentIdle();
   await officePolledTwice(`${key}: the review rounds handed back`);

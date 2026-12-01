@@ -1679,7 +1679,6 @@ describe("peer review", () => {
     title: "review: PR #7 Add a greeting",
     ticket: "SHOP-1",
     pr: 7,
-    branch: undefined,
   };
 
   const DIFF = "+++ b/greeting.txt\n@@ -1 +1 @@\n-hi\n+hello\n";
