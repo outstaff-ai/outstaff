@@ -77,6 +77,8 @@ people:
     repos:
       shop: write
       "kind:baseline": read
+      # Reads the infrastructure to review kofi's pull requests there (policies.review.peers).
+      infra: read
   - handle: leo
     name: Leo Fischer
     pronouns: he/him

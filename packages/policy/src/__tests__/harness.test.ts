@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { definePolicy } from "#/define.js";
-import { describeProposal, formatReplay, harnessEvent, replayPolicy } from "#/harness.js";
+import {
+  describeProposal,
+  formatReplay,
+  harnessEvent,
+  harnessState,
+  replayPolicy,
+} from "#/harness.js";
 import { OPTS } from "./support.js";
 
 const freeze = definePolicy({
@@ -104,5 +110,14 @@ describe("describeProposal", () => {
         reason: "r",
       }),
     ).toBe("notify ada.admin as sam (review) of ACME-1 with acme/shop#7, told in the chat thread");
+  });
+});
+
+describe("harnessState", () => {
+  it("says how busy each agent is from the world's load, none when not listed", () => {
+    const state = harnessState({ load: { sam: 2 } });
+    expect(state.workload("sam")).toBe(2);
+    expect(state.workload("noor")).toBe(0);
+    expect(harnessState().workload("sam")).toBe(0);
   });
 });

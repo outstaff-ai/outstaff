@@ -1,5 +1,5 @@
 import type { Human, Member, MemberUsage } from "@outstaff/protocol";
-import type { Store } from "#/store/types.js";
+import type { Store, WorkItem } from "#/store/types.js";
 import type { RoleInfo, Roster, RosterOptions } from "./types.js";
 
 const infoOf = (roles: RosterOptions["roles"], role: string): RoleInfo | undefined =>
@@ -11,11 +11,18 @@ const roleFields = (info: RoleInfo | undefined, role: string) => ({
   ...(info ? { summary: info.summary } : {}),
 });
 
-/** Queued plus active items per person, the measure of how busy someone is. */
-export async function loadByPerson(store: Pick<Store, "listItems">): Promise<Map<string, number>> {
+/** Queued plus active items per person, the measure of how busy someone is; `except` leaves out the ones it names. */
+export async function loadByPerson(
+  store: Pick<Store, "listItems">,
+  except: (item: WorkItem) => boolean = () => false,
+): Promise<Map<string, number>> {
   const load = new Map<string, number>();
   for (const status of ["queued", "active"] as const) {
     for (const item of await store.listItems({ status })) {
+      if (except(item)) {
+        continue;
+      }
+
       load.set(item.person, (load.get(item.person) ?? 0) + 1);
     }
   }

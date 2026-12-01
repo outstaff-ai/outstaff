@@ -1,6 +1,6 @@
 import { PortError, type RepoRef } from "@outstaff/core";
 import { z } from "zod";
-import { repoLabel, requireVcs } from "./support.js";
+import { repoLabel, requireNotReviewing, requireVcs } from "./support.js";
 import { defineVerb, result } from "./define.js";
 import { checkMergeable, chooseMethod, mergeOn, requireMergeVcs, teamRepoName } from "./merge.js";
 import { repoOrWorktree } from "./worktree.js";
@@ -53,6 +53,7 @@ export const prMerge = defineVerb({
   args: ["number"],
   examples: ["ost pr merge 42"],
   async run(env, input, ctx) {
+    requireNotReviewing(env, "merge a pull request");
     if (!mergeOn(env)) {
       throw new PortError(
         "forbidden",

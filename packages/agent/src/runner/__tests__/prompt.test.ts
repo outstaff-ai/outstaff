@@ -299,6 +299,30 @@ describe("buildWorkPrompt branch", () => {
     expect(prompt).toContain("branch feat/ACME-7-x");
     expect(prompt).toContain("Commit there and push that branch");
   });
+
+  it("tells a peer's review round to read the pull request and push nothing", () => {
+    const o = offer();
+    o.workItem.kind = "review";
+    o.workItem.subject = { type: "pr", ref: "github.example/acme/app#3" };
+    o.context.subjects = [
+      {
+        type: "pr",
+        ref: "github.example/acme/app#3",
+        headRef: "feat/x",
+        state: "open",
+        own: false,
+      },
+    ];
+
+    const prompt = buildWorkPrompt(o, {
+      resumed: false,
+      workspace: { ...workspace, branch: undefined },
+    });
+
+    expect(prompt).toContain("This round reviews a teammate's pull request");
+    expect(prompt).toContain("Commit nothing and push nothing");
+    expect(prompt).not.toContain("create the branch with git switch -c");
+  });
 });
 
 describe("buildWorkPrompt chat requests", () => {

@@ -1,3 +1,4 @@
+import { reviewPeers, type TeamConfig } from "@outstaff/core";
 import type { Policy } from "@outstaff/policy";
 import { policy as assignedToAssignee } from "./assigned_to_assignee.js";
 import { policy as blockedMaybeResolvedToPm } from "./blocked_maybe_resolved_to_pm.js";
@@ -24,6 +25,7 @@ import { policy as movedActiveToAssignee } from "./moved_active_to_assignee.js";
 import { policy as movedActiveToLastWorker } from "./moved_active_to_last_worker.js";
 import { policy as notifyHumanOnHandoff } from "./notify_human_on_handoff.js";
 import { policy as openedToReview } from "./opened_to_review.js";
+import { policy as readyToPeer } from "./ready_to_peer.js";
 import { policy as rebaseToAuthor } from "./rebase_to_author.js";
 import { policy as reviewToAuthor } from "./review_to_author.js";
 import { policy as staleBoardToPm } from "./stale_board_to_pm.js";
@@ -53,6 +55,7 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   mergeReady,
   openedToReview,
   linkPrOnTicket,
+  readyToPeer,
   assignedToAssignee,
   ticketCommentToAgent,
   ticketCommentToMentionedAgent,
@@ -85,6 +88,14 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   notifyHumanOnHandoff,
   idlePullsNext,
 ];
+
+/** Built-in policies that are on only while a team setting other than a switch asks for them. */
+export const POLICY_ON_WHEN: Readonly<
+  Record<string, (team: Pick<TeamConfig, "policies">) => boolean>
+> = {
+  // `policies.review.peers: {}` turns peer review off.
+  ready_to_peer: (team) => Object.keys(reviewPeers(team)).length > 0,
+};
 
 /**
  * Built-in policies that are on only while a `policies` switch is: the merge wake (`policies.merge.on_approval`), the

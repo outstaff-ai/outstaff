@@ -1,6 +1,6 @@
 import { PortError } from "@outstaff/core";
 import { z } from "zod";
-import { repoLabel, requireHumanStarted, requireVcs } from "./support.js";
+import { repoLabel, requireHumanStarted, requireNotReviewing, requireVcs } from "./support.js";
 import { defineVerb, result } from "./define.js";
 import { currentBranch, repoOrWorktree } from "./worktree.js";
 import { body, bodyFile, number, repo, textOf } from "./pr-write-support.js";
@@ -110,6 +110,7 @@ export const prUpdate = defineVerb({
     "ost pr update 42 --body-file .scratch/pr.md --ready",
   ],
   async run(env, input, ctx) {
+    requireNotReviewing(env, "update a pull request");
     const draft = draftChange(input);
     const text = textOf(env, ctx, input, false);
     const changes = definedOnly({ title: input.title, body: text, base: input.base, draft });

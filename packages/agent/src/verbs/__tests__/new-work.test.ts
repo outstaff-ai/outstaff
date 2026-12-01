@@ -23,7 +23,7 @@ async function inRound(round: Round | undefined) {
       {},
     );
 
-  return { ...f, repo, createTicket, openPr };
+  return { ...f, env, repo, createTicket, openPr };
 }
 
 async function refusal(p: Promise<unknown>): Promise<PortError> {
@@ -40,6 +40,7 @@ const refused: [string, Round][] = [
   ["a teammate's question", { kind: "question", trigger: "agent" }],
   ["a teammate's mention", { kind: "asked", trigger: "agent" }],
   ["an unblock", { kind: "unblock", trigger: "agent" }],
+  ["a review of a teammate's pull request", { kind: "review", trigger: "agent" }],
 ];
 
 const onBacklog: [string, Round][] = [
@@ -214,5 +215,28 @@ describe("a trusted human's feedback starts the work it asks for", () => {
     expect(e.message).toContain("the asker files it when a trusted human asked for the work");
     expect(f.office.rolesResolved).toEqual([]);
     expect(await f.tracker.listIssues({})).toEqual([]);
+  });
+});
+
+describe("a review round is read-only", () => {
+  it("refuses to update or merge a pull request, before anything changes", async () => {
+    const f = await inRound({ kind: "review", trigger: "agent" });
+    const update = await refusal(
+      runVerb(findVerb("pr.update")!, f.env, { repo: "shop", number: 1, ready: true }, {}),
+    );
+
+    const merge = await refusal(
+      runVerb(findVerb("pr.merge")!, f.env, { repo: "shop", number: 1 }, {}),
+    );
+
+    for (const e of [update, merge]) {
+      expect(e.code).toBe("forbidden");
+      expect(e.message).toMatch(
+        /reviews a teammate's pull request, so it does not .*: a review is read-only/,
+      );
+    }
+
+    expect(update.message).toContain("update a pull request");
+    expect(merge.message).toContain("merge a pull request");
   });
 });

@@ -2,6 +2,7 @@ import type {
   CanonicalStatus,
   Capability,
   Condition,
+  PeerReviewOptions,
   Resolved,
   WorkflowOptions,
   WorkflowPr,
@@ -104,6 +105,9 @@ export interface PolicyState extends WorkflowState {
    * (ISO-8601): each mentioned them there before it, after their last comment there. Oldest comment first.
    */
   waitingOn(ticket: string, human: string, at: string): WaitingAgent[];
+
+  /** How busy the agent is: its queued and active work items. */
+  workload(person: string): number;
 }
 
 /** What the team's config tells the policies. */
@@ -122,6 +126,11 @@ export interface PolicyOptions extends WorkflowOptions {
    * `tracker.development`. Unknown, and so none, when unset.
    */
   capabilities?: readonly Capability[] | undefined;
+
+  /**
+   * Who reviews an agent's pull request (`policies.review.peers`) and who can review: no peer review when unset.
+   */
+  peerReview?: PeerReviewOptions | undefined;
 }
 
 /**

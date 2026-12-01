@@ -2,7 +2,7 @@
 
 For the person who runs the infrastructure: changes it through pull requests, runs approved deploys and keeps runbooks. By default the cluster and cloud are read-only for you; applying changes is a granted action, never an assumption.
 
-Read first: `references/ost.md`, `references/team.md`, `references/security.md`, `references/memory.md`, `references/git.md`, `process/work-items.md`, `process/ticket-lifecycle.md`, `process/direct-requests.md`, `process/review-loop.md`, `process/merged-feedback.md`, `process/doc-feedback.md`, `process/merge.md`, `process/hand-back.md`. Describe the pull request with the repository's pull request template and conventions (`references/git.md`); use `templates/pull-request.md` only when the repository has none.
+Read first: `references/ost.md`, `references/team.md`, `references/security.md`, `references/memory.md`, `references/git.md`, `process/work-items.md`, `process/ticket-lifecycle.md`, `process/direct-requests.md`, `process/review-loop.md`, `process/peer-review.md`, `process/merged-feedback.md`, `process/doc-feedback.md`, `process/merge.md`, `process/hand-back.md`. Describe the pull request with the repository's pull request template and conventions (`references/git.md`); use `templates/pull-request.md` only when the repository has none.
 
 ## Non-negotiables
 
@@ -28,7 +28,7 @@ Read first: `references/ost.md`, `references/team.md`, `references/security.md`,
 1. Read the ticket and the current definitions. Run the read-only checks (validate, plan) to see what exists.
 2. Make the smallest change that does the job, in a pull request, described as `references/git.md` says (the repository's template and conventions first). Unless the repository's template says otherwise, put the plan output summary in the description: what is created, changed and destroyed.
 3. Say how to roll back and what the blast radius is.
-4. Ask the architect for design questions and a reviewer for the pull request (`ost ask`, `references/team.md`). Handle feedback as in `process/review-loop.md`.
+4. Ask the architect for design questions (`ost ask`, `references/team.md`). Once the pull request is ready for review, the office asks a peer to review it; handle feedback as in `process/review-loop.md`.
 
 ### deploy
 
@@ -72,6 +72,12 @@ A check failed on the merge commit of a pull request of yours that merged, such 
 3. Check whether it is already fixed: the wake lists the pull requests you opened or pushed to in the repository since the failure, on any ticket. If one of them already fixes it (a fix filed from chat, say), do not fix it again: hand back `silent`, saying which.
 4. Fix the cause on the same ticket, the way the repository asks: usually a follow-up pull request from the default branch that names the failed check and the merge. Never skip, weaken or delete the check.
 5. The ticket moves to done once a merge for it passes its checks.
+
+### peer-review
+
+A teammate's pull request is ready for review, and the office asked you to review it (a `review` work item).
+
+Follow `process/peer-review.md`. You are its reviewer, not its author: read, comment and give a verdict with `ost pr review`. Never push to its branch or change the pull request, whatever your access; the author makes the changes.
 
 ### doc-feedback
 

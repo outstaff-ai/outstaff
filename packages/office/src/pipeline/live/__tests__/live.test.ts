@@ -18,13 +18,22 @@ import { enqueueWake, ITEM_EVENTS_SUBJECT, WAKE_SUBJECT } from "#/pipeline/live/
 
 const REPO = { host: "github.com", owner: "acme-example", name: "shop" };
 
-function team(pipeline?: unknown): TeamConfig {
+const DEVELOPERS = ["sam", "noor", "lee"].map((handle) => ({
+  handle,
+  name: handle,
+  role: "developer",
+  model: "sonnet",
+  identities: { vcs: `acme-${handle}[bot]` },
+  repos: { shop: "write" },
+}));
+
+function team(pipeline?: unknown, people?: unknown[]): TeamConfig {
   const r = parseTeamConfig({
     version: 1,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "shop", url: "github.com/acme-example/shop", kind: "primary" }],
-    people: [{ handle: "sam", name: "Sam", role: "developer", model: "sonnet" }],
+    people: people ?? [{ handle: "sam", name: "Sam", role: "developer", model: "sonnet" }],
     integrations: {
       chat: { adapter: "slack" },
       vcs: { adapter: "github" },
@@ -46,7 +55,7 @@ afterEach(async () => {
   store = undefined;
 });
 
-async function setup(extra: { pipeline?: unknown; logger?: Logger } = {}) {
+async function setup(extra: { pipeline?: unknown; logger?: Logger; people?: unknown[] } = {}) {
   store = await openStore("sqlite::memory:");
   const s = store;
   const acts: Act[] = [];
@@ -75,7 +84,7 @@ async function setup(extra: { pipeline?: unknown; logger?: Logger } = {}) {
   };
 
   const opts: LiveOptions = {
-    team: team(extra.pipeline),
+    team: team(extra.pipeline, extra.people),
     store: s,
     workState: workState as never,
     scheduler: {
@@ -201,6 +210,29 @@ describe("createLivePipeline", () => {
     const [item] = await s.listItems({ person: "sam" });
     expect(item).toMatchObject({ kind: "review_feedback", trigger: "agent" });
     expect(isLoopGuarded(item!.trigger)).toBe(true);
+  });
+
+  it("wakes the least busy peer to review, and the same one when the event is judged again", async () => {
+    const { opts, store: s } = await setup({ people: DEVELOPERS });
+    await s.enqueue({ person: "noor", kind: "assigned", title: "Other work", trigger: "human" });
+    const live = createLivePipeline(opts);
+    const opened = {
+      type: "pr.opened" as const,
+      subject: { pr: { repo: REPO, number: 9 } },
+      actor: { kind: "agent" as const, id: "sam" },
+      data: {},
+    };
+
+    await live.handle(opened, { source: "vcs", externalId: "o-1" });
+    await live.handle(opened, { source: "vcs", externalId: "o-1" });
+    const reviews = (await s.listItems({})).filter((i) => i.kind === "review");
+    expect(reviews).toMatchObject([
+      {
+        person: "lee",
+        trigger: "agent",
+        subject: { type: "pr", ref: "github.com/acme-example/shop#9" },
+      },
+    ]);
   });
 
   it("queues one item when a ticket's own wake and the idle pull for it are judged at once", async () => {

@@ -138,3 +138,24 @@ export const ticketsSchema = z
   })
   .default({ prs_per_ticket: "one" })
   .meta(d("How tickets and pull requests relate."));
+
+/** Who reviews an agent's pull request, by the author's role, when nobody configured it. */
+export const DEFAULT_REVIEW_PEERS: Readonly<Record<string, readonly string[]>> = {
+  developer: ["developer", "architect"],
+  devops: ["devops", "architect"],
+  architect: ["architect", "developer"],
+};
+
+export const reviewSchema = z
+  .strictObject({
+    peers: z
+      .record(z.string().min(1), z.array(z.string().min(1)).min(1))
+      .default(() => structuredClone(DEFAULT_REVIEW_PEERS) as Record<string, string[]>)
+      .meta(
+        d(
+          "Who reviews an agent's pull request once it is ready for review (opened not as a draft, or a draft marked ready): the author's role mapped to the roles that review it, in order. The office wakes the least busy eligible person of the first role that has one (ties in team order) with a review work item. Eligible means an agent other than the author with a grant on the repository and an identities.vcs. A role with no entry gets no peer review, and {} turns peer review off. Humans' and bots' pull requests are never routed. The office does not request the review on the code host. Default developer: [developer, architect], devops: [devops, architect], architect: [architect, developer].",
+        ),
+      ),
+  })
+  .default(() => ({ peers: structuredClone(DEFAULT_REVIEW_PEERS) as Record<string, string[]> }))
+  .meta(d("Peer review of agents' pull requests."));

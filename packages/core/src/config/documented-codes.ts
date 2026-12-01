@@ -86,4 +86,6 @@ export const documentedCodes: Record<ConfigCode | WarningCode, string> = {
     "A policies.custom entry cannot be loaded, exports no policy, or is not a policy by the @outstaff/policy schema.",
   "policies.capability_missing":
     "A policies switch is on, but the configured adapter lacks the capability it needs.",
+  "policies.review_no_peer":
+    "policies.review.peers names reviewers for an agent's role, but nobody of those roles can review its pull requests in a repository it writes to: an agent other than the author, with a grant on the repository and an identities.vcs.",
 };

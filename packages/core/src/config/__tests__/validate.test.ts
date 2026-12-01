@@ -10,6 +10,7 @@ import type {
   AdapterInfo,
   Capability,
   RoleNeeds,
+  TeamConfig,
   TeamConfigInput,
   ValidationContext,
 } from "#/index.js";
@@ -45,6 +46,10 @@ const ctx = (over: Partial<ValidationContext> = {}): ValidationContext => ({
   ]),
   ...over,
 });
+
+/** A team's warnings other than for peer review, which a test of another warning may trigger as well. */
+const notPeerReview = (c: TeamConfig) =>
+  validateTeam(c, ctx()).warnings.filter((w) => w.code !== WARNING_CODES.policyReviewNoPeer);
 
 const config = (mutate: (c: any) => void = () => {}) => {
   const c: any = {
@@ -323,12 +328,10 @@ describe("validateTeam", () => {
 
   it("does not warn a reader without a vcs identity, but warns a reviewer", () => {
     const c = config((x) => delete x.people[1].identities.vcs);
-    expect(validateTeam(c, ctx()).warnings).toEqual([]);
+    expect(notPeerReview(c)).toEqual([]);
 
     c.people[1]!.role = "reviewer";
-    expect(validateTeam(c, ctx()).warnings.map((w) => w.code)).toEqual([
-      "people.reviewer_without_github",
-    ]);
+    expect(notPeerReview(c).map((w) => w.code)).toEqual(["people.reviewer_without_github"]);
   });
 
   it("does not warn about vcs for a person without GitHub access", () => {
@@ -337,7 +340,7 @@ describe("validateTeam", () => {
       delete x.people[1].identities.vcs;
     });
 
-    expect(validateTeam(c, ctx()).warnings).toEqual([]);
+    expect(notPeerReview(c)).toEqual([]);
   });
 
   it("warns per person and port about a missing chat or tracker identity", () => {
@@ -377,7 +380,7 @@ describe("validateTeam", () => {
 
   it("accepts a person without grants whose role does not review", () => {
     const c = config((x) => (x.people[1].repos = {}));
-    expect(validateTeam(c, ctx()).warnings).toEqual([]);
+    expect(notPeerReview(c)).toEqual([]);
   });
 
   it("warns about a reviewer without grants", () => {
@@ -386,7 +389,7 @@ describe("validateTeam", () => {
       x.people[1].repos = {};
     });
 
-    expect(validateTeam(c, ctx()).warnings).toEqual([
+    expect(notPeerReview(c)).toEqual([
       {
         path: ["people", 1, "repos"],
         code: "people.reviewer_without_github",
@@ -403,7 +406,7 @@ describe("validateTeam", () => {
       delete x.people[1].identities.vcs;
     });
 
-    expect(validateTeam(c, ctx()).warnings).toEqual([
+    expect(notPeerReview(c)).toEqual([
       {
         path: ["people", 1, "identities", "vcs"],
         code: "people.reviewer_without_github",
@@ -420,7 +423,45 @@ describe("validateTeam", () => {
       x.people[1].identities.vcs = "acme-marcus[bot]";
     });
 
-    expect(validateTeam(c, ctx()).warnings).toEqual([]);
+    expect(notPeerReview(c)).toEqual([]);
+  });
+
+  describe("peer review", () => {
+    const noPeer = (c: ReturnType<typeof config>) =>
+      validateTeam(c, ctx()).warnings.filter((w) => w.code === WARNING_CODES.policyReviewNoPeer);
+
+    it("warns when nobody of the author's reviewer roles can review in a repository it writes to", () => {
+      const c = config((x) => (x.people[1].repos = {}));
+      expect(noPeer(c)).toEqual([
+        {
+          path: ["people", 0, "role"],
+          code: "policies.review_no_peer",
+          message:
+            "Nobody can review ada's pull requests in app: policies.review.peers names developer, architect for developer, and no agent of those roles other than ada has a grant there and an identities.vcs.",
+          consequence:
+            "the office asks no peer to review them, and they go straight to the human review; hire a developer, give one a grant and identities.vcs, or change policies.review.peers.developer.",
+        },
+      ]);
+    });
+
+    it("does not warn when a reviewer role has someone with a grant and a vcs identity", () => {
+      expect(noPeer(config())).toEqual([]);
+    });
+
+    it("does not warn with peer review off, or for a role with no entry", () => {
+      const off = config((x) => {
+        x.people[1].repos = {};
+        x.policies = { review: { peers: {} } };
+      });
+
+      const other = config((x) => {
+        x.people[1].repos = {};
+        x.policies = { review: { peers: { architect: ["developer"] } } };
+      });
+
+      expect(noPeer(off)).toEqual([]);
+      expect(noPeer(other)).toEqual([]);
+    });
   });
 });
 

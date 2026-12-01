@@ -65,6 +65,6 @@ repos:
 
 ## Policies
 
-[`policies`](/reference/team-yaml/#policies) holds team-wide guardrails: a loop guard that limits runs triggered by agents and automation (humans are never limited), usage thresholds that defer scheduled work and then pause automatic work as the LLM usage limit nears, the style of chat messages, and the commands agents may run.
+[`policies`](/reference/team-yaml/#policies) holds team-wide guardrails: a loop guard that limits runs triggered by agents and automation (humans are never limited), usage thresholds that defer scheduled work and then pause automatic work as the LLM usage limit nears, the style of chat messages, and the commands agents may run. [`review.peers`](/reference/team-yaml/#policiesreview) says who reviews an agent's pull request, by the author's role ([Peer review](/concepts/automation/#peer-review)).
 
 [`usage`](/reference/team-yaml/#usage) turns on the tokens and API-equivalent cost of agent work per ticket (on by default), and the tracker fields that show them on each ticket.

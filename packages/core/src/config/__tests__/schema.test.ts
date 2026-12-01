@@ -130,6 +130,13 @@ describe("parseTeamConfig", () => {
       acknowledge: { chat: true, vcs: true },
       feedback: { follow_up_round: true, from: "humans_and_teammates" },
       hand_back: { blocked_notify: "pm", fallback: "first_human" },
+      review: {
+        peers: {
+          developer: ["developer", "architect"],
+          devops: ["devops", "architect"],
+          architect: ["architect", "developer"],
+        },
+      },
       tickets: { prs_per_ticket: "one" },
       notify_handoff: true,
       pull_ready: true,
@@ -176,6 +183,17 @@ describe("parseTeamConfig", () => {
     expect(r.config.policies?.feedback).toEqual({ follow_up_round: true, from: "humans" });
   });
 
+  it("keeps policies.review.peers as written: {} turns peer review off, and a partial map is not merged", () => {
+    const off = parseTeamConfig({ ...valid(), policies: { review: { peers: {} } } });
+    const some = parseTeamConfig({
+      ...valid(),
+      policies: { review: { peers: { devops: ["architect"] } } },
+    });
+
+    expect(off.ok && off.config.policies?.review).toEqual({ peers: {} });
+    expect(some.ok && some.config.policies?.review).toEqual({ peers: { devops: ["architect"] } });
+  });
+
   it("rejects an unknown switch and a value outside a switch's choices", () => {
     expect(bad((c) => (c.policies = { acknowledge: { slack: true } }))).toEqual([
       expect.objectContaining({
@@ -184,9 +202,13 @@ describe("parseTeamConfig", () => {
       }),
     ]);
 
-    expect(bad((c) => (c.policies = { review: { on_approval: true } }))).toEqual([
-      expect.objectContaining({ path: ["policies", "review"], code: "schema.unknown_key" }),
+    expect(bad((c) => (c.policies = { deploy: { on_approval: true } }))).toEqual([
+      expect.objectContaining({ path: ["policies", "deploy"], code: "schema.unknown_key" }),
     ]);
+
+    expect(bad((c) => (c.policies = { review: { peers: { developer: [] } } }))[0]).toMatchObject({
+      path: ["policies", "review", "peers", "developer"],
+    });
 
     expect(
       bad((c) => (c.policies = { hand_back: { blocked_notify: "everyone" } }))[0],

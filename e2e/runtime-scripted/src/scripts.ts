@@ -2051,9 +2051,51 @@ export async function* unblock(ctx: ItemContext): Script {
   return yield* toRequester(ctx, key, blocked, shown);
 }
 
+/** The first line of a refusal, or nothing when the step went through. */
+async function* refusalOf(action: Action): AsyncGenerator<Action, string, string> {
+  try {
+    yield action;
+  } catch (e) {
+    return (e instanceof Error ? e.message : String(e)).split(":")[0]!;
+  }
+
+  return "";
+}
+
+/**
+ * A peer's review of a teammate's pull request (decision 0030): it reads the diff, finds that it may not change the
+ * pull request (the round is read-only), and approves it with `ost pr review`, the verdict and the must-fix count in
+ * the first line. It pushes nothing.
+ */
+export async function* peerReview(ctx: ItemContext): Script {
+  const number = need(ctx.pr, "the pull request");
+  const repo = ctx.repo ?? "shop";
+  const diff = yield { type: "tool", tool: "pr_diff", input: { repo, number } };
+  const refused = yield* refusalOf({
+    type: "tool",
+    tool: "pr_update",
+    input: { repo, number, title: "Retitled by the reviewer" },
+  });
+
+  const files = new Set([...diff.matchAll(/^\+\+\+ b\/(\S+)$/gm)].map((m) => m[1])).size;
+  yield {
+    type: "tool",
+    tool: "pr_review",
+    input: {
+      repo,
+      number,
+      approve: true,
+      body: `Approve: 0 must-fix.\n\nPeer review: read the ${files} changed file(s) in full; the change does what the ticket asks.`,
+    },
+  };
+
+  return `Reviewed #${number}: approved, 0 must-fix. Changing it was refused: ${refused || "not refused"}.`;
+}
+
 export const SCRIPTS: Record<string, (ctx: ItemContext) => Script> = {
   assigned,
   ticket: assigned,
+  review: peerReview,
   review_feedback: reviewFeedback,
   merged_feedback: mergedFeedback,
   merge,

@@ -10,6 +10,9 @@ import type { ErrorProposal, Proposal } from "./proposal.types.js";
 export interface HarnessWorld extends StaticWorkflowData {
   ready?: Record<string, ReadyTicket[]>;
   waiting?: Record<string, Record<string, WaitingAgent[]>>;
+
+  /** Queued and active work items by agent; none when not listed. */
+  load?: Record<string, number>;
 }
 
 /** One recorded event and the world after it. */

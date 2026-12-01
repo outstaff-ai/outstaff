@@ -2,6 +2,7 @@ import type { WorkGroup, WorkSummary } from "./types.js";
 
 /** How a follow-up kind reads next to its status. Other kinds are only their status. */
 const WHAT: Record<string, string> = {
+  review: "reviewing",
   review_feedback: "addressing review",
   merged_feedback: "following up after merge",
   doc_feedback: "answering document comments",

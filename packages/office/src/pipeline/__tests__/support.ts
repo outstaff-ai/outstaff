@@ -37,12 +37,14 @@ export const HUMAN_AUTHOR = { login: "grace-lead", kind: "human" } as const;
 export type World = StaticWorkflowData & {
   ready?: Record<string, ReadyTicket[]>;
   waiting?: Record<string, Record<string, WaitingAgent[]>>;
+  load?: Record<string, number>;
 };
 
 export const stateOf = (world: World = {}): PipelineState => ({
   ...createStaticWorkflowState(world),
   readyTickets: (person) => world.ready?.[person] ?? [],
   waitingOn: (ticket, human) => world.waiting?.[ticket]?.[human] ?? [],
+  workload: (person) => world.load?.[person] ?? 0,
 });
 
 export function event(
