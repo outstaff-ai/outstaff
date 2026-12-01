@@ -72,6 +72,7 @@ export type RenderOptions = { file?: string };
  *   policies.design.canvas (true unless policies.design.canvas is switched off)
  *   policies.notify_handoff (true unless policies.notify_handoff is switched off)
  *   policies.recheck_blocked (true unless policies.recheck_blocked is switched off)
+ *   policies.review.max_rounds (rounds a teammate reviews a pull request without approving it)
  */
 export type RepoContext = {
   name: string;
@@ -124,6 +125,7 @@ export type CatalogContext = {
     design: { canvas: boolean };
     notify_handoff: boolean;
     recheck_blocked: boolean;
+    review: { max_rounds: number };
   };
 };
 

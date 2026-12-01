@@ -645,7 +645,9 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
       await ws.rescan();
       await vcs.seed.check(REPO, pushed.head.sha, { name: "build", status: "success" });
       await ws.rescan();
-      expect(seen.map((e) => e.data["sha"])).toEqual([p.head.sha, pushed.head.sha]);
+      expect(types()).toContain(`pr.synchronize#${p.number}`);
+      const passed = seen.filter((e) => e.type === "pr.ci_passed");
+      expect(passed.map((e) => e.data["sha"])).toEqual([p.head.sha, pushed.head.sha]);
     });
 
     it("raises nothing for a pull request first seen green in a rescan", async () => {
@@ -723,6 +725,56 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
 
       await ws.apply(prEvent("pr.opened", 404), meta());
       expect(ws.pullRequest(prRef(404))).toBeUndefined();
+    });
+
+    it("counts each agent's review rounds once, with the state of its latest; a reply in a thread is no round", async () => {
+      const p = await pr({ title: "Add search" });
+      const mira = { kind: "agent" as const, id: "mira" };
+      const review = (id: string, state: string, body = "") =>
+        prEvent("pr.review_submitted", p.number, { state, body, reviewId: id }, mira);
+
+      await ws.apply(prEvent("pr.opened", p.number), meta("o"));
+      await ws.apply(review("r1", "changes_requested", "Must-fix: 1."), meta("r1"));
+      // Read again, as the direct list and the feed both report it.
+      await ws.apply(review("r1", "changes_requested", "Must-fix: 1."), meta("r1-again"));
+      await ws.apply(review("r2", "commented"), meta("r2"));
+      await ws.apply(
+        prEvent("pr.review_submitted", p.number, { state: "commented", body: "Hm." }),
+        meta("h"),
+      );
+
+      expect(ws.pullRequest(prRef(p.number))?.agentReviews).toEqual([
+        { actor: "mira", state: "changes_requested", rounds: 1 },
+      ]);
+
+      await ws.apply(review("r3", "commented", "Still one thing."), meta("r3"));
+      await ws.rescan();
+      expect(ws.pullRequest(prRef(p.number))?.agentReviews).toEqual([
+        { actor: "mira", state: "commented", rounds: 2 },
+      ]);
+
+      // A comment-only round leaves the request for changes standing, as on the code host.
+      expect(ws.pullRequest(prRef(p.number))?.verdicts).toEqual([
+        { actor: "mira", kind: "agent", state: "changes_requested" },
+      ]);
+    });
+
+    it("raises pr.synchronize once per new head commit of an open pull request", async () => {
+      const p = await pr({ title: "Add search" });
+      await ws.apply(prEvent("pr.opened", p.number), meta("o"));
+      const before = ws.pullRequest(prRef(p.number))?.head;
+      await ws.rescan();
+      expect(types()).toEqual([]);
+
+      await vcs.seed.push(REPO, p.number, "dana");
+      await ws.rescan();
+      await ws.rescan();
+      expect(types()).toEqual([`pr.synchronize#${p.number}`]);
+      expect(seen[0]).toMatchObject({
+        subject: { pr: prRef(p.number) },
+        actor: { kind: "automation", id: "workstate" },
+        data: { before, sha: ws.pullRequest(prRef(p.number))?.head },
+      });
     });
 
     it("works as an intake handler end to end", async () => {

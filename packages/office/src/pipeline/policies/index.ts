@@ -26,6 +26,7 @@ import { policy as movedActiveToLastWorker } from "./moved_active_to_last_worker
 import { policy as notifyHumanOnHandoff } from "./notify_human_on_handoff.js";
 import { policy as openedToReview } from "./opened_to_review.js";
 import { policy as readyToPeer } from "./ready_to_peer.js";
+import { policy as reReviewToReviewer } from "./re_review_to_reviewer.js";
 import { policy as rebaseToAuthor } from "./rebase_to_author.js";
 import { policy as reviewToAuthor } from "./review_to_author.js";
 import { policy as staleBoardToPm } from "./stale_board_to_pm.js";
@@ -56,6 +57,7 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   openedToReview,
   linkPrOnTicket,
   readyToPeer,
+  reReviewToReviewer,
   assignedToAssignee,
   ticketCommentToAgent,
   ticketCommentToMentionedAgent,

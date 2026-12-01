@@ -1,4 +1,9 @@
-export { DEFAULT_NEEDS_HUMAN_LABEL, SILENT_KINDS, WORKFLOW_EVENT_TYPES } from "./constants.js";
+export {
+  DEFAULT_NEEDS_HUMAN_LABEL,
+  PEER_REVIEW_KINDS,
+  SILENT_KINDS,
+  WORKFLOW_EVENT_TYPES,
+} from "./constants.js";
 
 export {
   TEMPLATE_VARIABLES,
@@ -25,6 +30,7 @@ export type {
   ActorKind,
   TicketAssignee,
   PrRef,
+  PrAgentReview,
   PrVerdict,
   WorkflowEvent,
   WorkflowEventType,

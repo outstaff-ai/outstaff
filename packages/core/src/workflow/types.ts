@@ -2,6 +2,9 @@ import type { TeamConfig } from "#/config/types.js";
 import type { InitiativeRef } from "#/ports/initiative.js";
 import type { CanonicalStatus, RepoRef } from "#/ports/types.js";
 import type { HAND_BACK_STATUSES, WORKFLOW_EVENT_TYPES } from "./constants.js";
+import type { PrAgentReview, PrVerdict } from "./reviews.types.js";
+
+export type { PrAgentReview, PrVerdict } from "./reviews.types.js";
 
 export type WorkflowEventType = (typeof WORKFLOW_EVENT_TYPES)[number];
 
@@ -42,14 +45,6 @@ export interface WorkflowEvent {
   data: Record<string, unknown>;
 }
 
-/** The latest decisive review one reviewer left on a pull request (a comment-only review decides nothing). */
-export interface PrVerdict {
-  /** Login of a human, handle of an agent. */
-  actor: string;
-  kind: ActorKind;
-  state: "approved" | "changes_requested" | "dismissed";
-}
-
 export interface WorkflowPr {
   ref: PrRef;
   title: string;
@@ -67,6 +62,9 @@ export interface WorkflowPr {
 
   /** Latest decisive review of each reviewer the office trusts. */
   verdicts?: PrVerdict[];
+
+  /** The reviews of each of the team's agents that reviewed it: the state of its latest round and how many rounds. */
+  agentReviews?: PrAgentReview[];
 
   /** Combined state of its checks on the current head, when the office has read them. */
   ci?: "none" | "pending" | "success" | "failure";

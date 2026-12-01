@@ -7,6 +7,7 @@ export const PIPELINE_EVENT_TYPES = [
   "pr.ready_for_review",
   "pr.review_submitted",
   "pr.comment",
+  "pr.synchronize",
   "pr.merged",
   "pr.closed",
   "pr.conflicted",

@@ -1,5 +1,6 @@
 import type { PrVerdict, PullRequest, Vcs } from "@outstaff/core";
 import type { PrFacts, PrLive } from "./core.types.js";
+import type { AgentReview, AgentReviewRecord } from "./review-rounds.types.js";
 import { ciOf } from "./derive.js";
 import type { PrRecord } from "./types.js";
 
@@ -36,13 +37,33 @@ export function mergeVerdicts(
   return verdict ? [...(prev ?? []).filter((v) => v.actor !== verdict.actor), verdict] : prev;
 }
 
-/** The review state and verdicts, the new ones over those of the previous record. */
+/** A new round of an agent's review sets its state and counts once, however often it is read. */
+export function mergeAgentReviews(
+  prev: AgentReviewRecord[] | undefined,
+  round: AgentReview | undefined,
+): AgentReviewRecord[] | undefined {
+  const known = prev?.find((r) => r.actor === round?.actor);
+  if (!round || known?.ids.includes(round.id)) {
+    return prev;
+  }
+
+  const next = { actor: round.actor, state: round.state, ids: [...(known?.ids ?? []), round.id] };
+  return [...(prev ?? []).filter((r) => r.actor !== round.actor), next];
+}
+
+const agentReviewsOf = (prev: PrRecord | undefined, facts: PrFacts) => {
+  const agentReviews = mergeAgentReviews(prev?.agentReviews, facts.agentReview);
+  return agentReviews ? { agentReviews } : {};
+};
+
+/** The review state, verdicts and agents' review rounds, the new ones over those of the previous record. */
 function reviews(prev: PrRecord | undefined, facts: PrFacts) {
   const review = facts.review ?? prev?.review;
   const verdicts = mergeVerdicts(prev?.verdicts, facts.verdict);
   return {
     ...(review ? { review } : {}),
     ...(verdicts?.length ? { verdicts } : {}),
+    ...agentReviewsOf(prev, facts),
   };
 }
 

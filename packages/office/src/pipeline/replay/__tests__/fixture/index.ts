@@ -2,7 +2,7 @@ import type { ReplayScenario } from "#/pipeline/replay/replay.types.js";
 import { answerToAsker } from "./answers.js";
 import { ciFailure, otherPrEvents, reviewRound } from "./reviews.js";
 import { stackedMerge, unrelatedConflict } from "./merges.js";
-import { peerReview } from "./peers.js";
+import { peerReview, reReview } from "./peers.js";
 import { chat, docComments, handBacks, idle, silentLoop } from "./office.js";
 import { answeredAndAssigned, assignments, ticketComments } from "./tracker.js";
 
@@ -23,4 +23,5 @@ export const ACME_REPLAY: ReplayScenario[] = [
   answerToAsker,
   answeredAndAssigned,
   peerReview,
+  reReview,
 ];

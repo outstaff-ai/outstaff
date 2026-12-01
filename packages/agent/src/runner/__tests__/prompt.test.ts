@@ -300,29 +300,32 @@ describe("buildWorkPrompt branch", () => {
     expect(prompt).toContain("Commit there and push that branch");
   });
 
-  it("tells a peer's review round to read the pull request and push nothing", () => {
-    const o = offer();
-    o.workItem.kind = "review";
-    o.workItem.subject = { type: "pr", ref: "github.example/acme/app#3" };
-    o.context.subjects = [
-      {
-        type: "pr",
-        ref: "github.example/acme/app#3",
-        headRef: "feat/x",
-        state: "open",
-        own: false,
-      },
-    ];
+  it.each(["review", "re_review"])(
+    "tells a peer's %s round to read the pull request and push nothing",
+    (kind) => {
+      const o = offer();
+      o.workItem.kind = kind;
+      o.workItem.subject = { type: "pr", ref: "github.example/acme/app#3" };
+      o.context.subjects = [
+        {
+          type: "pr",
+          ref: "github.example/acme/app#3",
+          headRef: "feat/x",
+          state: "open",
+          own: false,
+        },
+      ];
 
-    const prompt = buildWorkPrompt(o, {
-      resumed: false,
-      workspace: { ...workspace, branch: undefined },
-    });
+      const prompt = buildWorkPrompt(o, {
+        resumed: false,
+        workspace: { ...workspace, branch: undefined },
+      });
 
-    expect(prompt).toContain("This round reviews a teammate's pull request");
-    expect(prompt).toContain("Commit nothing and push nothing");
-    expect(prompt).not.toContain("create the branch with git switch -c");
-  });
+      expect(prompt).toContain("This round reviews a teammate's pull request");
+      expect(prompt).toContain("Commit nothing and push nothing");
+      expect(prompt).not.toContain("create the branch with git switch -c");
+    },
+  );
 });
 
 describe("buildWorkPrompt chat requests", () => {

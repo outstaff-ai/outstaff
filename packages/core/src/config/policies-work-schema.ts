@@ -146,6 +146,9 @@ export const DEFAULT_REVIEW_PEERS: Readonly<Record<string, readonly string[]>> =
   architect: ["architect", "developer"],
 };
 
+/** How many rounds a teammate reviews a pull request without approving it, when nobody configured it. */
+export const DEFAULT_REVIEW_MAX_ROUNDS = 3;
+
 export const reviewSchema = z
   .strictObject({
     peers: z
@@ -156,6 +159,18 @@ export const reviewSchema = z
           "Who reviews an agent's pull request once it is ready for review (opened not as a draft, or a draft marked ready): the author's role mapped to the roles that review it, in order. The office wakes the least busy eligible person of the first role that has one (ties in team order) with a review work item. Eligible means an agent other than the author with a grant on the repository and an identities.vcs. A role with no entry gets no peer review, and {} turns peer review off. Humans' and bots' pull requests are never routed. The office does not request the review on the code host. Default developer: [developer, architect], devops: [devops, architect], architect: [architect, developer].",
         ),
       ),
+    max_rounds: z
+      .int()
+      .min(1)
+      .default(DEFAULT_REVIEW_MAX_ROUNDS)
+      .meta(
+        d(
+          "How many rounds a teammate agent reviews a pull request without approving it before the office stops waking it again: counted per pull request and reviewer, a round being a review that approves, requests changes or has text. After each review that requests changes or only comments, the author's push, reply or comment wakes the reviewer again (re_review); the wake for the last round says so. At the cap the author says in the pull request that the human needs to decide. A trusted human's approval over the reviewer's standing request for changes still wakes it to update its verdict, even after the cap. Default 3.",
+        ),
+      ),
   })
-  .default(() => ({ peers: structuredClone(DEFAULT_REVIEW_PEERS) as Record<string, string[]> }))
+  .default(() => ({
+    peers: structuredClone(DEFAULT_REVIEW_PEERS) as Record<string, string[]>,
+    max_rounds: DEFAULT_REVIEW_MAX_ROUNDS,
+  }))
   .meta(d("Peer review of agents' pull requests."));

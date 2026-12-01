@@ -51,13 +51,13 @@ describe("merge_ready", () => {
       {
         type: "drop",
         reason:
-          "not ready to merge: the review is not an approval by an allowed approver (policies.merge.approvers)",
+          "not ready to merge: the review is not an approval by an allowed approver (policies.merge.approvers), nor a teammate's approval after its re-review",
       },
     ]);
 
     const comment = onPr("pr.review_submitted", { state: "commented", body: "hm" });
     expect(dropOf(comment, prWorld({ verdicts: APPROVED }))).toEqual([
-      "not ready to merge: the review is not an approval by an allowed approver (policies.merge.approvers)",
+      "not ready to merge: the review is not an approval by an allowed approver (policies.merge.approvers), nor a teammate's approval after its re-review",
     ]);
   });
 
@@ -87,6 +87,55 @@ describe("merge_ready", () => {
     expect(
       judge("merge_ready", passed, prWorld({ verdicts: APPROVED, author: HUMAN_AUTHOR })),
     ).toEqual({ failed: { pr_author_kind: "agent" } });
+  });
+
+  it("not while a teammate's request for changes stands: the code host blocks the merge, and the trace says whose", () => {
+    const miraAsked = {
+      verdicts: [
+        ...APPROVED,
+        { actor: "mira", kind: "agent" as const, state: "changes_requested" as const },
+      ],
+      ci: "success" as const,
+    };
+
+    expect(dropOf(approval(), prWorld(miraAsked))).toEqual([
+      "not ready to merge: the request for changes by mira still stands: the code host blocks the merge until each of them approves",
+    ]);
+
+    expect(dropOf(onPr("pr.ci_passed", {}, OFFICE), prWorld(miraAsked))).toEqual([
+      "not ready to merge: the request for changes by mira still stands: the code host blocks the merge until each of them approves",
+    ]);
+  });
+
+  it("the teammate's approval after its re-review lifts the block and wakes the author", () => {
+    const MIRA = { kind: "agent" as const, id: "mira" };
+    const reApproval = onPr("pr.review_submitted", { state: "approved", body: "" }, MIRA);
+    const world = (rounds: number) =>
+      prWorld({
+        verdicts: [...APPROVED, { actor: "mira", kind: "agent", state: "approved" }],
+        agentReviews: [{ actor: "mira", state: "approved", rounds }],
+        ci: "success",
+      });
+
+    expect(judge("merge_ready", reApproval, world(2))).toEqual(WAKE);
+    // A teammate's first review that approves is not a re-review: the human's approval already woke the author.
+    const NOT_REVIEWED = [
+      "not ready to merge: the review is not an approval by an allowed approver (policies.merge.approvers), nor a teammate's approval after its re-review",
+    ];
+
+    expect(
+      dropOf(
+        reApproval,
+        prWorld({
+          verdicts: [...APPROVED, { actor: "mira", kind: "agent", state: "approved" }],
+          ci: "success",
+        }),
+      ),
+    ).toEqual(NOT_REVIEWED);
+
+    expect(dropOf(reApproval, world(1))).toEqual([
+      "not ready to merge: the review is not an approval by an allowed approver (policies.merge.approvers), nor a teammate's approval after its re-review",
+    ]);
   });
 
   it("only in the repositories of policies.merge.repos, when the team names some", () => {

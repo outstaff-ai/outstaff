@@ -49,9 +49,17 @@ describe("the acme replay", () => {
       (id) => JSON.stringify(all.get(id)) !== JSON.stringify(only.get(id)),
     );
 
-    expect(changed).toEqual(["replay:s11-agent-review", "replay:s15-peer-review"]);
-    expect(only.get("replay:s11-agent-review")).toEqual(["(drop: no policy matched)"]);
-    expect(only.get("replay:s15-peer-review")).toEqual(["(drop: no policy matched)"]);
+    const reviews = [
+      "replay:s11-agent-review",
+      "replay:s15-peer-review",
+      "replay:s16-round-2",
+      "replay:s16-round-3",
+    ];
+
+    expect(changed).toEqual(reviews);
+    for (const id of reviews) {
+      expect(only.get(id)).toEqual(["(drop: no policy matched)"]);
+    }
   });
 
   it("has no stale golden files", () => {

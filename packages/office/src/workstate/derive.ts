@@ -58,6 +58,15 @@ export const toWorkflowPr = (p: PrRecord): WorkflowPr => ({
   state: p.state,
   author: { ...p.author },
   ...(p.verdicts?.length ? { verdicts: p.verdicts } : {}),
+  ...(p.agentReviews?.length
+    ? {
+        agentReviews: p.agentReviews.map((r) => ({
+          actor: r.actor,
+          state: r.state,
+          rounds: r.ids.length,
+        })),
+      }
+    : {}),
   ci: p.ci,
 });
 

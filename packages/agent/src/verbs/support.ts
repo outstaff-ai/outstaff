@@ -1,4 +1,5 @@
 import {
+  PEER_REVIEW_KINDS,
   PortError,
   createTicketLinker,
   parseRepoUrl,
@@ -55,6 +56,7 @@ export function requireOffice(env: AgentEnv): OfficeClient {
 function startedByAgent(round: Round): string | undefined {
   switch (round.kind) {
     case "review":
+    case "re_review":
       return "a review of a teammate's pull request";
     case "question":
       return "a teammate's question";
@@ -113,7 +115,7 @@ export function requireHumanStarted(env: AgentEnv, what: "file a ticket" | "open
  * changes no other (decision 0030).
  */
 export function requireNotReviewing(env: AgentEnv, what: string) {
-  if (env.round?.kind === "review") {
+  if (PEER_REVIEW_KINDS.includes(env.round?.kind ?? "")) {
     throw new PortError(
       "forbidden",
       `This round reviews a teammate's pull request, so it does not ${what}: a review is read-only. Comment and give your verdict with ost pr review; the author makes the changes.`,

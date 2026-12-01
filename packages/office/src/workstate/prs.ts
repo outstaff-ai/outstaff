@@ -13,32 +13,9 @@ import { inferStackRefs, inferTicketRefs } from "./item-refs.js";
 import { personNode, prNode, relink, ROOT, ticketNode } from "./links.js";
 import { startMergeChecks } from "./merge-checks.js";
 import { ciFailure, keptLive, readLive, toPrRecord } from "./pr-record.js";
+import { baseOf, moved, reached } from "./pr-changes.js";
 import { recordSynthetic, WORKSTATE_ACTOR } from "./synthetic.js";
 import type { PrRecord } from "./types.js";
-
-/** Whether the head commit, or with `base` the base commit too, is not the one the previous record had. */
-const moved = (rec: PrRecord, prev: PrRecord | undefined, base = false) =>
-  prev !== undefined &&
-  (prev.headSha !== rec.headSha || (base && (prev.baseSha ?? "") !== (rec.baseSha ?? "")));
-
-/**
- * Whether the record reached the value on a commit the previous record did not have it on: it has it, and the
- * previous record did not, or had it on another head (with `base`, another base commit too). A new head whose checks
- * fail before a rescan saw them pending still counts.
- */
-const reached = <K extends "mergeable" | "ci">(
-  rec: PrRecord,
-  prev: PrRecord | undefined,
-  field: K,
-  value: PrRecord[K],
-  base = false,
-) => rec[field] === value && (prev?.[field] !== value || moved(rec, prev, base));
-
-/** The base a conflict is against: the branch, and its commit when the code host reports one. */
-const baseOf = (rec: PrRecord) => ({
-  base: rec.baseRef,
-  ...(rec.baseSha ? { baseSha: rec.baseSha } : {}),
-});
 
 /** Pull request records: read from the code host, linked to tickets and stacks, and the events they raise. */
 export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
@@ -52,7 +29,8 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
       | "pr.ci_passed"
       | "pr.base_merged"
       | "pr.linked"
-      | "pr.ready_for_review",
+      | "pr.ready_for_review"
+      | "pr.synchronize",
     rec: PrRecord,
     data: Record<string, unknown>,
     once = rec.headSha,
@@ -182,12 +160,17 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
   };
 
   /**
-   * A draft marked ready, once per head commit: not every code host reports it as an event the office reads. A link
-   * to a ticket, once per ticket: one linked on first sight is linked by its `pr.opened`.
+   * A draft marked ready, and a push (a new head commit), each once per head commit: not every code host reports them
+   * as events the office reads. A link to a ticket, once per ticket: one linked on first sight is linked by its
+   * `pr.opened`.
    */
   const raiseChanges = async (ctx: RefreshCtx, rec: PrRecord, prev: PrRecord | undefined) => {
     if (prev?.draft && !rec.draft) {
       await synthetic(ctx, "pr.ready_for_review", rec, {});
+    }
+
+    if (moved(rec, prev)) {
+      await synthetic(ctx, "pr.synchronize", rec, { before: prev!.headSha });
     }
 
     if (prev && rec.ticket && rec.ticket !== prev.ticket) {
@@ -269,13 +252,12 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
     const person = vcsPeople.get(pr.author.login.toLowerCase());
     const ticket = await inferTicket(pr, prev);
     const now = clock.now().toISOString();
-    const rec = startMergeChecks(
-      core,
-      toPrRecord(pr, prev, { ...live, person, ticket, review: o.review, verdict: o.verdict }, now),
-      prev,
-      pr,
-      { now, merged: o.merged },
-    );
+    const { review, verdict, agentReview } = o;
+    const facts = { ...live, person, ticket, review, verdict, agentReview };
+    const rec = startMergeChecks(core, toPrRecord(pr, prev, facts, now), prev, pr, {
+      now,
+      merged: o.merged,
+    });
 
     // A pull request seen for the first time during a rescan sets the baseline instead of raising events.
     if (open && (prev || !o.baseline)) {

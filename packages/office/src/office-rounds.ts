@@ -1,11 +1,18 @@
-import { policyOn } from "@outstaff/core";
+import { PEER_REVIEW_KINDS, policyOn } from "@outstaff/core";
 import { lateAnswers, lateRound } from "./late-round.js";
 import type { OfficeRounds, OfficeRoundsOptions } from "./office-rounds.types.js";
 import type { WorkItem } from "./store/types.js";
 import { undeliveredFeedback } from "./work-feedback.js";
 
 /** Kinds that only answer something on a ticket, or start from it: finishing one settles nothing. */
-const ANSWERS = new Set(["asked", "doc_feedback", "unblock", "milestone", "reconcile", "review"]);
+const ANSWERS = new Set([
+  "asked",
+  "doc_feedback",
+  "unblock",
+  "milestone",
+  "reconcile",
+  ...PEER_REVIEW_KINDS,
+]);
 
 /** The statuses a hand-back leaves an asker in that take the answers that came while it ran; a blocked one keeps them. */
 const TAKES_ANSWERS = new Set<string>(["waiting", "done"]);

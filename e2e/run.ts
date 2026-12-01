@@ -5642,12 +5642,25 @@ const PEERS_OFF = /\n\s*review:\s*(?:\{\s*peers:\s*\{\s*\}\s*\}|\n\s+peers:\s*\{
 
 const GIFT_CARDS = "Add the gift card balance";
 
+/** The scripted peer's must-fix (e2e/runtime-scripted, `PEER_MUST_FIX`). */
+const PEER_MUST_FIX =
+  "Must-fix: say in the pull request description how the balance is checked, so the human reviewing it knows.";
+
+/** mira's reviews of a pull request on the stand-in, oldest first. */
+const miraReviewsOf = (s: Json, number: number): Json[] =>
+  (s.github.pulls.find((p: Json) => p.number === number)?.reviews ?? []).filter(
+    (r: Json) => r.author === "acme-mira[bot]",
+  );
+
 /**
  * 20. peer review (decision 0030): with `policies.review.peers` back to its default, a pull request sam, the only
  * developer, opens for review wakes mira, the architect (the next role), with a review item. She reads the diff, is
- * refused a change to the pull request, and approves it with her own GitHub App; she pushes nothing and leaves the
- * ticket alone. Her review wakes sam. Last in the run: mira's agent starts only here, and what the earlier steps gave
- * her (tickets by role, questions to the architect) is canceled first, so the review is all she does.
+ * refused a change to the pull request, and requests one change with her own GitHub App; she leaves the ticket alone.
+ * Her review wakes sam, who fixes it, pushes and answers. The push and the answer wake mira again with a re_review
+ * item, and she approves the new head. Her approval, with text, wakes sam once more; that push does not wake her
+ * again, as she approved. Last in the run: mira's agent starts only here, and what the earlier steps gave her
+ * (tickets by role, questions to the architect, the re-review of a closed pull request) is canceled first, so the
+ * review is all she does.
  */
 async function peerReviewsPullRequest() {
   for (const t of (await state()).tickets.filter(
@@ -5688,34 +5701,20 @@ async function peerReviewsPullRequest() {
     s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`)),
   );
 
-  const reviewed = await until(`mira's review of #${opened.number}`, (s) => {
-    const pr = s.github.pulls.find((p: Json) => p.number === opened.number);
-    const review = pr?.reviews.find((r: Json) => r.author === "acme-mira[bot]");
-    return review ? { pr, review } : undefined;
-  });
-
-  assertEq(
-    wakesOf("mira")
-      .slice(miraBefore)
-      .filter((k) => k === "review").length,
-    1,
-    "the office woke mira once, with a review item",
+  const asked = await until(
+    `mira's review of #${opened.number}`,
+    (s) => miraReviewsOf(s, opened.number)[0],
   );
 
-  assertEq(reviewed.review.state, "APPROVED", "mira approved the pull request");
+  assertEq(asked.state, "CHANGES_REQUESTED", "mira requested changes on the pull request");
   assertEq(
-    reviewed.review.body.split("\n")[0],
-    "Approve: 0 must-fix.",
+    asked.body.split("\n")[0],
+    "Request changes: 1 must-fix.",
     "the review's first line gives the verdict and the must-fix count",
   );
 
-  assertEq(reviewed.pr.title, opened.title, "the reviewer did not change the pull request");
-  assertEq(
-    `${reviewed.review.commitId} ${reviewed.pr.head.sha}`,
-    `${opened.head.sha} ${opened.head.sha}`,
-    "mira reviewed the head sam pushed, and pushed nothing to it",
-  );
-
+  assertEq(asked.body.includes(PEER_MUST_FIX), true, "the review says what must change");
+  assertEq(asked.commitId, opened.head.sha, "mira reviewed the head sam pushed");
   assertEq(
     logs("mira").includes(
       "This round reviews a teammate's pull request, so it does not update a pull request",
@@ -5724,12 +5723,53 @@ async function peerReviewsPullRequest() {
     "changing the pull request was refused in the review round",
   );
 
-  await until(`mira's review woke sam on #${opened.number}`, () =>
+  await until(`mira's request for changes woke sam on #${opened.number}`, () =>
     wakesOf("sam").slice(samBefore).includes("review_feedback") ? true : undefined,
   );
 
+  const approved = await until(`mira's approval of #${opened.number} after sam's answer`, (s) => {
+    const review = miraReviewsOf(s, opened.number).find((r: Json) => r.state === "APPROVED");
+    return review
+      ? { review, pr: s.github.pulls.find((p: Json) => p.number === opened.number) }
+      : undefined;
+  });
+
+  const reReviewed = wakesOf("mira")
+    .slice(miraBefore)
+    .filter((k) => k === "re_review").length;
+
+  assertEq(
+    wakesOf("mira")
+      .slice(miraBefore)
+      .filter((k) => k === "review").length,
+    1,
+    "the office woke mira once with a review item",
+  );
+
+  assertEq(reReviewed >= 1, true, `sam's answer woke mira with a re_review item (${reReviewed})`);
+  assertEq(
+    approved.review.body.split("\n")[0],
+    "Approve: 0 must-fix.",
+    "her re-review approved it: the first line gives the verdict and the must-fix count",
+  );
+
+  assertEq(
+    approved.review.commitId === opened.head.sha,
+    false,
+    "she re-reviewed the head sam pushed with his fix, not the one she first reviewed",
+  );
+
+  // Her approval has text, so it wakes sam again, and he pushes once more; that push must not wake her.
+  await until(`mira's approval woke sam on #${opened.number}`, () =>
+    wakesOf("sam")
+      .slice(samBefore)
+      .filter((k) => k === "review_feedback").length >= 2
+      ? true
+      : undefined,
+  );
+
   for (const [person, kind] of [
-    ["mira", "review"],
+    ["mira", "re_review"],
     ["sam", "review_feedback"],
   ] as const) {
     const id = lastItemOf(person, kind)!;
@@ -5740,7 +5780,22 @@ async function peerReviewsPullRequest() {
 
   await agentIdle();
   await officePolledTwice(`${key}: the review rounds handed back`);
-  const t = ticketOf(await state(), key);
+  const after = await state();
+  const pr = after.github.pulls.find((p: Json) => p.number === opened.number);
+  assertEq(pr.head.sha === approved.review.commitId, false, "sam pushed again after her approval");
+
+  assertEq(
+    Number(
+      countIn(
+        `select count(*) from pipeline_traces where type = 'pr.synchronize' and data like '%"sha":"${pr.head.sha}"%' and data like '%no teammate''s request for changes or comment-only review stands on it%'`,
+      ),
+    ) >= 1,
+    true,
+    "sam's push after her approval did not wake mira again: her approval stands",
+  );
+
+  assertEq(pr.title, opened.title, "the reviewer did not change the pull request");
+  const t = ticketOf(after, key);
   assertEq(
     [
       ...t.moves.filter((m: Json) => m.by === "mira"),
@@ -5751,7 +5806,7 @@ async function peerReviewsPullRequest() {
   );
 
   step(
-    `peer review: sam opened #${opened.number} for ${key} -> the office woke mira, the architect (sam is the only developer), with a review item -> she was refused a change, approved it with her own App, pushed nothing, and her review woke sam`,
+    `peer review: sam opened #${opened.number} for ${key} -> the office woke mira, the architect (sam is the only developer), with a review item -> she was refused a change and requested one with her own App -> sam fixed it and answered -> the office woke her with a re_review item and she approved the new head -> sam's next push did not wake her again`,
   );
 }
 

@@ -13,6 +13,7 @@ import {
   nothingToReview,
   PEER_LESSON,
   peerReview,
+  peerReReview,
   reviewFeedback,
   ticketComment,
   unblock,
@@ -1685,7 +1686,7 @@ describe("peer review", () => {
   const REFUSED =
     "This round reviews a teammate's pull request, so it does not update a pull request: a review is read-only.";
 
-  it("reads the diff, is refused a change to the pull request, and approves it without pushing", async () => {
+  it("reads the diff, is refused a change to the pull request, and requests one change without pushing", async () => {
     const done = await play(
       peerReview(peer),
       () => DIFF,
@@ -1702,14 +1703,30 @@ describe("peer review", () => {
       input: {
         repo: "shop",
         number: 7,
-        approve: true,
-        body: expect.stringMatching(/^Approve: 0 must-fix\./),
+        requestChanges: true,
+        body: expect.stringMatching(/^Request changes: 1 must-fix\./),
       },
     });
 
     expect(done.seen.some((a) => a.type === "shell")).toBe(false);
     expect(done.text).toBe(
-      "Reviewed #7: approved, 0 must-fix. Changing it was refused: This round reviews a teammate's pull request, so it does not update a pull request.",
+      "Reviewed #7: changes requested, 1 must-fix. Changing it was refused: This round reviews a teammate's pull request, so it does not update a pull request.",
     );
+  });
+
+  it("re-reviews after the author answered: reads the changes and the answers, and approves without pushing", async () => {
+    const done = await play(peerReReview({ ...peer, kind: "re_review" }), () => DIFF);
+    expect(done.seen.map((a) => (a.type === "tool" ? a.tool : a.type))).toEqual([
+      "pr_diff",
+      "pr_conversation",
+      "pr_review",
+    ]);
+
+    expect(done.seen.at(-1)).toMatchObject({
+      input: { approve: true, body: expect.stringMatching(/^Approve: 0 must-fix\./) },
+    });
+
+    expect(done.seen.some((a) => a.type === "shell")).toBe(false);
+    expect(done.text).toBe("Re-reviewed #7: approved, 0 must-fix.");
   });
 });

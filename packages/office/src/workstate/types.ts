@@ -18,6 +18,7 @@ import type { IntakeMeta } from "#/intake/index.js";
 import type { MergeChecks } from "./merge-checks.types.js";
 import type { Store } from "#/store/index.js";
 import type { HeardEvent } from "./silenced.types.js";
+import type { AgentReviewRecord } from "./review-rounds.types.js";
 
 export type { MergeCheck, MergeChecks } from "./merge-checks.types.js";
 
@@ -130,6 +131,9 @@ export interface PrRecord {
 
   /** Latest decisive review of each reviewer the office trusts (not of untrusted people). */
   verdicts?: PrVerdict[];
+
+  /** The review rounds of each of the team's agents that reviewed it (decision 0030). */
+  agentReviews?: AgentReviewRecord[];
   ticket?: string;
 
   /** Subject ref of the open pull request this one is stacked on. */
@@ -199,7 +203,7 @@ export interface WorkState extends WorkflowState {
 
   /**
    * Receives the synthetic events the work state derives: `pr.conflicted`, `pr.ci_failed`, `pr.ci_passed`,
-   * `pr.base_merged`, `pr.linked`, `pr.ready_for_review` (a draft marked ready), `pr.merge_checks_passed`, `pr.merge_checks_failed`, `ticket.closed` and
+   * `pr.base_merged`, `pr.linked`, `pr.ready_for_review` (a draft marked ready), `pr.synchronize` (a new head commit), `pr.merge_checks_passed`, `pr.merge_checks_failed`, `ticket.closed` and
    * `ticket.unblocked`.
    */
   onEvent(handler: WorkstateHandler): void;
@@ -291,8 +295,3 @@ export interface WorkState extends WorkflowState {
   /** The documents whose comments are worth reading: those of tickets not finished, and recent ones without. Most recently active first. */
   openDocs(limit: number): DocRecord[];
 }
-
-/** What linked a pull request to a ticket. */
-export type TicketSource = "branch" | "title" | "closing keyword" | "ticket_link";
-
-export type TicketCandidate = { key: string; source: TicketSource };

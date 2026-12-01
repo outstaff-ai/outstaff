@@ -14,4 +14,7 @@ export interface PeerReviewOptions {
 
   /** The team's agents with a code host identity, in team order, each with the repositories it can read. */
   reviewers: readonly PeerReviewer[];
+
+  /** `policies.review.max_rounds`: how many rounds a teammate reviews a pull request without approving it. */
+  maxRounds: number;
 }

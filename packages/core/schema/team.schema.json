@@ -1768,7 +1768,8 @@
                 "architect",
                 "developer"
               ]
-            }
+            },
+            "max_rounds": 3
           },
           "description": "Peer review of agents' pull requests.",
           "type": "object",
@@ -1802,6 +1803,13 @@
                   "minLength": 1
                 }
               }
+            },
+            "max_rounds": {
+              "default": 3,
+              "description": "How many rounds a teammate agent reviews a pull request without approving it before the office stops waking it again: counted per pull request and reviewer, a round being a review that approves, requests changes or has text. After each review that requests changes or only comments, the author's push, reply or comment wakes the reviewer again (re_review); the wake for the last round says so. At the cap the author says in the pull request that the human needs to decide. A trusted human's approval over the reviewer's standing request for changes still wakes it to update its verdict, even after the cap. Default 3.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
             }
           },
           "additionalProperties": false

@@ -1,3 +1,4 @@
+import { PEER_REVIEW_KINDS } from "@outstaff/core";
 import type { Offer } from "#/office-client/index.js";
 import { headBranchOf, type ClonedRepo, type RepoHead, type Workspace } from "#/repos/index.js";
 import type { DocPath, WorkPromptOptions } from "./prompt.types.js";
@@ -96,7 +97,7 @@ export function workspaceLines(offer: Offer, opts: WorkPromptOptions, doc: DocPa
   }
 
   const head = headBranchOf(offer);
-  const reviewing = offer.workItem.kind === "review";
+  const reviewing = PEER_REVIEW_KINDS.includes(offer.workItem.kind);
   const targetUnsettled = (opts.repos?.length ?? 0) > 1 && !head && !reviewing;
 
   return [

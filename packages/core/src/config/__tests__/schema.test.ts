@@ -136,6 +136,7 @@ describe("parseTeamConfig", () => {
           devops: ["devops", "architect"],
           architect: ["architect", "developer"],
         },
+        max_rounds: 3,
       },
       tickets: { prs_per_ticket: "one" },
       notify_handoff: true,
@@ -190,8 +191,21 @@ describe("parseTeamConfig", () => {
       policies: { review: { peers: { devops: ["architect"] } } },
     });
 
-    expect(off.ok && off.config.policies?.review).toEqual({ peers: {} });
-    expect(some.ok && some.config.policies?.review).toEqual({ peers: { devops: ["architect"] } });
+    expect(off.ok && off.config.policies?.review).toEqual({ peers: {}, max_rounds: 3 });
+    expect(some.ok && some.config.policies?.review).toEqual({
+      peers: { devops: ["architect"] },
+      max_rounds: 3,
+    });
+  });
+
+  it("takes policies.review.max_rounds, a whole number of at least one", () => {
+    const five = parseTeamConfig({ ...valid(), policies: { review: { max_rounds: 5 } } });
+    expect(five.ok && five.config.policies?.review.max_rounds).toBe(5);
+    for (const max_rounds of [0, 1.5]) {
+      expect(bad((c) => (c.policies = { review: { max_rounds } }))[0]).toMatchObject({
+        path: ["policies", "review", "max_rounds"],
+      });
+    }
   });
 
   it("rejects an unknown switch and a value outside a switch's choices", () => {

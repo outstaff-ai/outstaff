@@ -41,6 +41,7 @@ const refused: [string, Round][] = [
   ["a teammate's mention", { kind: "asked", trigger: "agent" }],
   ["an unblock", { kind: "unblock", trigger: "agent" }],
   ["a review of a teammate's pull request", { kind: "review", trigger: "agent" }],
+  ["a re-review of a teammate's pull request", { kind: "re_review", trigger: "agent" }],
 ];
 
 const onBacklog: [string, Round][] = [
@@ -218,9 +219,9 @@ describe("a trusted human's feedback starts the work it asks for", () => {
   });
 });
 
-describe("a review round is read-only", () => {
+describe.each(["review", "re_review"])("a %s round is read-only", (kind) => {
   it("refuses to update or merge a pull request, before anything changes", async () => {
-    const f = await inRound({ kind: "review", trigger: "agent" });
+    const f = await inRound({ kind, trigger: "agent" });
     const update = await refusal(
       runVerb(findVerb("pr.update")!, f.env, { repo: "shop", number: 1, ready: true }, {}),
     );

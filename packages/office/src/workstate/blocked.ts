@@ -1,13 +1,14 @@
+import { PEER_REVIEW_KINDS } from "@outstaff/core";
 import type { WorkItem } from "#/store/index.js";
 import type { TicketWork } from "./core.types.js";
 import { isTerminal } from "./derive.js";
 import type { TicketRecord } from "./types.js";
 
 /**
- * Answering a question on a ticket, trying to unblock it, the PM's round on its milestone, or a peer's review of its
- * pull request, is not working on it.
+ * Answering a question on a ticket, trying to unblock it, the PM's round on its milestone, or a peer's review or
+ * re-review of its pull request, is not working on it.
  */
-const NOT_WORK = new Set(["asked", "unblock", "milestone", "reconcile", "review"]);
+const NOT_WORK = new Set(["asked", "unblock", "milestone", "reconcile", ...PEER_REVIEW_KINDS]);
 
 /** Whether an item of this kind works on its ticket. */
 export const worksOnTicket = (kind: string) => !NOT_WORK.has(kind);

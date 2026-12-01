@@ -8,7 +8,7 @@ How to read it:
 - A merge re-checks the repository's other open pull requests and raises `pr.conflicted`, `pr.behind_base` or `pr.base_merged` for every pull request the merge changed something under; those rows say derived.
 - A change to the policies that changes a decision changes this file: review the difference like any other.
 
-**71 events** (5 derived from merges).
+**80 events** (5 derived from merges).
 
 ## A stacked pull request series merges
 
@@ -17,7 +17,7 @@ How to read it:
 | 1 | `pr.opened` acme-example/shop#41 by sam | move ACME-123 to review (for sam)<br>link acme-example/shop#41 on ACME-123 (for sam)<br>wake noor (review): _sam's pull request #41 (Search API) in acme-example/shop is ready for review, and you are its peer reviewer. Review it as process/peer-review.md says and give your verdict with ost pr review. Do not push to its branch or change its code: the author makes the changes._<br>notify ada.admin in chat, as sam (review) of ACME-123 with acme-example/shop#41 |
 | 2 | `pr.opened` acme-example/shop#42 by sam | move ACME-124 to review (for sam)<br>link acme-example/shop#42 on ACME-124 (for sam)<br>wake noor (review): _sam's pull request #42 (Search page) in acme-example/shop is ready for review, and you are its peer reviewer. Review it as process/peer-review.md says and give your verdict with ost pr review. Do not push to its branch or change its code: the author makes the changes._<br>notify ada.admin in chat, as sam (review) of ACME-124 with acme-example/shop#42 |
 | 3 | `pr.merged` acme-example/shop#43 by ada-admin | (drop: no policy matched) |
-| 4 | `pr.review_submitted` acme-example/shop#41 by ada-admin | wake sam (merge): _#41 (Search API) is approved and may be ready to merge. Decide whether to merge it now, wait, or coordinate first; follow the repository's instructions on merging._ |
+| 4 | `pr.review_submitted` acme-example/shop#41 by ada-admin | wake sam (merge): _#41 (Search API) is approved and may be ready to merge. Decide whether to merge it now, wait, or coordinate first; follow the repository's instructions on merging._<br>(drop: no teammate's request for changes stands on it) |
 | 5 | `pr.merged` acme-example/shop#41 by sam | (drop: no policy matched) |
 | 6 | derived `pr.base_merged` acme-example/shop#42 after #41 | wake sam (rebase): _Your pull request #42 (Search page) is stacked on a branch that was just merged after #41 (Search API) merged. Bring it up to date with `sam/acme-123` the way the repository asks, and push. Then keep the pull request description current; if the approach changed, comment with what changed and why. If the context lists a pull request of yours since then that already does this, do not do it again: hand back silent, saying which one._ |
 | 7 | `pr.merge_checks_failed` acme-example/shop#41 | wake sam (merge_checks_failed): _Pull request #41 (Search API) by sam merged, but checks on its merge commit failed: deploy (https://github.com/run/41). The end of the failed step's log is in the context; `ost ci log <check link>` reads more. Fix it the way the repository asks, for example with a follow-up pull request on the same ticket. The ticket stays open until a merge for it passes its checks. If the context lists a pull request of yours since the failure that already fixes it, do not fix it again: hand back silent, saying which one._ |
@@ -41,7 +41,7 @@ How to read it:
 | 15 | `pr.review_submitted` acme-example/shop#60 by ada-admin | wake sam (review_feedback): _ada-admin left feedback on your pull request #60 (Wishlist). Address each point, answer in its thread and push._ |
 | 16 | `pr.comment` acme-example/shop#60 by ada-admin | wake sam (review_feedback): _ada-admin left feedback on your pull request #60 (Wishlist). Address each point, answer in its thread and push._ |
 | 17 | `pr.comment` acme-example/shop#60 by ada-admin | wake sam (review_feedback): _ada-admin left feedback on your pull request #60 (Wishlist). Address each point, answer in its thread and push._ |
-| 18 | `pr.review_submitted` acme-example/shop#60 by ada-admin | wake sam (review_feedback): _ada-admin left feedback on your pull request #60 (Wishlist). Address each point, answer in its thread and push._<br>wake sam (merge): _#60 (Wishlist) is approved and may be ready to merge. Decide whether to merge it now, wait, or coordinate first; follow the repository's instructions on merging._ |
+| 18 | `pr.review_submitted` acme-example/shop#60 by ada-admin | wake sam (review_feedback): _ada-admin left feedback on your pull request #60 (Wishlist). Address each point, answer in its thread and push._<br>wake sam (merge): _#60 (Wishlist) is approved and may be ready to merge. Decide whether to merge it now, wait, or coordinate first; follow the repository's instructions on merging._<br>(drop: no teammate's request for changes stands on it) |
 | 19 | `pr.review_submitted` acme-example/shop#60 by outside-contributor | (drop: the event comes from someone who is not trusted: recorded, never acted on) |
 | 20 | `agent.handed_back` acme-example/shop#60 by sam | move ACME-140 to review (for sam)<br>assign ACME-140 to human ada.admin (for sam)<br>notify ada.admin in chat, as sam (review) of ACME-140 with acme-example/shop#60 |
 
@@ -156,9 +156,24 @@ How to read it:
 | 70 | `agent.handed_back` acme-example/shop#70 by noor | (drop: no policy matched) |
 | 71 | `pr.opened` acme-example/shop#72 by grace-lead | move ACME-152 to review (for sam)<br>(drop: no agent to act for: pull request has no agent author) |
 
+## The author's answer wakes the peer again, until the loop's cap; a human's approval over its request for changes still does
+
+| # | Event | Decisions |
+| - | - | - |
+| 72 | `pr.synchronize` acme-example/shop#70 | wake noor (re_review): _sam's pull request #70 (Gift cards) in acme-example/shop has moved on since your review. Re-review it as process/peer-review.md says (Re-review) and update your verdict with ost pr review: approve it, or say in a new review what still blocks it. Do not push to its branch or change its code: the author makes the changes. New commits were pushed to it after your request for changes: this is round 2 of 3 (policies.review.max_rounds)._ |
+| 73 | `pr.comment` acme-example/shop#70 by sam | wake noor (re_review): _sam's pull request #70 (Gift cards) in acme-example/shop has moved on since your review. Re-review it as process/peer-review.md says (Re-review) and update your verdict with ost pr review: approve it, or say in a new review what still blocks it. Do not push to its branch or change its code: the author makes the changes. The author answered on it after your request for changes: this is round 2 of 3 (policies.review.max_rounds)._ |
+| 74 | `agent.handed_back` acme-example/shop#70 by noor | (drop: no policy matched) |
+| 75 | `pr.review_submitted` acme-example/shop#70 by noor | wake sam (review_feedback): _noor left feedback on your pull request #70 (Gift cards). Address each point, answer in its thread and push._ |
+| 76 | `pr.synchronize` acme-example/shop#70 | wake noor (re_review): _sam's pull request #70 (Gift cards) in acme-example/shop has moved on since your review. Re-review it as process/peer-review.md says (Re-review) and update your verdict with ost pr review: approve it, or say in a new review what still blocks it. Do not push to its branch or change its code: the author makes the changes. New commits were pushed to it after your request for changes: this is round 3 of 3 (policies.review.max_rounds). It is the last round: approve it, or request changes saying what still blocks it so the human can decide, and say in the review that it is the last round._ |
+| 77 | `pr.review_submitted` acme-example/shop#70 by noor | wake sam (review_feedback): _noor left feedback on your pull request #70 (Gift cards). Address each point, answer in its thread and push._ |
+| 78 | `pr.synchronize` acme-example/shop#70 | (drop: noor reached policies.review.max_rounds (3) without approving it: the human decides) |
+| 79 | `pr.review_submitted` acme-example/shop#70 by ada-admin | (drop: not ready to merge: the request for changes by noor still stands: the code host blocks the merge until each of them approves)<br>wake noor (re_review): _sam's pull request #70 (Gift cards) in acme-example/shop has moved on since your review. Re-review it as process/peer-review.md says (Re-review) and update your verdict with ost pr review: approve it, or say in a new review what still blocks it. Do not push to its branch or change its code: the author makes the changes. ada-admin, a trusted human, approved it while your request for changes still stands, and the code host blocks the merge until you approve. Update your verdict: approve it, or say in a new review what still blocks it so the human can decide._ |
+| 80 | `pr.review_submitted` acme-example/shop#70 by noor | wake sam (merge): _#70 (Gift cards) is approved and may be ready to merge. Decide whether to merge it now, wait, or coordinate first; follow the repository's instructions on merging._ |
+
 ## Coalescing
 
-The pipeline's 38 wakes become 35 runs when wakes for the same person and subject within the window are folded together.
+The pipeline's 45 wakes become 41 runs when wakes for the same person and subject within the window are folded together.
 
 - sam, review_feedback on pr acme-example/shop#60: 3 events (replay:s3-changes, replay:s3-comment-1, replay:s3-comment-2)
 - kofi, assigned on ticket ACME-195: 2 events (replay:s13-answer, replay:s13-assigned); the assigned wake won over asked
+- noor, re_review on pr acme-example/shop#70: 2 events (replay:s16-push, replay:s16-reply)
