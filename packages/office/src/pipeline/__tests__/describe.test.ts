@@ -38,6 +38,20 @@ describe("describeOp and describeDecision", () => {
       "set the parent of ACME-2 to ACME-1",
     );
 
+    expect(
+      describeDecision({
+        type: "notify",
+        policy: "notify_human_on_handoff",
+        as: "sam",
+        human: "ada.admin",
+        need: "review",
+        ticket: "ACME-1",
+        peer: { outcome: "capped", by: "noor", rounds: 3 },
+      }),
+    ).toBe(
+      "notify ada.admin in chat, as sam (review, peer review by noor capped after 3 rounds) of ACME-1",
+    );
+
     expect(describeDecision({ type: "drop", reason: "no policy matched" })).toBe(
       "drop: no policy matched",
     );

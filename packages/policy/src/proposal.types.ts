@@ -92,6 +92,15 @@ export interface NoticeSeen {
 }
 
 /**
+ * How the peer review a review notice waited for ended (decision 0030): the peer approved the pull request, with a
+ * link to the review, or the review loop reached its cap after `rounds` rounds. The office lists the review threads
+ * still open when it sends the notice: suggestions after an approval, must-fix threads at the cap.
+ */
+export type NoticePeer =
+  | { outcome: "approved"; by: string; url?: string | undefined }
+  | { outcome: "capped"; by: string; rounds: number };
+
+/**
  * Tell a human in chat that work landed on them: a direct message from the agent's own chat account. The office
  * holds a human's notices from one agent for a short while, and while that agent's round on the ticket still runs,
  * then sends them as one message.
@@ -121,6 +130,9 @@ export interface NotifyProposal {
 
   /** What the notice puts in front of the human, for the office to remember for the ticket. */
   seen?: NoticeSeen | undefined;
+
+  /** For a review notice held while a peer reviewed the pull request: how that review ended. */
+  peer?: NoticePeer | undefined;
   reason: string;
 }
 

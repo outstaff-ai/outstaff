@@ -16,6 +16,7 @@ import { createChecksGate } from "./checks.js";
 import { createSupersede } from "./superseded.js";
 import { writeNotified } from "./seen.js";
 import { escalationText } from "./text.js";
+import { peerThreads } from "./threads.js";
 
 /** How long a notice waits for more to join it, when the team sets nothing (`pipeline.notify.debounce_seconds`). */
 export const DEFAULT_DEBOUNCE_SECONDS = 60;
@@ -75,11 +76,12 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
 
   /**
    * The message for the groups not told yet, or undefined when the human was told all of it. A hand-back (a notice
-   * with the agent's words) is always news; a pull request or an assignment told in the last hour is not.
+   * with the agent's words) and the end of a peer review are always news; a pull request or an assignment told in the
+   * last hour is not.
    */
   async function message(p: PendingNotices, sent: ReadonlySet<string>) {
     const groups = groupNotices(p.entries).filter(
-      (g) => g.text || keysOf(p.human, g).some((k) => !sent.has(k)),
+      (g) => g.text || g.peer || keysOf(p.human, g).some((k) => !sent.has(k)),
     );
 
     if (groups.length === 0) {
@@ -89,6 +91,7 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
     const items = await Promise.all(
       groups.map(async (g) => ({
         ...g,
+        threads: await peerThreads(opts, g),
         text:
           g.text ??
           (g.ticket && g.need === "blocked"

@@ -117,4 +117,61 @@ describe("groupNotices and renderNotice", () => {
       "Ready for your review: pull request a/b#2",
     );
   });
+
+  it("says how a peer review the notice waited for ended, with the threads still open", () => {
+    const ticket = { key: "ACME-91", url: "https://t/ACME-91", title: "Preview builds" };
+    const pr = { ref: "acme/app#70", url: "https://g/70", head: "0123456789abcdef" };
+    const threads = [{ body: "Guard the <@U0BOSS> balance.\nDetails.", url: "https://g/70#t1" }];
+    expect(
+      renderNotice([
+        {
+          need: "review",
+          ticket,
+          prs: [pr],
+          peer: { outcome: "capped", by: "noor", rounds: 3 },
+          threads,
+        },
+      ]),
+    ).toBe(
+      [
+        "Peer review by noor stopped after 3 rounds without an approval.",
+        "Must-fix threads still open:",
+        "- [Guard the @U0BOSS balance.](https://g/70#t1)",
+        "Ready for your review: pull request [acme/app#70](https://g/70) (checks passed on 0123456), for [ACME-91](https://t/ACME-91) Preview builds",
+      ].join("\n"),
+    );
+
+    expect(
+      renderNotice([
+        { need: "review", ticket, prs: [], peer: { outcome: "approved", by: "noor" } },
+      ]),
+    ).toBe(
+      "Approved by noor, its peer reviewer.\nReady for your review: [ACME-91](https://t/ACME-91) Preview builds",
+    );
+
+    const long = { body: "x".repeat(130) };
+    expect(
+      renderNotice([
+        { need: "review", ticket, prs: [], peer: { outcome: "capped", by: "noor", rounds: 2 } },
+        {
+          need: "review",
+          ticket,
+          prs: [],
+          peer: { outcome: "approved", by: "noor" },
+          threads: [long, { body: "" }],
+        },
+      ]),
+    ).toBe(
+      [
+        "Waiting for you:",
+        "- Peer review by noor stopped after 2 rounds without an approval.",
+        "  Ready for your review: [ACME-91](https://t/ACME-91) Preview builds",
+        "- Approved by noor, its peer reviewer.",
+        "  Suggestions still open:",
+        `  - ${"x".repeat(119)}…`,
+        "  - (no text)",
+        "  Ready for your review: [ACME-91](https://t/ACME-91) Preview builds",
+      ].join("\n"),
+    );
+  });
 });

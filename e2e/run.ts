@@ -5707,6 +5707,13 @@ async function peerReviewsPullRequest() {
   );
 
   assertEq(asked.state, "CHANGES_REQUESTED", "mira requested changes on the pull request");
+  // The human's notice waits for the peer: sam's round opened the pull request and handed back before mira approved.
+  assertEq(
+    toldAbout(await state(), "sam", key).length,
+    0,
+    `no direct message about ${key} while mira's request for changes stands`,
+  );
+
   assertEq(
     asked.body.split("\n")[0],
     "Request changes: 1 must-fix.",
@@ -5794,6 +5801,33 @@ async function peerReviewsPullRequest() {
     "sam's push after her approval did not wake mira again: her approval stands",
   );
 
+  const approval = `Approved by mira, its peer reviewer ([review](`;
+  const notice = await until(`sam's direct message about ${key}, after mira approved`, (s) =>
+    toldAbout(s, "sam", key).find((p: Json) => p.text.includes(approval)),
+  );
+
+  assertEq(
+    // The message may list another ticket of sam's too, each as an item.
+    notice.text.includes(`#pullrequestreview-`) &&
+      notice.text.includes(`Ready for your review: pull request [acme/shop#${opened.number}]`),
+    true,
+    `the notice says mira approved it, links her review and the pull request: ${notice.text}`,
+  );
+
+  await officePolledTwice(`sam told the human about ${key}`);
+  const dms = toldAbout(await state(), "sam", key);
+  assertEq(
+    dms.filter((p: Json) => p.text.includes(approval)).length,
+    1,
+    "the approval is told once",
+  );
+
+  assertEq(
+    dms.every((p: Json) => p.at >= approved.review.at),
+    true,
+    `the notice about ${key} went after mira's approval at ${approved.review.at}: ${dms.map((p: Json) => p.at).join(", ")}`,
+  );
+
   assertEq(pr.title, opened.title, "the reviewer did not change the pull request");
   const t = ticketOf(after, key);
   assertEq(
@@ -5806,9 +5840,19 @@ async function peerReviewsPullRequest() {
   );
 
   step(
-    `peer review: sam opened #${opened.number} for ${key} -> the office woke mira, the architect (sam is the only developer), with a review item -> she was refused a change and requested one with her own App -> sam fixed it and answered -> the office woke her with a re_review item and she approved the new head -> sam's next push did not wake her again`,
+    `peer review: sam opened #${opened.number} for ${key} -> the office woke mira, the architect (sam is the only developer), with a review item -> she was refused a change and requested one with her own App -> sam fixed it and answered -> the office woke her with a re_review item and she approved the new head -> sam's next push did not wake her again -> only then was the human told, approved by mira`,
   );
 }
+
+/** The agent's direct messages to Ada that name the ticket. */
+const toldAbout = (s: Json, agent: string, key: string): Json[] =>
+  s.chat.posts.filter(
+    (p: Json) =>
+      p.agent === agent &&
+      p.channel === `D-${agent}-U0ADA00001` &&
+      !p.thread &&
+      p.text.includes(key),
+  );
 
 /** Counts what the office's database has that matches `sql`, a `select count(*) ...`. */
 const countIn = (sql: string) =>

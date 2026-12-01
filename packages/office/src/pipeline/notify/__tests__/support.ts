@@ -1,10 +1,11 @@
-import type { Comment, Logger, MergeRequirements, TeamConfig } from "@outstaff/core";
+import type { Comment, Logger, MergeRequirements, ReviewThread, TeamConfig } from "@outstaff/core";
 import { manualClock } from "#/clock.js";
 import type { Run } from "#/store/runs.types.js";
 import type { ItemRef, Subject, WorkItem } from "#/store/types.js";
 import type { PendingAct } from "#/pipeline/act/act.types.js";
 import type { Notify } from "#/pipeline/decisions.types.js";
 import { createNoticeDesk } from "#/pipeline/notify/desk.js";
+import type { NoticeDeskOptions } from "#/pipeline/notify/notify.types.js";
 import type { PrRecord } from "#/workstate/types.js";
 
 export const TEAM = {
@@ -48,6 +49,33 @@ const refsOf = (id: string, on?: { ticket: string; role?: ItemRef["role"] }): It
       ]
     : [];
 
+const WEB = "https://github.example";
+
+/** The code host's fake: the merge rules and review threads given, if any; a function that throws stands for a host that cannot be read. */
+function vcsOf(o: {
+  rules?: MergeRequirements | (() => never);
+  threads?: ReviewThread[] | (() => never);
+}): NoticeDeskOptions["vcs"] {
+  const { rules, threads } = o;
+  if (rules === undefined && threads === undefined) {
+    return undefined;
+  }
+
+  return {
+    ...(rules === undefined
+      ? {}
+      : { mergeRequirements: async () => (typeof rules === "function" ? rules() : rules) }),
+    ...(threads === undefined
+      ? {}
+      : { reviewThreads: async () => (typeof threads === "function" ? threads() : threads) }),
+    links: {
+      pr: (repo, n) => `${WEB}/${repo.owner}/${repo.name}/pull/${n}`,
+      commit: (repo, sha) => `${WEB}/${repo.owner}/${repo.name}/commit/${sha}`,
+      thread: (repo, n, id) => `${WEB}/${repo.owner}/${repo.name}/pull/${n}#thread-${id}`,
+    },
+  };
+}
+
 /** A desk on a manual clock, an in-memory store and fakes that record what goes out. */
 export function deskHarness(
   o: {
@@ -59,6 +87,9 @@ export function deskHarness(
 
     /** The code host's merge rules; a function that throws stands for a host that cannot be read. */
     rules?: MergeRequirements | (() => never);
+
+    /** The review threads of every pull request; a function that throws stands for a host that cannot be read. */
+    threads?: ReviewThread[] | (() => never);
   } = {},
 ) {
   const clock = manualClock();
@@ -108,12 +139,7 @@ export function deskHarness(
         }
       },
     },
-    vcs:
-      o.rules === undefined
-        ? undefined
-        : {
-            mergeRequirements: async () => (typeof o.rules === "function" ? o.rules() : o.rules!),
-          },
+    vcs: vcsOf(o),
     acts: {
       send: async (person, act) => {
         if (failures-- > 0) {

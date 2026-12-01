@@ -41,6 +41,7 @@ const entryOf = (n: Notify, eventId: string, at: string, thread?: NoticeThread):
   ...(n.text ? { text: n.text } : {}),
   ...(thread ? { thread } : {}),
   ...(n.seen ? { seen: n.seen } : {}),
+  ...(n.peer ? { peer: n.peer } : {}),
 });
 
 /**

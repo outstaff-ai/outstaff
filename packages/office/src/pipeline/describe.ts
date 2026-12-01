@@ -33,13 +33,26 @@ export function subjectOf(event: PipelineEvent): string {
   return subjectLabel(event.subject);
 }
 
+/** How the peer review a notice waited for ended, in words. */
+const peerText = (peer: Notify["peer"]) => {
+  if (!peer) {
+    return "";
+  }
+
+  return peer.outcome === "approved"
+    ? `, approved by peer ${peer.by}`
+    : `, peer review by ${peer.by} capped after ${peer.rounds} rounds`;
+};
+
 /** A notice in words: who tells whom, about what. */
-export function notifyText(n: Pick<Notify, "as" | "human" | "need" | "ticket" | "prs" | "told">) {
+export function notifyText(
+  n: Pick<Notify, "as" | "human" | "need" | "ticket" | "prs" | "told" | "peer">,
+) {
   const of = n.ticket ? ` of ${n.ticket}` : "";
   const prs = n.prs?.length ? ` with ${n.prs.map((p) => p.ref).join(", ")}` : "";
   return n.told
     ? `notify ${n.human} of nothing more${of}: told in the chat thread the work came from`
-    : `notify ${n.human} in chat, as ${n.as} (${n.need})${of}${prs}`;
+    : `notify ${n.human} in chat, as ${n.as} (${n.need}${peerText(n.peer)})${of}${prs}`;
 }
 
 /** A stop in words: the ticket, and the agents whose work it leaves alone. */

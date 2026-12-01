@@ -21,8 +21,21 @@ const world = (
   load,
 });
 
+/** Noor's latest verdict on the gift cards. */
+const verdict = (state: "approved" | "changes_requested") => ({
+  ...ready,
+  verdicts: [{ actor: "noor", kind: "agent" as const, state }],
+});
+
+/** The gift cards' ticket with the human after sam's hand-back, the schema still mira's. */
+const withAda = (prs: NonNullable<ReplayWorld["prs"]>): ReplayWorld => ({
+  ...world(prs),
+  tickets: { ...world(prs).tickets, "ACME-150": ticket("review", "ada.admin") },
+});
+
 export const peerReview: ReplayScenario = {
-  title: "Peers review agents' pull requests once they are ready",
+  title:
+    "Peers review agents' pull requests once they are ready, and the human is told on the peer's approval",
   steps: [
     {
       event: ev("s15-draft", "pr.opened", "sam", { pr: 70 }, at(600), { title: "Gift cards" }),
@@ -59,10 +72,30 @@ export const peerReview: ReplayScenario = {
       world: world([ready, schema]),
     },
     {
+      // sam addressed the review and hands back: the ticket goes to Ada, the notice waits for noor.
+      event: ev(
+        "s15-author-handed-back",
+        "agent.handed_back",
+        "sam",
+        { pr: 70, ticket: "ACME-150" },
+        at(665),
+        { kind: "review_feedback", status: "done", workItem: "item-70-feedback" },
+      ),
+      world: world([verdict("changes_requested"), schema]),
+    },
+    {
+      event: ev("s15-peer-approves", "pr.review_submitted", "noor", { pr: 70 }, at(668), {
+        state: "approved",
+        body: "Approve: 0 must-fix.",
+        url: "https://github.com/acme-example/shop/pull/70#pullrequestreview-2",
+      }),
+      world: withAda([verdict("approved"), schema]),
+    },
+    {
       event: ev("s15-human", "pr.opened", "grace-lead", { pr: 72 }, at(670), {
         title: "Holiday banner",
       }),
-      world: world([ready, schema, banner]),
+      world: withAda([verdict("approved"), schema, banner]),
     },
   ],
 };

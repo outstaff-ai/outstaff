@@ -1,34 +1,10 @@
-import type { WorkflowPr } from "@outstaff/core";
-import {
-  definePolicy,
-  type NoticePr,
-  type NoticeSeen,
-  type PolicyContext,
-  type Proposal,
-} from "@outstaff/policy";
+import { definePolicy, type NoticeSeen, type PolicyContext, type Proposal } from "@outstaff/policy";
 import { NOT_PEER_REVIEW } from "./conditions.js";
 import { handedIn } from "./hand-in.js";
 import { handedOver, requesterOf } from "./handover.js";
-
-const drop = (reason: string): Proposal[] => [{ type: "drop", reason }];
-
-const noticePr = (pr: WorkflowPr): NoticePr => ({
-  ref: `${pr.ref.repo.owner}/${pr.ref.repo.name}#${pr.ref.number}`,
-  ...(pr.url ? { url: pr.url } : {}),
-  title: pr.title,
-});
-
-const openForReview = (ctx: PolicyContext, ticket: string) =>
-  ctx.state.pullRequestsOf(ticket).filter((p) => p.state === "open" && !p.draft);
-
-/** The ticket's pull requests open for review, to link in the message. */
-const reviewPrs = (ctx: PolicyContext, ticket: string) => openForReview(ctx, ticket).map(noticePr);
-
-/** What a notice about the ticket puts in front of the human: the head of each pull request open for review. */
-const seenOf = (ctx: PolicyContext, ticket: string, human: string): NoticeSeen => ({
-  human,
-  prs: Object.fromEntries(openForReview(ctx, ticket).map((p) => [noticePr(p).ref, p.head ?? ""])),
-});
+import { drop, heldFor, noticePr, reviewPrs, said, seenOf } from "./notice-of.js";
+import { A_REVIEW, PEER_APPROVAL, peerApproved } from "./peer-approved.js";
+import { underPeerReview } from "./peer-review.js";
 
 /**
  * Whether the round's own result goes to a chat thread with the human: the hand-back names the chat members whose
@@ -72,6 +48,20 @@ function nothingNew(ctx: PolicyContext, ticket: string, seen: NoticeSeen): strin
     : undefined;
 }
 
+/**
+ * Why a hand-back's notice is not sent: a peer still reviews a pull request of the ticket (the notice goes on its
+ * approval), or the round put nothing new in front of the human.
+ */
+function notSent(ctx: PolicyContext, ticket: string, seen: NoticeSeen): string | undefined {
+  const held = heldFor(ctx, ticket);
+  if (held) {
+    return `held for ${seen.human}: ${held}`;
+  }
+
+  const stale = nothingNew(ctx, ticket, seen);
+  return stale ? `nothing new for ${seen.human}: ${stale}` : undefined;
+}
+
 /** The human a hand-back as done gives the ticket to: the requester, or the human the agent handed it over to. */
 function handedTo(ctx: PolicyContext, ticket: string): string | undefined {
   if (handedOver(ctx, requesterOf(ctx)).length === 0) {
@@ -81,8 +71,6 @@ function handedTo(ctx: PolicyContext, ticket: string): string | undefined {
   const assignee = ctx.state.assignee(ticket);
   return assignee?.kind === "human" ? assignee.id : undefined;
 }
-
-const said = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
 
 /** The words the notice leads with: the agent's message for the human, else its summary; none when both are empty. */
 function wordsOf(ctx: PolicyContext): { text?: string } {
@@ -112,11 +100,11 @@ function handBack(ctx: PolicyContext): Proposal[] {
   // The round posts its result in a chat thread with the human: nothing more.
   const told = inThread(ctx, human);
   const seen = seenOf(ctx, ticket, human);
-  const stale = told ? undefined : nothingNew(ctx, ticket, seen);
+  const stale = told ? undefined : notSent(ctx, ticket, seen);
   const where = told ? ", in the chat thread the round reports to" : "";
   return [
     stale
-      ? { type: "drop", reason: `nothing new for ${human}: ${stale}` }
+      ? { type: "drop", reason: stale }
       : {
           type: "notify",
           as: ctx.event.actor.id,
@@ -144,7 +132,17 @@ function handedInNotices(ctx: PolicyContext): Proposal[] {
   }
 
   const told = inThread(ctx, human);
-  return handedIn(ctx, human).map((key): Proposal => ({
+  return handedIn(ctx, human).map((key): Proposal => {
+    const held = told ? undefined : heldFor(ctx, key);
+    return held
+      ? { type: "drop", reason: `held for ${human}: ${held}` }
+      : handedInNotice(ctx, key, human, told);
+  });
+}
+
+/** The notice of one more ticket a hand-back gives the requester for review. */
+function handedInNotice(ctx: PolicyContext, key: string, human: string, told: boolean): Proposal {
+  return {
     type: "notify",
     as: ctx.event.actor.id,
     human,
@@ -153,7 +151,7 @@ function handedInNotices(ctx: PolicyContext): Proposal[] {
     prs: reviewPrs(ctx, key),
     ...(told ? { told } : {}),
     reason: `${ctx.event.actor.id}'s hand-back of ${ctx.ticket} gave ${key} to ${human} for review`,
-  }));
+  };
 }
 
 /** An agent gave a ticket in review or blocked to a human itself: a PM that cannot unblock it, for example. */
@@ -175,25 +173,48 @@ function assigned(ctx: PolicyContext): Proposal[] {
     return drop(`${ctx.event.actor.id} is blocked on ${ticket}: its hand-back decides who is told`);
   }
 
+  return givenNotice(ctx, ticket, assignee.id, status);
+}
+
+/** The notice of a ticket an agent gave to a human; a review one waits while a peer reviews its pull request. */
+function givenNotice(
+  ctx: PolicyContext,
+  ticket: string,
+  human: string,
+  status: "review" | "blocked",
+): Proposal[] {
+  const held = status === "review" ? heldFor(ctx, ticket) : undefined;
+  if (held) {
+    return drop(`held for ${human}: ${held}`);
+  }
+
   return [
     {
       type: "notify",
       as: ctx.event.actor.id,
-      human: assignee.id,
+      human,
       need: status,
       ticket,
       prs: reviewPrs(ctx, ticket),
-      reason: `${ctx.event.actor.id} gave ${ticket} (${status}) to ${assignee.id}`,
+      reason: `${ctx.event.actor.id} gave ${ticket} (${status}) to ${human}`,
     },
   ];
 }
 
-/** An agent's pull request opened for review waits for the requester of its ticket. */
+/**
+ * An agent's pull request opened for review (or a draft marked ready) waits for the requester of its ticket; while a
+ * peer reviews it, the notice waits for the peer's approval.
+ */
 function opened(ctx: PolicyContext): Proposal[] {
   const author = ctx.person("author");
   const human = requesterOf(ctx);
   if ("skip" in author || !ctx.pr || !human) {
     return drop("no agent's pull request with a human to review it");
+  }
+
+  const held = underPeerReview(ctx, [ctx.pr]);
+  if (held) {
+    return drop(`held for ${human}: ${held}`);
   }
 
   return [
@@ -212,8 +233,14 @@ function opened(ctx: PolicyContext): Proposal[] {
 export const policy = definePolicy({
   id: "notify_human_on_handoff",
   summary:
-    "When work lands on a human, the agent tells them in chat: its own message from the hand-back first (its summary when it gave none), then what is needed, with the pull request links and the ticket they are for: a hand-back as done that gives the ticket to them, listing every ticket it gives them (the item's sub-tickets in review and the tickets of the pull requests it opened too), a ticket in review or blocked that an agent gives to them (a PM that cannot unblock it, for example), or an agent's pull request opened for review, for the requester of its ticket. It is a direct message, or a reply in the chat thread of the agent with that human the ticket's work is tied to (work filed or attached from chat, and its later rounds). Nothing more is sent for a round that posts its own result in a chat thread with that human, nor for a round that put nothing new in front of them: it found the ticket in review with them and left no pull request open for review with a head they were not told of, such as a merge round on a merged pull request or a rebase that pushed nothing. The office batches one agent's messages to one human.",
-  on: ["agent.handed_back", "ticket.assigned", "pr.opened"],
+    "When work lands on a human, the agent tells them in chat: its own message from the hand-back first (its summary when it gave none), then what is needed, with the pull request links and the ticket they are for: a hand-back as done that gives the ticket to them, listing every ticket it gives them (the item's sub-tickets in review and the tickets of the pull requests it opened too), a ticket in review or blocked that an agent gives to them (a PM that cannot unblock it, for example), or an agent's pull request opened for review (or a draft marked ready), for the requester of its ticket. While a peer reviews an agent's pull request (`ready_to_peer` asked one and it has not approved), a review notice naming it waits: it goes when the peer approves, to the human the ticket is with (else its requester), saying the peer approved it, with a link to the review and the review threads still open; or, when the peer reached `policies.review.max_rounds` without approving it, with the author's next hand-back, for the human to decide. With no peer review (peer review off, the author's role reviewed by no one, nobody eligible) it goes as before. It is a direct message, or a reply in the chat thread of the agent with that human the ticket's work is tied to (work filed or attached from chat, and its later rounds). Nothing more is sent for a round that posts its own result in a chat thread with that human, nor for a round that put nothing new in front of them: it found the ticket in review with them and left no pull request open for review with a head they were not told of, such as a merge round on a merged pull request or a rebase that pushed nothing. The office batches one agent's messages to one human.",
+  on: [
+    "agent.handed_back",
+    "ticket.assigned",
+    "pr.opened",
+    "pr.ready_for_review",
+    "pr.review_submitted",
+  ],
   when: {
     all: [
       // A peer's review round tells no human: the pull request and its ticket are the author's.
@@ -228,20 +255,34 @@ export const policy = definePolicy({
           },
           {
             all: [
-              { actor_kind: "agent" },
-              { assignee_kind: "human" },
-              { ticket_status: ["review", "blocked"] },
+              { not: A_REVIEW },
+              {
+                any: [
+                  {
+                    all: [
+                      { actor_kind: "agent" },
+                      { assignee_kind: "human" },
+                      { ticket_status: ["review", "blocked"] },
+                    ],
+                  },
+                  { all: [{ pr_author_kind: "agent" }, { not: { pr_draft: true } }] },
+                ],
+              },
             ],
           },
-          { all: [{ pr_author_kind: "agent" }, { not: { pr_draft: true } }] },
+          PEER_APPROVAL,
         ],
       },
     ],
   },
   decides:
-    "notify the human in chat (a direct message, or a reply in the chat thread with them the ticket's work is tied to), as the agent: the requester on a hand-back as done (or the human the agent handed the ticket over to; nothing more when the round posts its own result in a chat thread with that human; nothing at all when the round found the ticket in review with them and left no pull request open for review with a head the last notice did not name), with every other ticket of the item the hand-back gives the requester for review, the assignee when an agent gives a ticket in review or blocked to a human (not the echo of an office act, nor the agent blocked on it), the requester of the ticket of an agent's pull request opened for review; on `policies.notify_handoff`",
+    "notify the human in chat (a direct message, or a reply in the chat thread with them the ticket's work is tied to), as the agent: the requester on a hand-back as done (or the human the agent handed the ticket over to; nothing more when the round posts its own result in a chat thread with that human; nothing at all when the round found the ticket in review with them and left no pull request open for review with a head the last notice did not name), with every other ticket of the item the hand-back gives the requester for review, the assignee when an agent gives a ticket in review or blocked to a human (not the echo of an office act, nor the agent blocked on it), the requester of the ticket of an agent's pull request opened for review or marked ready; a review notice naming a pull request a peer reviews and has not approved waits, and goes on the peer's approval (`pr.review_submitted`) to the human the ticket is with, else its requester, or with the author's next hand-back once the peer reached `policies.review.max_rounds` without approving; on `policies.notify_handoff`",
   decide(event, ctx) {
-    if (event.type === "pr.opened") {
+    if (event.type === "pr.review_submitted") {
+      return peerApproved(ctx);
+    }
+
+    if (event.type === "pr.opened" || event.type === "pr.ready_for_review") {
       return opened(ctx);
     }
 

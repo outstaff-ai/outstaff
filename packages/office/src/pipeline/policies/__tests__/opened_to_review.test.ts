@@ -23,6 +23,17 @@ describe("opened_to_review", () => {
     });
   });
 
+  it("a draft marked ready moves its ticket like a pull request opened for review", () => {
+    const ready = onPr("pr.ready_for_review", {}, { kind: "automation", id: "workstate" });
+    expect(judge("opened_to_review", ready, prWorld({}, "active"))).toEqual([
+      "act for sam: move ACME-9 to review",
+    ]);
+
+    expect(judge("opened_to_review", ready, prWorld({}, "review"))).toEqual({
+      failed: { ticket_status: ["backlog", "ready", "active"] },
+    });
+  });
+
   it("a human's pull request moves the ticket as its agent: the assignee, else the last worker", () => {
     const opened = onPr("pr.opened");
     expect(judge("opened_to_review", opened, humans(t("active", "sam")))).toEqual([

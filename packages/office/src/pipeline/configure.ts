@@ -91,9 +91,13 @@ function mergeReposOf(team: Team): string[] | undefined {
 
 /**
  * What the team's config, and what its integrations can do, tell the policies; and how long a wake waits for related
- * ones.
+ * ones. Peer review is left out when `ready_to_peer` is off: no peer is asked, so no notice waits for one.
  */
-function optionsOf(team: Team, capabilities: readonly Capability[] | undefined): PipelineOptions {
+function optionsOf(
+  team: Team,
+  capabilities: readonly Capability[] | undefined,
+  peers: boolean,
+): PipelineOptions {
   const seconds = team.pipeline?.wake?.coalesce_seconds;
   const mergeRepos = mergeReposOf(team);
   return {
@@ -101,7 +105,7 @@ function optionsOf(team: Team, capabilities: readonly Capability[] | undefined):
     people: team.people.map((p) => p.handle),
     ...(mergeRepos ? { mergeRepos } : {}),
     ...(capabilities ? { capabilities } : {}),
-    peerReview: peerReviewOptions(team),
+    ...(peers ? { peerReview: peerReviewOptions(team) } : {}),
     ...(seconds === undefined ? {} : { coalesceMs: seconds * 1000 }),
   };
 }
@@ -141,5 +145,6 @@ export function configurePipeline(
     applyOverride(base, overrides[base.id], switchedOn(base.id), issues),
   );
 
-  return { policies, options: optionsOf(team, capabilities), issues };
+  const peers = policies.some((p) => p.id === "ready_to_peer" && p.enabled !== false);
+  return { policies, options: optionsOf(team, capabilities, peers), issues };
 }

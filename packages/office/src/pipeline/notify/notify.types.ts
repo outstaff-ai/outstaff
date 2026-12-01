@@ -1,5 +1,5 @@
 import type { Logger, TeamConfig, Tracker, Vcs } from "@outstaff/core";
-import type { NoticePr, NoticeSeen } from "@outstaff/policy";
+import type { NoticePeer, NoticePr, NoticeSeen } from "@outstaff/policy";
 import type { Clock } from "#/types.js";
 import type { Store } from "#/store/types.js";
 import type { WorkState } from "#/workstate/index.js";
@@ -23,6 +23,9 @@ export interface NoticeEntry {
 
   /** What the notice puts in front of the human, recorded for the ticket when it is sent. */
   seen?: NoticeSeen | undefined;
+
+  /** How the peer review the notice waited for ended. */
+  peer?: NoticePeer | undefined;
 }
 
 /** A human's due notices: those that go now, and those that wait for the checks of their pull requests. */
@@ -65,6 +68,13 @@ export interface NoticeGroup {
   ticket?: string | undefined;
   prs: NoticePr[];
   text?: string | undefined;
+  peer?: NoticePeer | undefined;
+}
+
+/** A review thread still open on a pull request, by its first comment. */
+export interface OpenThread {
+  body: string;
+  url?: string | undefined;
 }
 
 /** One line of a message: a ticket (or a pull request without one), with its pull requests and what is needed. */
@@ -73,6 +83,10 @@ export interface NoticeItem {
   ticket?: { key: string; url?: string | undefined; title?: string | undefined } | undefined;
   prs: NoticePr[];
   text?: string | undefined;
+  peer?: NoticePeer | undefined;
+
+  /** For a notice that waited for a peer: the review threads still open on its pull requests. */
+  threads?: OpenThread[] | undefined;
 }
 
 export interface NoticeDeskOptions {
@@ -84,8 +98,11 @@ export interface NoticeDeskOptions {
 
   workState: Pick<WorkState, "inRound" | "ticket" | "prsOfTicket" | "prSubject" | "refreshPrsOf">;
 
-  /** The code host's merge rules: which checks a review notice waits for. All of them when unset. */
-  vcs?: Pick<Vcs, "mergeRequirements"> | undefined;
+  /**
+   * The code host: its merge rules (which checks a review notice waits for; all of them when unset), and the review
+   * threads still open on a pull request a peer reviewed.
+   */
+  vcs?: Partial<Pick<Vcs, "mergeRequirements" | "reviewThreads" | "links">> | undefined;
   acts: Pick<ActDesk, "send">;
   clock: Clock;
   logger: Logger;
