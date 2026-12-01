@@ -157,7 +157,7 @@ export function itemEnv(
   // The hand-back the agent states with `ost handback`; the last one counts.
   let declared: { status: DeclaredHandBack; message?: string | undefined } | undefined;
   // A note changed through the office's `notes_changed` report answers the lesson check.
-  const lessons = createLessons(offer.context.feedback);
+  const lessons = createLessons(offer.workItem.kind, offer.context.feedback);
   const handBack = {
     handBack: {
       kind: offer.workItem.kind,

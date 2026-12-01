@@ -279,7 +279,7 @@ describe("work source: the status of the item's ticket", () => {
   });
 });
 
-describe("work source: the lesson check of a round a trusted human gave feedback in", () => {
+describe("work source: the lesson check of a round with something to learn from", () => {
   let store: Store;
   let clock: ManualClock;
 
@@ -306,10 +306,31 @@ describe("work source: the lesson check of a round a trusted human gave feedback
       noted: { from: ["ada-admin"], refused: true, kept: "noted" as const },
       nothing: { from: ["ada-admin", "grace-lead"], refused: false, kept: "nothing" as const },
       unanswered: { from: ["ada-admin"], refused: true, kept: "unanswered" as const },
+      teammate: {
+        from: [],
+        teammates: ["mira"],
+        refused: true,
+        kept: "noted" as const,
+      },
+      reviewed: {
+        from: ["ada-admin"],
+        reviewed: true as const,
+        refused: false,
+        kept: "nothing" as const,
+      },
     };
 
     const journals: string[] = [];
-    for (const lesson of [kept.noted, kept.nothing, kept.unanswered, undefined]) {
+    const all = [
+      kept.noted,
+      kept.nothing,
+      kept.unanswered,
+      kept.teammate,
+      kept.reviewed,
+      undefined,
+    ];
+
+    for (const lesson of all) {
       const w = await scheduler.enqueue({
         person: "sam",
         kind: "review_feedback",
@@ -328,11 +349,13 @@ describe("work source: the lesson check of a round a trusted human gave feedback
       journals.push((await store.readJournal(w.id)).map((j) => j.text).join("\n"));
     }
 
-    expect(lessons).toEqual([kept.noted, kept.nothing, kept.unanswered, undefined]);
+    expect(lessons).toEqual(all);
     expect(journals).toEqual([
       "Addressed the review.\n\nLesson check: feedback from ada-admin, a trusted human; the hand-back was refused once to ask for a lesson; a note changed in the round.",
       "Addressed the review.\n\nLesson check: feedback from ada-admin, grace-lead, trusted humans; the agent said there was nothing to keep.",
       "Addressed the review.\n\nLesson check: feedback from ada-admin, a trusted human; the hand-back was refused once to ask for a lesson; no note changed, and the agent did not say there was nothing to keep.",
+      "Addressed the review.\n\nLesson check: feedback from mira, a teammate; the hand-back was refused once to ask for a lesson; a note changed in the round.",
+      "Addressed the review.\n\nLesson check: feedback from ada-admin, a trusted human; a review of a teammate's pull request; the agent said there was nothing to keep.",
       "Addressed the review.",
     ]);
   });

@@ -1,8 +1,8 @@
 import type { Action } from "./scripts.js";
 
 /**
- * `ost handback`. In a round a trusted human commented on or reviewed, a hand-back with no note changed is refused
- * once for a lesson: the agent keeps `lesson` when the round taught one and hands back again, else hands back again
+ * `ost handback`. In a round with something to learn from (a trusted human's or a teammate's feedback, or a review the
+ * agent ran), a hand-back with no note changed is refused once for a lesson: the agent keeps `lesson` when the round taught one and hands back again, else hands back again
  * saying there is nothing to keep.
  */
 export async function* handBack(

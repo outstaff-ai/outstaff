@@ -11,6 +11,7 @@ import {
   mergedFeedback,
   mentioned,
   nothingToReview,
+  PEER_LESSON,
   reviewFeedback,
   ticketComment,
   unblock,
@@ -1263,7 +1264,7 @@ describe("reviewFeedback follows the repository's own commit rules", () => {
   });
 });
 
-describe("reviewFeedback keeps a reviewer's standing constraint", () => {
+describe("reviewFeedback keeps what a review taught", () => {
   const taught =
     "You won't get access to the platform repository: the platform is mine. Say what the dashboard needs and I add it.";
 
@@ -1313,6 +1314,17 @@ describe("reviewFeedback keeps a reviewer's standing constraint", () => {
       type: "tool",
       tool: "note_add",
       input: { text: taught },
+    });
+  });
+
+  it("keeps a teammate's point it fixed in its own words, not the teammate's", async () => {
+    const point = "Teammate review: this misses the repository's error-handling pattern.";
+    const { seen } = await round(point);
+    expect(after(seen)).toEqual(["handback", "note_add", "handback"]);
+    expect(seen.find((a) => isTool(a, "note_add"))).toEqual({
+      type: "tool",
+      tool: "note_add",
+      input: { text: PEER_LESSON },
     });
   });
 

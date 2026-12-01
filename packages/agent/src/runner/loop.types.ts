@@ -112,6 +112,6 @@ export interface ItemEnv {
   /** The message for the human the agent gave with that hand-back; undefined when it gave none. */
   message(): string | undefined;
 
-  /** The round's lesson check, for the hand-back; undefined when no trusted human commented or reviewed. */
+  /** The round's lesson check, for the hand-back; undefined when the round had nothing to learn from (no trusted human's or teammate's feedback, no review). */
   lesson(): LessonCheck | undefined;
 }

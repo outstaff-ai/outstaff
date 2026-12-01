@@ -150,7 +150,7 @@ export const sessionMessages = [
       lesson: lessonCheckSchema
         .optional()
         .describe(
-          "Set when the round's feedback carried a comment or review by a trusted human: whether the hand-back was refused once for a lesson, and what the agent kept.",
+          "Set when the round had something to learn from (a trusted human commented or reviewed, a teammate reviewed or commented on the agent's pull request, or the agent reviewed a teammate's): whether the hand-back was refused once for a lesson, and what the agent kept.",
         ),
       usage: runUsageReportSchema.optional(),
     }),

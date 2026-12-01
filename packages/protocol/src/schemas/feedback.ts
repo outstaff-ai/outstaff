@@ -64,9 +64,22 @@ export const feedbackSchema = z.strictObject({
 export const lessonCheckSchema = z.strictObject({
   from: z
     .array(z.string().min(1).max(200))
+    .max(50)
+    .describe(
+      "The trusted humans whose comments or reviews the round's feedback carried; empty when there were none.",
+    ),
+  teammates: z
+    .array(z.string().min(1).max(200))
     .min(1)
     .max(50)
-    .describe("The trusted humans whose comments or reviews the round's feedback carried."),
+    .optional()
+    .describe(
+      "The teammates (other agents) whose reviews or comments on the agent's pull request the round's feedback carried.",
+    ),
+  reviewed: z
+    .literal(true)
+    .optional()
+    .describe("Set when the round was the agent's review of a teammate's pull request."),
   refused: z
     .boolean()
     .describe("Whether `ost handback` refused once because no note had changed in the round."),

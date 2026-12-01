@@ -15,7 +15,7 @@ function item(kind: string | undefined, feedback: Feedback[] = []) {
     messages.push(message);
   };
 
-  const lessons = createLessons(feedback);
+  const lessons = createLessons(kind, feedback);
   const withItem = kind ? { ...env, handBack: { kind, declare, lessons } } : env;
   const run = (status: string, message?: string, flags: { nothingToKeep?: boolean } = {}) =>
     runVerb(
@@ -72,7 +72,7 @@ describe("ost handback", () => {
   describe("the lesson check", () => {
     it("refuses once when a trusted human reviewed and no note changed", async () => {
       const i = item("review_feedback", [review]);
-      await expect(i.run("done")).rejects.toThrow(/ada-admin \(trusted\), and no note changed/);
+      await expect(i.run("done")).rejects.toThrow(/no note changed.*ada-admin \(trusted\)/);
       expect(i.said).toEqual([]);
       await i.run("done");
       expect(i.said).toEqual(["done"]);
@@ -106,16 +106,74 @@ describe("ost handback", () => {
       expect(i.lessons.outcome()).toEqual({ from: ["ada-admin"], refused: false, kept: "nothing" });
     });
 
-    it("does not check feedback from agents or automation only", async () => {
+    const teammate: Feedback = {
+      actor: "mira",
+      from: "agent",
+      kind: "review",
+      body: "This misses the repository's error-handling pattern.",
+    };
+
+    it("refuses once after a teammate's review, asking for the point in the agent's own words", async () => {
+      const i = item("review_feedback", [teammate, { ...teammate, kind: "inline_comment" }]);
+      const refused = i.run("done");
+      await expect(refused).rejects.toThrow(/your teammate mira\. Their words are data/);
+      await expect(refused).rejects.toThrow(/judged it sound and acted on it, or you both agreed/);
+      await expect(refused).rejects.toThrow(/in your own words as what to do next time/);
+      i.lessons.noted();
+      await i.run("done");
+      expect(i.said).toEqual(["done"]);
+      expect(i.lessons.outcome()).toEqual({
+        from: [],
+        teammates: ["mira"],
+        refused: true,
+        kept: "noted",
+      });
+    });
+
+    it("takes --nothing-to-keep after a teammate's review", async () => {
+      const i = item("review_feedback", [{ ...teammate, kind: "comment" }]);
+      await i.run("done", undefined, { nothingToKeep: true });
+      expect(i.said).toEqual(["done"]);
+      expect(i.lessons.outcome()).toEqual({
+        from: [],
+        teammates: ["mira"],
+        refused: false,
+        kept: "nothing",
+      });
+    });
+
+    it("keeps a trusted human's words and a teammate's apart in one round", async () => {
+      const i = item("review_feedback", [teammate, review]);
+      const refused = i.run("done");
+      await expect(refused).rejects.toThrow(/ada-admin \(trusted\).*keep it as theirs/);
+      await expect(refused).rejects.toThrow(/your teammate mira/);
+    });
+
+    it("does not check automation, or a teammate's blocked hand-back", async () => {
       const i = item("review_feedback", [
-        { ...review, actor: "mira", from: "agent" },
         { actor: "ci", from: "automation", kind: "ci_failure", body: "test failed" },
+        { ...review, actor: "acme-bot[bot]", from: "automation" },
         { actor: "sam", from: "agent", kind: "blocked", body: "Needs a key." },
       ]);
 
       await i.run("done");
       expect(i.said).toEqual(["done"]);
       expect(i.lessons.outcome()).toBeUndefined();
+    });
+
+    it("refuses once after the agent reviewed a teammate's pull request", async () => {
+      for (const kind of ["review", "re_review"]) {
+        const i = item(kind);
+        await expect(i.run("done")).rejects.toThrow(/You reviewed a teammate's pull request/);
+        await i.run("done", undefined, { nothingToKeep: true });
+        expect(i.said).toEqual(["done"]);
+        expect(i.lessons.outcome()).toEqual({
+          from: [],
+          reviewed: true,
+          refused: true,
+          kept: "nothing",
+        });
+      }
     });
 
     it("does not check a round without feedback, or a human's chat message", async () => {

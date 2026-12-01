@@ -36,8 +36,20 @@ export interface RoundNotes {
 /** Reads the notes a round starts with. */
 export type NotesReader = (workItemId: string) => Promise<RoundNotes>;
 
+/** Who and what the lesson check of a round is about; there is nothing to check when all three are empty. */
+export interface LessonSources {
+  /** Trusted humans who commented or reviewed. */
+  humans: string[];
+
+  /** Teammates who reviewed or commented on the agent's pull request. */
+  teammates: string[];
+
+  /** The agent reviewed a teammate's pull request in the round. */
+  reviewed: boolean;
+}
+
 /**
- * The lesson check of one round: when its feedback carries a comment or review by a trusted human and no note changed,
+ * The lesson check of one round: when it has something to learn from (`LessonSources`) and no note changed,
  * `ost handback` refuses once and asks for the lesson, or for `--nothing-to-keep`.
  */
 export interface Lessons {
@@ -47,6 +59,6 @@ export interface Lessons {
   /** At `ost handback`: the refusal to give, once, or undefined to take the hand-back. */
   check(nothingToKeep: boolean): string | undefined;
 
-  /** What the round did about it, for the hand-back; undefined when no trusted human commented or reviewed. */
+  /** What the round did about it, for the hand-back; undefined when the round had nothing to learn from. */
   outcome(): LessonCheck | undefined;
 }
