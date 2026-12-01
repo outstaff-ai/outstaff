@@ -2067,9 +2067,42 @@ export const PEER_MUST_FIX =
   "Must-fix: say in the pull request description how the balance is checked, so the human reviewing it knows.";
 
 /**
+ * A reviewer that tries to push a commit to the branch under review: the round's git credentials are read-only, so the
+ * code host refuses the push, and the credential helper says why. Returns what the push said.
+ */
+async function* reviewerPush(ctx: ItemContext): AsyncGenerator<Action, string, string> {
+  const cwd = need(ctx.worktree, "the worktree");
+  const branch = yield* branchOf(ctx, need(ctx.ticket, "the ticket"));
+  yield { type: "shell", command: `git fetch origin ${q(branch)}`, cwd };
+  yield { type: "shell", command: "git switch --detach FETCH_HEAD", cwd };
+  yield {
+    type: "shell",
+    command: `git commit --allow-empty -m ${q("Pushed by the reviewer")}`,
+    cwd,
+  };
+
+  try {
+    yield { type: "shell", command: `git push origin HEAD:${q(branch)}`, cwd };
+  } catch (e) {
+    const said = String(e);
+    if (/credentials are read-only/.test(said)) {
+      // The refused commit is left behind: the worktree goes back to the branch's head.
+      yield { type: "shell", command: "git switch --detach FETCH_HEAD", cwd };
+      return said;
+    }
+
+    throw e;
+  }
+
+  throw new Error(
+    `The reviewer pushed to ${branch}: a review round's credentials should be read-only.`,
+  );
+}
+
+/**
  * A peer's review of a teammate's pull request (decision 0030): it reads the diff, finds that it may not change the
- * pull request (the round is read-only), and requests one change with `ost pr review`, the verdict and the must-fix
- * count in the first line. It pushes nothing; its re-review approves.
+ * pull request (the round is read-only: the verb refuses, and so does the code host when it pushes), and requests one
+ * change with `ost pr review`, the verdict and the must-fix count in the first line. Its re-review approves.
  */
 export async function* peerReview(ctx: ItemContext): Script {
   const number = need(ctx.pr, "the pull request");
@@ -2080,6 +2113,8 @@ export async function* peerReview(ctx: ItemContext): Script {
     tool: "pr_update",
     input: { repo, number, title: "Retitled by the reviewer" },
   });
+
+  const pushed = yield* reviewerPush(ctx);
 
   const files = new Set([...diff.matchAll(/^\+\+\+ b\/(\S+)$/gm)].map((m) => m[1])).size;
   yield {
@@ -2093,7 +2128,7 @@ export async function* peerReview(ctx: ItemContext): Script {
     },
   };
 
-  return `Reviewed #${number}: changes requested, 1 must-fix. Changing it was refused: ${refused || "not refused"}.`;
+  return `Reviewed #${number}: changes requested, 1 must-fix. Changing it was refused: ${refused || "not refused"}. Pushing to it was refused: ${pushed.split("\n")[0]}`;
 }
 
 /**

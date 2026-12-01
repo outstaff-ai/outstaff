@@ -45,6 +45,22 @@ export function createWorkLoop(opts: WorkLoopOptions): WorkLoop {
     }
   }
 
+  const onChatLane = (offer: Offer) => offer.workItem.kind === CHAT_KIND && !!opts.chatSession;
+
+  /**
+   * Runs the item with its kind marked for the credential commands, when it is on the work lane: a chat session beside
+   * it changes nothing. A mark that cannot be written fails the item, so a review never runs unmarked.
+   */
+  async function inRound(offer: Offer, run: () => Promise<void>) {
+    const rounds = onChatLane(offer) ? undefined : opts.rounds;
+    rounds?.start(offer.workItem.kind);
+    try {
+      await run();
+    } finally {
+      rounds?.end();
+    }
+  }
+
   /** Runs an accepted item to its hand-back; a failure is reported to the office. */
   async function runAccepted(offer: Offer, abort: AbortController) {
     const id = offer.workItem.id;
@@ -56,7 +72,7 @@ export function createWorkLoop(opts: WorkLoopOptions): WorkLoop {
         await acknowledgeFeedback(offer, opts.env.vcs, log);
       }
 
-      await work(offer, abort);
+      await inRound(offer, () => work(offer, abort));
     } catch (e) {
       log.error("work item failed", { workItemId: id, error: reason(e) });
       await opts.office.fail(id, reason(e)).catch(() => {});
@@ -105,7 +121,7 @@ export function createWorkLoop(opts: WorkLoopOptions): WorkLoop {
         }
 
         opts.profile?.changed();
-        if (offer.workItem.kind === CHAT_KIND && opts.chatSession) {
+        if (onChatLane(offer)) {
           track(handle(offer));
         } else {
           // One work item at a time, in the order they came.

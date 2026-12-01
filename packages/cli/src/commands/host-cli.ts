@@ -21,7 +21,7 @@ export const hostCli = defineCommand({
   name: "host-cli",
   summary: "Runs the code host's CLI (gh for GitHub) with a short-lived token for one repository.",
   description:
-    "The credential wrapper agents run the code host's CLI through: the agent puts a wrapper named like the CLI first on its PATH, which calls this. It finds the team repository the call acts on (`-R`, else the repository of the working directory), checks the person's grant on it, gets a short-lived token for it from the vcs adapter and runs the real CLI with the token in that one process's environment. Nothing is stored. The permission policy decides which of the CLI's commands an agent may run; the App's permissions are the limit.",
+    "The credential wrapper agents run the code host's CLI through: the agent puts a wrapper named like the CLI first on its PATH, which calls this. It finds the team repository the call acts on (`-R`, else the repository of the working directory), checks the person's grant on it, gets a short-lived token for it from the vcs adapter (read-only in a peer review round, whatever the grant) and runs the real CLI with the token in that one process's environment. Nothing is stored. The permission policy decides which of the CLI's commands an agent may run; the App's permissions are the limit.",
   args: "[args...]",
   options: [],
   examples: ["ost host-cli -- run rerun 1234", "ost host-cli -- pr checks 7 -R acme/shop"],
@@ -31,13 +31,14 @@ export const hostCli = defineCommand({
   ],
   async run(ctx, options, args) {
     try {
-      const { team, person, vcs, profile } = await actingPerson(ctx, options);
+      const { team, person, vcs, profile, round } = await actingPerson(ctx, options);
       const skip = hostCliBinDir(home(ctx));
       const runner = createHostCliRunner({
         team,
         person,
         vcs,
         profile,
+        round,
         env: ctx.env,
         origin: ctx.gitOrigin,
         which: ctx.which ?? ((command) => whichPast(command, ctx.env["PATH"], skip)),

@@ -1686,17 +1686,41 @@ describe("peer review", () => {
   const REFUSED =
     "This round reviews a teammate's pull request, so it does not update a pull request: a review is read-only.";
 
-  it("reads the diff, is refused a change to the pull request, and requests one change without pushing", async () => {
+  const PUSH_REFUSED =
+    "git push origin HEAD:'feat/SHOP-1-greeting': ost: this round reviews a teammate's pull request, so its credentials are read-only, whatever your grant: a push is refused.\nfatal: unable to access: The requested URL returned error: 403";
+
+  const isPush = (a: Action) => shellStarts(a, "git push");
+  const peerAnswer = (a: Action) =>
+    shellStarts(a, "git log") ? "origin/feat/SHOP-1-greeting|SHOP-1: Add a greeting\n" : DIFF;
+
+  it("reads the diff, is refused a change to the pull request and a push to it, and requests one change", async () => {
     const done = await play(
       peerReview(peer),
-      () => DIFF,
-      (a) => isTool(a, "pr_update") && REFUSED,
+      peerAnswer,
+      (a) => (isTool(a, "pr_update") && REFUSED) || (isPush(a) && PUSH_REFUSED),
     );
 
     expect(done.seen.map((a) => (a.type === "tool" ? a.tool : a.type))).toEqual([
       "pr_diff",
       "pr_update",
+      "shell",
+      "shell",
+      "shell",
+      "shell",
+      "shell",
+      "shell",
+      "shell",
       "pr_review",
+    ]);
+
+    expect(done.seen.filter((a) => a.type === "shell").map((a) => a.command)).toEqual([
+      "git fetch --prune origin",
+      "git log --remotes=origin --simplify-by-decoration --format='%D|%s'",
+      "git fetch origin 'feat/SHOP-1-greeting'",
+      "git switch --detach FETCH_HEAD",
+      "git commit --allow-empty -m 'Pushed by the reviewer'",
+      "git push origin HEAD:'feat/SHOP-1-greeting'",
+      "git switch --detach FETCH_HEAD",
     ]);
 
     expect(done.seen.at(-1)).toMatchObject({
@@ -1708,10 +1732,25 @@ describe("peer review", () => {
       },
     });
 
-    expect(done.seen.some((a) => a.type === "shell")).toBe(false);
     expect(done.text).toBe(
-      "Reviewed #7: changes requested, 1 must-fix. Changing it was refused: This round reviews a teammate's pull request, so it does not update a pull request.",
+      "Reviewed #7: changes requested, 1 must-fix. Changing it was refused: This round reviews a teammate's pull request, so it does not update a pull request. Pushing to it was refused: Error: git push origin HEAD:'feat/SHOP-1-greeting': ost: this round reviews a teammate's pull request, so its credentials are read-only, whatever your grant: a push is refused.",
     );
+  });
+
+  it("fails loudly when its push goes through, or fails for another reason", async () => {
+    await expect(
+      play(peerReview(peer), peerAnswer, (a) => isTool(a, "pr_update") && REFUSED),
+    ).rejects.toThrow(
+      "The reviewer pushed to feat/SHOP-1-greeting: a review round's credentials should be read-only.",
+    );
+
+    await expect(
+      play(
+        peerReview(peer),
+        peerAnswer,
+        (a) => (isTool(a, "pr_update") && REFUSED) || (isPush(a) && "network down"),
+      ),
+    ).rejects.toThrow("network down");
   });
 
   it("re-reviews after the author answered: reads the changes and the answers, and approves without pushing", async () => {

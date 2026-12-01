@@ -14,6 +14,7 @@ import {
 import { systemClientClock, type OfficeConnection } from "#/office-client/index.js";
 import {
   createWorkspaces,
+  markRounds,
   syncRepositories,
   type Repositories,
   type Workspaces,
@@ -226,8 +227,9 @@ export function agentHomeSpace(
   });
 }
 
-export function workLoop({ team, log }: StartupContext, parts: LoopParts): WorkLoop {
+export function workLoop({ opts, team, log }: StartupContext, parts: LoopParts): WorkLoop {
   const { layout, policy, repos, model } = parts;
+  const teamFile = opts.env["OUTSTAFF_TEAM_FILE"];
 
   return createWorkLoop({
     ...chatParts(parts),
@@ -246,6 +248,7 @@ export function workLoop({ team, log }: StartupContext, parts: LoopParts): WorkL
     notes: createNotesReader({ ...parts.env, layout }),
     model,
     ...(team.policies ? { policies: team.policies } : {}),
+    ...(teamFile ? { rounds: markRounds(teamFile) } : {}),
     log,
   });
 }

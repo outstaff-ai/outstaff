@@ -15,6 +15,12 @@ export interface CredentialHelperOptions {
 
   /** The person's role profile; it caps the access a write grant gives. */
   profile: Profile;
+
+  /** The kind of the work item the agent runs now (`roundKindOf`); a peer review round gets read-only credentials. */
+  round?: string | undefined;
+
+  /** Where the helper says that a round's credentials are read-only; git shows it with the command's output. */
+  warn?: (text: string) => void;
 }
 
 /** Runs a program with inherited standard streams and resolves to its exit code. */
@@ -24,7 +30,7 @@ export type ExecProgram = (
   opts: { cwd: string; env: NodeJS.ProcessEnv },
 ) => Promise<number>;
 
-export interface HostCliRunnerOptions extends CredentialHelperOptions {
+export interface HostCliRunnerOptions extends Omit<CredentialHelperOptions, "warn"> {
   /** The environment the command inherits, before its token is added. */
   env: NodeJS.ProcessEnv;
 
@@ -239,4 +245,13 @@ export interface WorkspacesOptions {
   /** Least time between two fetches of one clone for a session that only reads it. Default 60000. */
   minFetchGapMs?: number;
   now?: () => number;
+}
+
+/** Marks the work item the agent runs: one at a time, on the work lane. */
+export interface RoundMarker {
+  /** Throws when the mark cannot be written. */
+  start(kind: string): void;
+
+  /** Never throws. */
+  end(): void;
 }

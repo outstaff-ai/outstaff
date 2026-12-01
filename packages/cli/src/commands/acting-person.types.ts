@@ -6,4 +6,7 @@ export interface ActingPerson {
   person: string;
   profile: Profile;
   vcs: Vcs;
+
+  /** The kind of the work item the agent runs now; undefined outside one. */
+  round: string | undefined;
 }

@@ -1,6 +1,6 @@
 import { parseRepoUrl, repoGrant, type RepoRef, type TeamConfig } from "@outstaff/core";
 
-import { cappedAccess } from "./access.js";
+import { roundAccess } from "./access.js";
 import type { CredentialOperation, CredentialHelperOptions, CredentialHelper } from "./types.js";
 
 export const isCredentialOperation = (s: string): s is CredentialOperation =>
@@ -50,7 +50,8 @@ export function repoForRequest(
 
 /**
  * The git credential helper behind `ost git-credential`. `get` asks the VCS adapter for a short-lived token for the
- * one repository git is talking to, at the access the person's grant gives. Nothing is stored: `store` and `erase`
+ * one repository git is talking to, at the access the person's grant gives; a peer review round gets read-only
+ * credentials whatever the grant, so the code host refuses its push, and the helper says why. Nothing is stored: `store` and `erase`
  * do nothing, so a token never reaches a file, the environment or another helper's cache.
  */
 export function createCredentialHelper(opts: CredentialHelperOptions): CredentialHelper {
@@ -68,7 +69,7 @@ export function createCredentialHelper(opts: CredentialHelperOptions): Credentia
         return "";
       }
 
-      const access = cappedAccess(grant, opts.profile);
+      const access = roundAccess(grant, opts.profile, opts.round, opts.warn);
       const ref: Required<RepoRef> = parseRepoUrl(repo.url);
       const issued = await opts.vcs.credentials(opts.person, ref, access);
       const lines = ["username=x-access-token", `password=${issued.token}`];

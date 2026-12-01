@@ -254,9 +254,14 @@ integrations:
     async function helper(
       op: string,
       stdin: string,
-      o: { role?: string; files?: boolean; env?: Record<string, string> } = {},
+      o: { role?: string; files?: boolean; env?: Record<string, string>; round?: string } = {},
     ) {
       const dir = mkdtempSync(join(tmpdir(), "ost-gc-"));
+      if (o.round) {
+        // The runner's round file, beside the team file it shares.
+        writeFileSync(join(dir, "round.json"), JSON.stringify({ kind: o.round }));
+      }
+
       mkdirSync(join(dir, "team", ".outstaff"), { recursive: true });
       writeFileSync(join(dir, "team", ".outstaff", "team.yaml"), team(o.role ?? "developer"));
       mkdirSync(join(dir, "secrets"));
@@ -375,6 +380,23 @@ integrations:
 
       const docs = await helper("get", request("acme-example/shop.git"), { role: "pm" });
       expect(docs.out).toContain("password=fake-token-sam-write\n");
+    });
+
+    it("issues only a read credential in a peer review round, and says to comment instead", async () => {
+      for (const round of ["review", "re_review"]) {
+        const r = await helper("get", request("acme-example/shop.git"), { round });
+        expect(r.code).toBe(0);
+        expect(isPair(r.out, "read")).toBe(true);
+        expect(r.err).toContain(
+          "its credentials are read-only, whatever your grant: a push is refused",
+        );
+
+        expect(r.err).toContain("comment and give your verdict with ost pr review");
+      }
+
+      const work = await helper("get", request("acme-example/shop.git"), { round: "ticket" });
+      expect(isPair(work.out, "write")).toBe(true);
+      expect(work.err).toBe("");
     });
 
     it("prints nothing for a repo without a grant, and nothing for store or erase", async () => {

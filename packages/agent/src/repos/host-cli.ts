@@ -6,7 +6,7 @@ import {
   type RepoRef,
   type TeamConfig,
 } from "@outstaff/core";
-import { cappedAccess } from "./access.js";
+import { roundAccess } from "./access.js";
 import type { HostCliRunner, HostCliRunnerOptions } from "./types.js";
 
 type TeamRepo = TeamConfig["repos"][number];
@@ -72,7 +72,7 @@ const NOT_INSTALLED = (cli: HostCli) =>
 /**
  * The credential wrapper behind `ost host-cli`: runs the code host's CLI (`Vcs.hostCli`) with a short-lived token
  * for the one team repository it acts on (`-R`, else the repository of the working directory), at the access the
- * person's grant and role give. The token is in the environment of that one process only; nothing is stored.
+ * person's grant and role give (read-only in a peer review round). The token is in the environment of that one process only; nothing is stored.
  */
 export function createHostCliRunner(opts: HostCliRunnerOptions): HostCliRunner {
   const me = opts.team.people.find((p) => p.handle === opts.person);
@@ -95,7 +95,10 @@ export function createHostCliRunner(opts: HostCliRunnerOptions): HostCliRunner {
       throw new PortError("forbidden", `${opts.person} has no grant on ${repo.name}.`);
     }
 
-    return { ref: parseRepoUrl(repo.url), access: cappedAccess(grant, opts.profile) };
+    return {
+      ref: parseRepoUrl(repo.url),
+      access: roundAccess(grant, opts.profile, opts.round, opts.err),
+    };
   }
 
   return {
