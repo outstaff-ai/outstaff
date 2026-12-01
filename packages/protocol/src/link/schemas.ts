@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { actParamsSchema, actResultSchema } from "./act.js";
 import { itemSchema, itemSummarySchema, personSchema } from "./entities.js";
 import { traceSchema } from "./trace.js";
 import { itemSubjectSchema, time } from "./fields.js";
@@ -13,12 +14,13 @@ import {
 } from "./usage.js";
 
 /** Version of the office link; the office sends it as the `Outstaff-Link-Version` header. */
-export const LINK_VERSION = 2;
+export const LINK_VERSION = 3;
 
 export const LINK_ERROR_CODES = [
   "unknown_method",
   "invalid",
   "not_found",
+  "forbidden",
   "timeout",
   "failed",
 ] as const;
@@ -130,6 +132,11 @@ export const requestSchema = z.discriminatedUnion("method", [
       })
       .optional(),
   }),
+  z.strictObject({
+    id: requestId,
+    method: z.literal("act"),
+    params: actParamsSchema,
+  }),
   z.strictObject({ id: requestId, method: z.literal("usage"), params: usageParamsSchema }),
   z.strictObject({
     id: requestId,
@@ -185,6 +192,7 @@ const results = {
       .array(traceSchema)
       .describe("The events whose wakes queued or joined the item, oldest first."),
   }),
+  act: actResultSchema,
   health: healthSchema,
   usage: usageResultSchema,
   ticket_usage: ticketUsageResultSchema,
@@ -201,6 +209,7 @@ export const responseSchema = z.union([
       results.activity,
       results.items,
       results.item,
+      results.act,
       results.health,
       results.usage,
       results.ticket_usage,

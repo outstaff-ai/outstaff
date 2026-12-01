@@ -78,6 +78,8 @@ describe("office link wiring", () => {
         ports: vcsOnly(),
         protocol,
         doctor: { run: async () => {}, health: async () => ({}) as never },
+        judge: async () => {},
+        workState: { ticket: () => undefined },
         log: { debug() {}, info() {}, warn() {}, error() {} } as never,
       });
 

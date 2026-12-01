@@ -36,9 +36,11 @@ export function createLinkForOffice(deps: {
   protocol: ProtocolServer;
   doctor: OfficeLinkOptions["doctor"];
   usage?: OfficeLinkOptions["usage"];
+  judge: NonNullable<OfficeLinkOptions["judge"]>;
+  workState: NonNullable<OfficeLinkOptions["workState"]>;
   log: Logger;
 }): OfficeLink | undefined {
-  const { input, ports, protocol, doctor, usage, log } = deps;
+  const { input, ports, protocol, doctor, usage, judge, workState, log } = deps;
   const { team, store, clock } = input;
   const token = input.secrets.get(LINK_TOKEN);
   if (!team.link || !token) {
@@ -57,6 +59,9 @@ export function createLinkForOffice(deps: {
     },
     doctor,
     usage,
+    actions: team.link.actions,
+    judge,
+    workState,
     connected: () => protocol.connected(),
     clock,
     logger: log,

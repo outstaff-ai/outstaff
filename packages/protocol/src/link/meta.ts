@@ -51,6 +51,7 @@ export const LINK_METHOD_META: Record<LinkMethod, string> = {
   items:
     "Work items, newest first by when they were created, optionally of one status or person, with the `total` that match. Page with `before` = `nextBefore`.",
   item: "One work item with its runs, the end of its journal and the traces of the events that queued or joined it. `not_found` when there is no such item.",
+  act: "Acts on one work item as the service asks: `unblock` a blocked item (the office records the act as an event, and the pipeline has the agent comment `note` on its ticket, move it to ready and be woken with the note, which it reads as data) or ask for `review` of a ticket in review (a comment on the ticket; nobody is woken). The office writes only a tracker comment and status (decision 0016) and does it only when the team file sets `link.actions` (else `forbidden`). `invalid` when `note` is missing for `unblock` or the item or its ticket is not in the state the action needs (a blocked item on a blocked ticket; a ticket in review), `not_found` when there is no such item. Answers with the item as it is when the event was judged, which for an unblock is still blocked until the agent has made its changes.",
   activity:
     "How much happened in each of the last few windows of time (default the last hour and the last day): events that happened and work items created. Exact, since the office counts them in its store.",
   usage:
