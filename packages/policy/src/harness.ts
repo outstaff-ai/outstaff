@@ -3,6 +3,7 @@ import type { PipelineEvent, PipelineEventType } from "./events.types.js";
 import type { HarnessResult, HarnessStep, HarnessWorld } from "./harness.types.js";
 import type { ConfiguredPolicy, PolicyOptions, PolicyState } from "./policy.types.js";
 import type {
+  BookkeepingOp,
   ErrorProposal,
   NotifyProposal,
   Proposal,
@@ -67,13 +68,17 @@ const stopWords = (p: StopProposal) =>
 const notifyWords = (p: NotifyProposal) =>
   `notify ${p.human} as ${p.as} (${p.need})${p.ticket ? ` of ${p.ticket}` : ""}${p.prs?.length ? ` with ${p.prs.map((x) => x.ref).join(", ")}` : ""}${p.told ? ", told in the chat thread" : ""}`;
 
+/** The ticket or document a change is on. */
+const opTarget = (o: BookkeepingOp): string =>
+  "ticket" in o ? o.ticket : "ticket" in o.on ? o.on.ticket : o.on.doc;
+
 /** One proposal in words. */
 export function describeProposal(p: Proposal | ErrorProposal): string {
   switch (p.type) {
     case "wake":
       return wakeWords(p);
     case "act": {
-      const ops = p.ops.map((o) => `${o.op} ${o.ticket}`).join(", ");
+      const ops = p.ops.map((o) => `${o.op} ${opTarget(o)}`).join(", ");
       return `act for ${p.as}: ${ops}${p.note ? ` (note: ${p.note})` : ""}`;
     }
 

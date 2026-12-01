@@ -129,14 +129,15 @@ export interface PolicyOptions extends WorkflowOptions {
  * human), `assign: self` the agent acted for, and any other person reference (`role:pm`, for example) the agent it
  * names; `set_parent` sets the parent ticket the event names in `data.parent`; `link_pr` shows the event's pull
  * request on the ticket (the tracker's `tracker.development`); `link_doc` shows the event's document on the ticket
- * (the knowledge base's `knowledge.issueLinks`).
+ * (the knowledge base's `knowledge.issueLinks`); `comment` posts its text, a template, as a comment on the ticket.
  */
 export type OpSpec =
   | { move: CanonicalStatus }
   | { assign: "requester" | "self" | PersonRef }
   | { set_parent: true }
   | { link_pr: true }
-  | { link_doc: true };
+  | { link_doc: true }
+  | { comment: string };
 
 /**
  * What `ctx.wake` wakes: a person, the kind of run, and its subject: the event's; the agent's next ready ticket (for

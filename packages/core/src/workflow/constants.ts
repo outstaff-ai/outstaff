@@ -21,6 +21,7 @@ export const WORKFLOW_EVENT_TYPES = [
   "ticket.closed",
   "doc.commented",
   "doc.linked",
+  "link.acted",
   "agent.started",
   "agent.handed_back",
   "agent.asked",

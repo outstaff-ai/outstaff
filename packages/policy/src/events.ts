@@ -26,6 +26,7 @@ export const PIPELINE_EVENT_TYPES = [
   "ticket.closed",
   "doc.commented",
   "doc.linked",
+  "link.acted",
   "agent.started",
   "agent.handed_back",
   "agent.idle",

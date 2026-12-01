@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import type { Feedback, ItemContext } from "./prompt.js";
 import { askToConfirm, splitOnAnswer } from "./confirm.js";
+import { handBack } from "./handback.js";
 import { answerTeammate, decideTopic, decideWithPm, teammateInChat } from "./decide.js";
 import { fileForLater, planInChat, plannedTickets, startNextMilestone } from "./plan.js";
 import { milestoneDone, placeFeature, planFeature, startMilestone } from "./roadmap.js";
@@ -146,34 +147,6 @@ async function* mustBeDenied(command: string, cwd: string): AsyncGenerator<Actio
   }
 
   throw new Error(`${command} ran; the policy should deny it.`);
-}
-
-/**
- * `ost handback`. In a round a trusted human commented on or reviewed, a hand-back with no note changed is refused
- * once for a lesson: the agent keeps `lesson` when the round taught one and hands back again, else hands back again
- * saying there is nothing to keep.
- */
-async function* handBack(
-  input: Record<string, unknown>,
-  lesson?: string,
-): AsyncGenerator<Action, void, string> {
-  try {
-    yield { type: "tool", tool: "handback", input };
-  } catch (e) {
-    if (!/--nothing-to-keep/.test(String(e))) {
-      throw e;
-    }
-
-    if (lesson) {
-      yield { type: "tool", tool: "note_add", input: { text: lesson } };
-    }
-
-    yield {
-      type: "tool",
-      tool: "handback",
-      input: lesson ? input : { ...input, nothingToKeep: true },
-    };
-  }
 }
 
 /** The first link in a tool's answer: the ticket or pull request it is about. */

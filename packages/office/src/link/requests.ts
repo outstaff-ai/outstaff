@@ -1,5 +1,6 @@
 import type { LinkErrorCode, LinkMethod, LinkRequest, LinkResponse } from "@outstaff/protocol";
 import type { Trace } from "#/pipeline/trace.types.js";
+import { act } from "./act.js";
 import { countActivity } from "./activity.js";
 import { findEvents } from "./events.js";
 import { findItem } from "./item.js";
@@ -93,6 +94,7 @@ const HANDLERS: { [M in LinkMethod]: Handler<M> } = {
   activity: (opts, r) => activity(opts, r.id, r.params),
   item: (opts, r) => item(opts, r.id, r.params.id),
   health: (opts, r) => health(opts, r.id, r.params?.run === true),
+  act: (opts, r) => act(opts, r.id, r.params),
   usage: (opts, r) => usage(opts, r.id, r.params),
   ticket_usage: (opts, r) => ticketUsage(opts, r.id, r.params.ticket),
   period_usage: (opts, r) => periodUsage(opts, r.id, r.params),

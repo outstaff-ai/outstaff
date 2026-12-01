@@ -1,6 +1,7 @@
-import type { Logger, PrRef, TeamConfig } from "@outstaff/core";
+import type { Logger, PrRef, TeamConfig, WorkflowEvent } from "@outstaff/core";
 import type { LinkPayloadOf, TicketUsage } from "@outstaff/protocol";
 import type { OfficeDoctor } from "#/doctor/index.js";
+import type { WorkState } from "#/workstate/index.js";
 import type { Store, WorkItemStatus } from "#/store/types.js";
 import type { Clock } from "#/types.js";
 
@@ -36,6 +37,15 @@ export interface OfficeLinkOptions {
 
   /** Who this office is, for the `hello` after the service's welcome. */
   identity: LinkPayloadOf<"hello">["office"];
+
+  /** `link.actions` from the team file: whether the service may act on items (`act`). Default off. */
+  actions?: boolean;
+
+  /** Has an event judged by the pipeline: how `act` reaches the agent. */
+  judge?: (event: WorkflowEvent, meta: { source: string; externalId: string }) => Promise<unknown>;
+
+  /** The tickets' state `act` checks the item against. */
+  workState?: Pick<WorkState, "ticket">;
 
   /** A ticket's usage, for `ticket_usage`; absent when the team does not track usage, which both usage methods refuse. */
   usage?: { ticket(key: string): Promise<TicketUsage> } | undefined;

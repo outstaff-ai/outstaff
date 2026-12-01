@@ -193,6 +193,16 @@ function linkDocOp(ticket: string, ctx: Ctx): Resolved<BookkeepingOp> {
     : { skip: "link_doc: the event has no document" };
 }
 
+/** A comment on the event's ticket, its text rendered with the event's variables. */
+function commentOp(text: string, ticket: string, as: string, ctx: Ctx): Resolved<BookkeepingOp> {
+  const body = ctx.render(text, { person: as });
+  if ("skip" in body) {
+    return { skip: `comment: ${body.skip}` };
+  }
+
+  return { value: { op: "comment", on: { ticket }, body: body.value } };
+}
+
 function op(spec: OpSpec, as: string, ctx: Ctx): OpResult {
   const ticket = ctx.ticket;
   if (!ticket) {
@@ -201,6 +211,10 @@ function op(spec: OpSpec, as: string, ctx: Ctx): OpResult {
 
   if ("move" in spec) {
     return moveOp(spec.move, ticket, ctx);
+  }
+
+  if ("comment" in spec) {
+    return commentOp(spec.comment, ticket, as, ctx);
   }
 
   if ("link_pr" in spec) {

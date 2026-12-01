@@ -8,10 +8,15 @@ const FIELD: Record<string, string> = { move: "status", assign: "assignee", set_
 
 /**
  * Acts are bookkeeping only by now: the invariants rejected any other op. Linking a pull request or a document adds to
- * the ticket's links rather than setting a field, so each pull request and each document is one of its own.
+ * the ticket's links rather than setting a field, so each pull request and each document is one of its own; a comment
+ * adds one, so each is its own.
  */
 function fieldOf(op: ActOp): string {
   const o = op as BookkeepingOp;
+  if (o.op === "comment") {
+    return `comment ${JSON.stringify(o.on)} ${o.body}`;
+  }
+
   if (o.op === "link_doc") {
     return `${o.ticket} doc ${o.doc}`;
   }

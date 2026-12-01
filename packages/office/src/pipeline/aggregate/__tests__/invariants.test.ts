@@ -142,7 +142,7 @@ describe("the invariants", () => {
       },
     ]);
 
-    for (const id of ["office", "workstate"]) {
+    for (const id of ["office", "workstate", "link"]) {
       const byOffice = aggregated(
         [proposing("p", [wake("sam")])],
         event("pr.comment", { subject: { ticket: "ACME-1" }, actor: { kind: "automation", id } }),
@@ -153,10 +153,10 @@ describe("the invariants", () => {
   });
 
   it("keeps acts to bookkeeping, and one act per policy and event", () => {
-    const comment = { op: "comment", on: { ticket: "ACME-1" }, body: "Looks fine." };
+    const field = { op: "set_field", ticket: "ACME-1", field: "usage", value: "1" };
     const trace = aggregated([
       proposing("judges", [
-        { type: "act", as: "sam", ops: [move("review"), comment], reason: "r" } as never,
+        { type: "act", as: "sam", ops: [move("review"), field], reason: "r" } as never,
       ]),
       proposing("twice", [
         { type: "act", as: "sam", ops: [move("done", "ACME-2")], reason: "r" },
@@ -168,7 +168,7 @@ describe("the invariants", () => {
       [
         "judges",
         "rejected",
-        "an act is bookkeeping only: comment is not one of move, assign, set_parent, link_pr, link_doc; anything that needs judgement is a wake",
+        "an act is bookkeeping only: set_field is not one of move, assign, set_parent, link_pr, link_doc, comment; anything that needs judgement is a wake",
       ],
       ["twice", "kept", undefined],
       ["twice", "rejected", "one act per policy and event: return one act with every change"],

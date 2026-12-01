@@ -260,6 +260,25 @@ describe("ctx.act", () => {
     ]);
   });
 
+  it("comments on the event's ticket with its text rendered, or says why not", () => {
+    const e = event("ticket.moved", { subject: { ticket: "ACME-1" }, actor: sam });
+    expect(act({ as: "actor", ops: [{ comment: "Hi {{person}}." }] }, e, onTicket())).toEqual([
+      {
+        type: "act",
+        as: "sam",
+        ops: [{ op: "comment", on: { ticket: "ACME-1" }, body: "Hi sam." }],
+        reason: "it matched",
+      },
+    ]);
+
+    expect(act({ as: "actor", ops: [{ comment: "{{nope}}" }] }, e, onTicket())).toEqual([
+      {
+        type: "drop",
+        reason: 'nothing to change: comment: Unknown template variable "nope".',
+      },
+    ]);
+  });
+
   it("links the event's document on its ticket, or says why not", () => {
     const spec: ActSpec = { as: "actor", ops: [{ link_doc: true }] };
     const linked = event("doc.linked", { subject: { doc: "42", ticket: "ACME-1" }, actor: sam });

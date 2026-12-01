@@ -1,8 +1,8 @@
 ---
-title: "0030: The office link is a trusted channel when the team allows actions on it"
+title: "0031: The office link is a trusted channel when the team allows actions on it"
 description: With link.actions on, a note sent with an act over the office link counts as a trusted human's word for that one item; the link must then be wss://.
 sidebar:
-  order: 30
+  order: 31
 ---
 
 **Status:** accepted. Adds a third channel to [0004](/decisions/0004-trust-model/), next to the code host and chat.

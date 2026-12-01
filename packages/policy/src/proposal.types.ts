@@ -23,7 +23,7 @@ export interface WakeProposal {
 /** The changes an act may make: bookkeeping only. Anything that needs judgement is a wake. */
 export type BookkeepingOp = Extract<
   ActOp,
-  { op: "move" | "assign" | "set_parent" | "link_pr" | "link_doc" }
+  { op: "move" | "assign" | "set_parent" | "link_pr" | "link_doc" | "comment" }
 >;
 
 /** Change the tracker for an agent, without a model run; `note` is posted with the changes, in the agent's voice. */
