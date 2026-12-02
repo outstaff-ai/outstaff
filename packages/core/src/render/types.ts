@@ -15,8 +15,8 @@ export type RenderedWorkdir = {
   files: Map<string, string>;
   role: string;
 
-  /** The person's level, whose skills were added to the role's; null when they have none. */
-  level: Level | null;
+  /** The person's level; its skills were added to the role's when the role offers levels. */
+  level: Level;
 
   /** Extra roles whose skills were rendered, in render order. */
   extends: string[];

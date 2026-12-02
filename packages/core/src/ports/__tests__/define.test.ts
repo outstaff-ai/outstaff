@@ -19,13 +19,13 @@ afterEach(() => clearAdapterOptions());
 
 const team = (integrations: Record<string, unknown>) => {
   const r = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     humans: [{ name: "Alex", identities: { vcs: "alex" } }],
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "github.com/acme/app", kind: "primary" }],
     people: [
-      { handle: "ada", name: "Ada", role: "developer", model: "sonnet", repos: { app: "write" } },
+      { handle: "ada", name: "Ada", role: "developer", level: "mid", repos: { app: "write" } },
     ],
     integrations: {
       chat: { adapter: "fake" },

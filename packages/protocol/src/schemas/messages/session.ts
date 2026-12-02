@@ -84,7 +84,9 @@ export const sessionMessages = [
         .string()
         .min(1)
         .max(200)
-        .describe("The model the person is configured with (`people[].model`)."),
+        .describe(
+          "The model the person's level (`people[].level`) maps to in the runtime adapter.",
+        ),
     }),
   ),
   message(

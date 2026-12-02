@@ -81,6 +81,12 @@ export function createFakeAdapterRegistry(): AdapterRegistry {
         name: "fake",
         capabilities: ["runtime.sessions", "runtime.usage", "runtime.permissions"],
         options,
+        models: {
+          junior: "fake-junior",
+          mid: "fake-mid",
+          senior: "fake-senior",
+          principal: "fake-principal",
+        },
         secrets: none,
         create: () => createFakeRuntime(),
       }),

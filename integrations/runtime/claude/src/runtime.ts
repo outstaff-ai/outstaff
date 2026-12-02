@@ -22,7 +22,7 @@ import type { AgentSdkRuntimeConfig, MapState, QueryFn } from "./types.js";
 
 const PROBE_MODEL = "haiku";
 const NO_MODEL =
-  "The run names no model, and the Claude runtime has no default one. Set the person's model (people[].model in team.yaml).";
+  "The run names no model, and the Claude runtime has no default one. The person's level picks it (people[].level in team.yaml).";
 
 export function createAgentSdkRuntime(config: AgentSdkRuntimeConfig): Runtime {
   const query: QueryFn = config.query ?? sdkQuery;

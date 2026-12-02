@@ -461,7 +461,7 @@ describe("roster", () => {
 
   it("shows a hire at once", async () => {
     const h = await harness();
-    h.team.people.push({ handle: "zoe", name: "Zoe", role: "devops", model: "sonnet", repos: {} });
+    h.team.people.push({ handle: "zoe", name: "Zoe", role: "devops", level: "mid", repos: {} });
     expect((await h.messaging.roster()).members.map((m) => m.handle)).toContain("zoe");
     const asker = await h.startItem("sam");
     expect(

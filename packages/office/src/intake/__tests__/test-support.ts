@@ -10,7 +10,7 @@ export const REPO: RepoRef = { host: "git.acme.example", owner: "acme", name: "a
 
 export function teamConfig(extra: Record<string, unknown> = {}): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "git.acme.example/acme/app", kind: "primary" }],
@@ -19,14 +19,14 @@ export function teamConfig(extra: Record<string, unknown> = {}): TeamConfig {
         handle: "sam",
         name: "Sam",
         role: "developer",
-        model: "sonnet",
+        level: "mid",
         identities: { vcs: "acme-sam[bot]", tracker: "u-sam" },
       },
       {
         handle: "noor",
         name: "Noor",
         role: "reviewer",
-        model: "sonnet",
+        level: "mid",
         identities: { vcs: "Acme-Noor[bot]" },
       },
     ],

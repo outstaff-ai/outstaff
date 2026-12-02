@@ -16,7 +16,7 @@ const sam = {
   handle: "sam",
   name: "Sam",
   role: "developer",
-  model: "sonnet",
+  level: "mid",
 } as TeamConfig["people"][number];
 
 const team = { people: [sam], integrations: {} } as unknown as TeamConfig;

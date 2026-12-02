@@ -1,9 +1,9 @@
 ---
 title: Runtimes
-description: Choose the LLM runtime and model for the whole team and for each person, what is checked per person, how usage limits follow the credential, and which runtimes an image carries.
+description: Choose the LLM runtime for the whole team and for each person, how a person's level picks the model, what is checked per person, how usage limits follow the credential, and which runtimes an image carries.
 ---
 
-A runtime adapter runs an agent's sessions: it talks to the model, enforces the agent's permission policy and reports its usage limits. The team names a default runtime, and each person can run on a runtime and a model of their own, for example an architect on one runtime and a developer on another.
+A runtime adapter runs an agent's sessions: it talks to the model, enforces the agent's permission policy and reports its usage limits. The team names a default runtime, and each person can run on a runtime of their own, for example an architect on one runtime and a developer on another. Each person has a level, and their runtime adapter picks the model for that level.
 
 Outstaff ships one runtime adapter today, `claude-agent-sdk` (the Claude Agent SDK, [0009](/decisions/0009-agent-sdk-runtime/)). Choosing a runtime per person already lets two people on the same adapter use different options, such as a different sandbox setting; a second adapter becomes a choice when one ships.
 
@@ -16,11 +16,11 @@ people:
   - handle: mira
     name: Mira Okafor
     role: architect
-    model: opus
+    level: senior
   - handle: kofi
     name: Kofi Mensah
     role: devops
-    model: sonnet
+    level: mid
     runtime:
       adapter: claude-agent-sdk
       sandbox: bubblewrap
@@ -30,10 +30,29 @@ integrations:
 ```
 
 - `people[].runtime` has the same shape as `integrations.runtime`: `adapter` and that adapter's options. It replaces the team's runtime for that person as a whole; options are not merged, so repeat any team option the person should keep. `ost validate` checks the options against the adapter's own schema and reports a wrong one at the person's line (`integrations.invalid_options`).
-- `people[].model` is the model the person runs on, and every person needs one: there is no default model, neither in the role nor in the runtime adapter. `ost validate` names a person without one (`people.missing_model`). The model is independent of where the runtime comes from: people on the same runtime can run on different models.
-- `ost team` shows the runtime and the model of each person.
+- `people[].level` is required for every person (`people.missing_level` without one). The person's runtime adapter maps it to one of its models: see [Levels and models](#levels-and-models).
+- `ost team` shows the level, the runtime and the model of each person.
 
-The agent logs the choice at start, for example `runtime selected {"person":"kofi","runtime":"claude-agent-sdk","model":"sonnet"}`.
+The agent logs the choice at start, for example `runtime selected {"person":"kofi","runtime":"claude-agent-sdk","level":"mid","model":"sonnet"}`.
+
+## Levels and models
+
+`team.yaml` never names a model. A person has a `level` (`junior`, `mid`, `senior` or `principal`), and each runtime adapter maps every level it supports to a model of its own. Role skills name the level too, never a model, so the same team runs on another runtime without edits.
+
+| Level       | `claude-agent-sdk` |
+| ----------- | ------------------ |
+| `junior`    | `haiku`            |
+| `mid`       | `sonnet`           |
+| `senior`    | `opus`             |
+| `principal` | `fable`            |
+
+The Claude names are Claude Code's model aliases, so each follows the newest model of its tier; the concrete id a run used is recorded with the run.
+
+A level the person's runtime adapter does not map is an error, never a fallback to another level. It is checked where the runtime is resolved: `ost validate` reports it at the person's `level` (`people.runtime_level_unmapped`, naming the adapter), and the agent refuses to start with the same message. A level the person's role does not offer is an error too (`people.level_not_offered`); see [Levels](/guides/customizing-the-catalog/#levels). A level never changes repository access or permissions.
+
+### Moving from `model` to `level`
+
+Team files before version 2 named a model per person (`people[].model`). Version 2 removed it, and a version 1 file fails validation with a message that points here. `ost migrate` rewrites the file in place, keeping its comments: each `model` becomes the level the person's runtime adapter maps to it (for Claude, `sonnet` becomes `mid` and `opus` becomes `senior`) and `version` becomes `2`. It writes nothing when a person cannot be moved, and names them: a model no level maps to (for example a full model id instead of the alias), or a level the role does not offer yet. The stock roles offer `mid` and `senior`, so `haiku` and `fable` are reported; set those people's `level` by hand, replacing their `model`, and run `ost migrate` again.
 
 ## What is checked per person
 

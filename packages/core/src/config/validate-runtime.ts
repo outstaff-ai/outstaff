@@ -1,4 +1,5 @@
 import { CAPABILITY_PORT } from "#/capabilities.js";
+import { unmappedLevel } from "#/levels.js";
 import { capabilityOn } from "#/policies/capability-on.js";
 import type { Capability } from "#/types.js";
 import { CONFIG_CODES } from "./codes.js";
@@ -17,6 +18,7 @@ interface Subject {
   index: number;
   adapter: string;
   provided: ReadonlySet<Capability>;
+  info: AdapterInfo;
 }
 
 const pathOf = (s: Subject) =>
@@ -106,7 +108,21 @@ function usageIssues(s: Subject, report: ValidationReport): void {
   });
 }
 
-function unknownRuntime(s: Omit<Subject, "provided">, report: ValidationReport): void {
+/** The runtime picks the person's model from their level; a level it does not map is an error, never a fallback. */
+function levelIssues(s: Subject, report: ValidationReport): void {
+  const why = unmappedLevel(s.adapter, s.info.models, s.person.level);
+  if (!why) {
+    return;
+  }
+
+  report.errors.push({
+    path: ["people", s.index, "level"],
+    code: CONFIG_CODES.peopleRuntimeLevelUnmapped,
+    message: `${s.person.handle} has level "${s.person.level}". ${why} There is no fallback to another level.`,
+  });
+}
+
+function unknownRuntime(s: Omit<Subject, "provided" | "info">, report: ValidationReport): void {
   // Like integrations.*: adapter names are checked only when the host knows its adapters.
   if (s.person.runtime && s.ctx.adapters.size > 0) {
     report.errors.push({
@@ -118,8 +134,8 @@ function unknownRuntime(s: Omit<Subject, "provided">, report: ValidationReport):
 }
 
 /**
- * Checks each person against the runtime they run on (their own `runtime` or the team's): the permission policy, the
- * runtime capabilities their roles need, and usage windows. A runtime the host does not know is not checked.
+ * Checks each person against the runtime they run on (their own `runtime` or the team's): a model for their level, the
+ * permission policy, the runtime capabilities their roles need, and usage windows. A runtime the host does not know is not checked.
  */
 export function runtimeReport(config: TeamConfig, ctx: ValidationContext): ValidationReport {
   const report: ValidationReport = { errors: [], warnings: [] };
@@ -133,7 +149,8 @@ export function runtimeReport(config: TeamConfig, ctx: ValidationContext): Valid
       return;
     }
 
-    const subject: Subject = { ...base, provided: new Set(info.capabilities) };
+    const subject: Subject = { ...base, info, provided: new Set(info.capabilities) };
+    levelIssues(subject, report);
     permissionIssues(subject, report);
     roleIssues(subject, report);
     usageIssues(subject, report);

@@ -2,6 +2,7 @@ export const name = "@outstaff/core";
 
 export { CONFIG_CODES } from "./config/codes.js";
 export { teamConfigSchema } from "./config/schema.js";
+export { TEAM_FILE_VERSION } from "./config/team-file-version.js";
 export { adapterRefSchema } from "./config/integrations-schema.js";
 export { compileTicketLink, TICKET_KEY } from "./config/ticket-link.js";
 export { grantTokenKeys, networkGrants, networkSchema, originOf } from "./config/network.js";
@@ -18,8 +19,8 @@ export {
 export { loadTeamConfig, formatIssue } from "./config/load.js";
 export { integrationsFor, runtimeOf, teamFor } from "./config/runtime-of.js";
 export { CAPABILITIES, CAPABILITY_PORT } from "./capabilities.js";
-export { compareLevels, LEVELS, levelsUpTo } from "./levels.js";
-export type { Capability, Level } from "./types.js";
+export { compareLevels, LEVELS, levelsUpTo, unmappedLevel } from "./levels.js";
+export type { Capability, Level, LevelModels } from "./types.js";
 export { validateTeam } from "./config/validate.js";
 export { documentedCodes } from "./config/documented-codes.js";
 export { WARNING_CODES } from "./config/warning-codes.js";

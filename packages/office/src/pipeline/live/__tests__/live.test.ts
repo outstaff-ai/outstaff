@@ -22,18 +22,18 @@ const DEVELOPERS = ["sam", "noor", "lee"].map((handle) => ({
   handle,
   name: handle,
   role: "developer",
-  model: "sonnet",
+  level: "mid",
   identities: { vcs: `acme-${handle}[bot]` },
   repos: { shop: "write" },
 }));
 
 function team(pipeline?: unknown, people?: unknown[]): TeamConfig {
   const r = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "shop", url: "github.com/acme-example/shop", kind: "primary" }],
-    people: people ?? [{ handle: "sam", name: "Sam", role: "developer", model: "sonnet" }],
+    people: people ?? [{ handle: "sam", name: "Sam", role: "developer", level: "mid" }],
     integrations: {
       chat: { adapter: "slack" },
       vcs: { adapter: "github" },

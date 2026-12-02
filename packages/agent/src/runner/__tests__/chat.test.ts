@@ -19,13 +19,13 @@ import type { ChatRelay } from "#/runner/chat.types.js";
 
 function team(withPm = true, policies?: Record<string, unknown>): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "git.acme.example/acme/app", kind: "primary" }],
     people: [
-      { handle: "sam", name: "Sam", role: "developer", model: "sonnet" },
-      ...(withPm ? [{ handle: "pat", name: "Pat", role: "pm", model: "sonnet" }] : []),
+      { handle: "sam", name: "Sam", role: "developer", level: "mid" },
+      ...(withPm ? [{ handle: "pat", name: "Pat", role: "pm", level: "mid" }] : []),
     ],
     integrations: {
       chat: { adapter: "fake" },

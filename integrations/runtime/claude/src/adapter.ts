@@ -3,6 +3,7 @@ import {
   defineAdapter,
   policyOn,
   type DeriveContext,
+  type LevelModels,
   type DoctorCheck,
   type SecretSource,
   type SecretSpec,
@@ -12,6 +13,17 @@ import { workdirFiles } from "./layout.js";
 import { agentSdkOptions } from "./options.js";
 import { createAgentSdkRuntime } from "./runtime.js";
 import { probeSubprocessSandbox } from "./sandbox.js";
+
+/**
+ * The Claude model of each level, as Claude Code's model aliases, so each alias follows the newest model of its tier.
+ * Every level is mapped, so a role can offer a new level with skill text only.
+ */
+export const CLAUDE_LEVEL_MODELS = {
+  junior: "haiku",
+  mid: "sonnet",
+  senior: "opus",
+  principal: "fable",
+} as const satisfies Required<LevelModels>;
 
 // The operator supplies credentials to the container; outstaff never reads or stores them (decision 0009).
 // None is required by outstaff itself, and exactly one way of signing in has to be present.
@@ -183,6 +195,7 @@ export const claudeAgentSdk = defineAdapter({
     "design.canvas.read",
   ],
   options: agentSdkOptions,
+  models: CLAUDE_LEVEL_MODELS,
   secrets: () => secrets,
   setupGuide,
   doctor,

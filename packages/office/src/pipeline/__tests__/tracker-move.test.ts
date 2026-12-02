@@ -15,7 +15,7 @@ import { stateOf } from "./support.js";
 
 function team(): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     humans: [{ name: "Rio Park", identities: { tracker: "rio" } }],
@@ -25,7 +25,7 @@ function team(): TeamConfig {
         handle: "sam",
         name: "Sam",
         role: "developer",
-        model: "sonnet",
+        level: "mid",
         identities: { tracker: "u-sam" },
       },
     ],

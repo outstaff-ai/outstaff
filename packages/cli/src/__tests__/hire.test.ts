@@ -58,8 +58,8 @@ const ALL_FLAGS = [
   "wren",
   "--pronouns",
   "she/her",
-  "--model",
-  "opus",
+  "--level",
+  "senior",
   "--avatar",
   "wren-seed",
   "--repos",
@@ -75,7 +75,7 @@ describe("ost hire", () => {
 
     const yaml = teamOf(dir);
     expect(yaml).toContain("  - handle: wren\n    name: Wren Dalton\n    pronouns: she/her\n");
-    expect(yaml).toContain("    model: opus\n");
+    expect(yaml).toContain("    level: senior\n");
     expect(yaml).toContain("avatar:\n      seed: wren-seed\n");
 
     const svg = readFileSync(join(dir, ".outstaff/people/wren/avatar.svg"), "utf8");
@@ -97,7 +97,7 @@ describe("ost hire", () => {
 
   it("generates what is missing and gives code roles write on the primary repository", async () => {
     const dir = project();
-    const r = await ost(dir, ["hire", "developer", "--model", "sonnet", "--yes", "--json"]);
+    const r = await ost(dir, ["hire", "developer", "--level", "mid", "--yes", "--json"]);
     expect(r.code).toBe(0);
     const { person, written, validate } = JSON.parse(r.out);
     expect(written).toBe(true);
@@ -105,19 +105,19 @@ describe("ost hire", () => {
     expect(person.handle).toMatch(/^[a-z][a-z0-9-]*$/);
     expect(person.avatar).toEqual({ seed: person.handle });
     expect(person.repos).toEqual({ shop: "write", "*": "read" });
-    expect(person.model).toBe("sonnet");
+    expect(person.level).toBe("mid");
     expect(validate.ok).toBe(true);
   });
 
   it("gives infra roles write on the infra repository and read roles read only", async () => {
     const dir = project();
     const infra = JSON.parse(
-      (await ost(dir, ["hire", "devops", "--model", "sonnet", "--yes", "--json"])).out,
+      (await ost(dir, ["hire", "devops", "--level", "mid", "--yes", "--json"])).out,
     );
 
     expect(infra.person.repos).toEqual({ infra: "write", "*": "read" });
     const reviewer = JSON.parse(
-      (await ost(dir, ["hire", "reviewer", "--model", "sonnet", "--yes", "--json"])).out,
+      (await ost(dir, ["hire", "reviewer", "--level", "mid", "--yes", "--json"])).out,
     );
 
     expect(reviewer.person.repos).toEqual({ "*": "read" });
@@ -130,8 +130,8 @@ describe("ost hire", () => {
         await ost(dir, [
           "hire",
           "developer",
-          "--model",
-          "sonnet",
+          "--level",
+          "mid",
           "--name",
           "Sam Duarte",
           "--yes",
@@ -146,8 +146,8 @@ describe("ost hire", () => {
         await ost(dir, [
           "hire",
           "developer",
-          "--model",
-          "sonnet",
+          "--level",
+          "mid",
           "--name",
           "Sam Other",
           "--yes",
@@ -162,8 +162,8 @@ describe("ost hire", () => {
     const clash = await ost(dir, [
       "hire",
       "developer",
-      "--model",
-      "sonnet",
+      "--level",
+      "mid",
       "--handle",
       "sam",
       "--yes",
@@ -181,8 +181,8 @@ describe("ost hire", () => {
         await ost(dir, [
           "hire",
           "pm",
-          "--model",
-          "sonnet",
+          "--level",
+          "mid",
           "--name",
           "Office Worker",
           "--yes",
@@ -192,15 +192,7 @@ describe("ost hire", () => {
     );
 
     expect(office.person.handle).toBe("office-2");
-    const bad = await ost(dir, [
-      "hire",
-      "pm",
-      "--model",
-      "sonnet",
-      "--handle",
-      "Not_Valid",
-      "--yes",
-    ]);
+    const bad = await ost(dir, ["hire", "pm", "--level", "mid", "--handle", "Not_Valid", "--yes"]);
 
     expect(bad.code).toBe(1);
     expect(bad.err).toContain("not a valid handle");
@@ -208,7 +200,7 @@ describe("ost hire", () => {
 
   it("refuses an unknown role and bad grants without touching the file", async () => {
     const dir = project();
-    const role = await ost(dir, ["hire", "wizard", "--model", "sonnet", "--yes"]);
+    const role = await ost(dir, ["hire", "wizard", "--level", "mid", "--yes"]);
     expect(role.code).toBe(1);
     expect(role.err).toContain('No role "wizard"');
     expect(role.err).toContain("developer");
@@ -216,8 +208,8 @@ describe("ost hire", () => {
     const grants = await ost(dir, [
       "hire",
       "developer",
-      "--model",
-      "sonnet",
+      "--level",
+      "mid",
       "--repos",
       "nope=write",
       "--yes",
@@ -231,7 +223,7 @@ describe("ost hire", () => {
   it("accepts a custom role", async () => {
     const dir = project();
     expect((await ost(dir, ["role", "new", "auditor"])).code).toBe(0);
-    const r = await ost(dir, ["hire", "auditor", "--model", "sonnet", "--yes", "--json"]);
+    const r = await ost(dir, ["hire", "auditor", "--level", "mid", "--yes", "--json"]);
     expect(r.code).toBe(0);
     expect(JSON.parse(r.out).person.role).toBe("auditor");
   });
@@ -262,8 +254,8 @@ describe("ost hire", () => {
     const r = await ost(dir, [
       "hire",
       "developer",
-      "--model",
-      "sonnet",
+      "--level",
+      "mid",
       "--yes",
       "--name",
       "Ari Lindqvist",
@@ -278,8 +270,8 @@ describe("ost hire", () => {
     const r = await ost(dir, [
       "hire",
       "pm",
-      "--model",
-      "sonnet",
+      "--level",
+      "mid",
       "--handle",
       "pat",
       "--avatar",
@@ -294,19 +286,19 @@ describe("ost hire", () => {
 
   it("skips the avatar when the team has no avatars adapter", async () => {
     const dir = project(original.replace(/ {2}avatars:\n.*\n.*\n/, ""));
-    const r = await ost(dir, ["hire", "pm", "--model", "sonnet", "--handle", "pat", "--yes"]);
+    const r = await ost(dir, ["hire", "pm", "--level", "mid", "--handle", "pat", "--yes"]);
     expect(r.code).toBe(0);
     expect(r.out).toContain("No integrations.avatars");
   });
 
   it("needs --yes without a terminal and writes nothing", async () => {
     const dir = project();
-    const r = await ost(dir, ["hire", "developer", "--model", "sonnet"]);
+    const r = await ost(dir, ["hire", "developer", "--level", "mid"]);
     expect(r.code).toBe(1);
     expect(r.err).toContain("--yes");
     expect(teamOf(dir)).toBe(original);
 
-    const json = await ost(dir, ["hire", "developer", "--model", "sonnet", "--json"]);
+    const json = await ost(dir, ["hire", "developer", "--level", "mid", "--json"]);
     expect(json.code).toBe(1);
     expect(JSON.parse(json.out).written).toBe(false);
   });
@@ -317,7 +309,7 @@ describe("ost hire", () => {
     const answers: Record<string, string> = {
       Pronouns: "he/him",
       Handle: "dev-one",
-      Model: "opus",
+      Level: "senior",
     };
 
     const r = await ost(dir, ["hire", "developer"], {
@@ -333,37 +325,43 @@ describe("ost hire", () => {
       "Name",
       "Handle",
       "Pronouns",
-      "Model",
+      "Level",
       "Repo access (repo=read|write, comma separated)",
     ]);
 
-    expect(teamOf(dir)).toContain("model: opus");
+    expect(teamOf(dir)).toContain("level: senior");
     expect(teamOf(dir)).toContain("handle: dev-one");
     expect(teamOf(dir)).toContain("pronouns: he/him");
     expect(r.out).toContain("Repos:     shop=write,*=read");
   });
 
-  it("needs a model, given or answered, and writes nothing without one", async () => {
+  it("needs a level, given or answered, and writes nothing without one or with an unknown one", async () => {
     const dir = project();
     const flagless = await ost(dir, ["hire", "developer", "--yes"]);
     expect(flagless.code).toBe(1);
     expect(flagless.err).toBe(
-      "error    Give the model the person runs on with --model, for example --model sonnet. There is no default model.\n",
+      "error    Give the person's level with --level, for example --level mid (one of junior, mid, senior, principal). There is no default level; the runtime picks the model from it.\n",
     );
 
     const unanswered = await ost(dir, ["hire", "developer"], {
-      ask: async (q, fallback) => (q === "Model" ? "  " : fallback),
+      ask: async (q, fallback) => (q === "Level" ? "  " : fallback),
       confirm: async () => true,
     });
 
     expect(unanswered.code).toBe(1);
-    expect(unanswered.err).toContain("--model");
+    expect(unanswered.err).toContain("--level");
+    const unknown = await ost(dir, ["hire", "developer", "--level", "staff", "--yes"]);
+    expect(unknown.code).toBe(1);
+    expect(unknown.err).toBe(
+      'error    "staff" is not a level: use one of junior, mid, senior, principal.\n',
+    );
+
     expect(teamOf(dir)).toBe(original);
   });
 
   it("writes nothing when the confirmation is declined", async () => {
     const dir = project();
-    const r = await ost(dir, ["hire", "developer", "--model", "sonnet"], {
+    const r = await ost(dir, ["hire", "developer", "--level", "mid"], {
       ask: async (_q, fallback) => fallback,
       confirm: async () => false,
     });
@@ -472,12 +470,12 @@ describe("team file edits", () => {
       name: "A B",
       pronouns: "they/them",
       role: "pm",
-      model: "sonnet",
+      level: "mid",
       repos: { "*": "read" },
     });
 
     expect(out).toBe(
-      'people:\n  - handle: a\n    name: A B\n    pronouns: they/them\n    role: pm\n    model: sonnet\n    repos:\n      "*": read\n',
+      'people:\n  - handle: a\n    name: A B\n    pronouns: they/them\n    role: pm\n    level: mid\n    repos:\n      "*": read\n',
     );
   });
 });

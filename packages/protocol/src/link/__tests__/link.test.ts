@@ -287,6 +287,7 @@ describe("the office link messages", () => {
               name: "Sam Duarte",
               role: "developer",
               runtime: "claude",
+              level: "senior",
               model: "opus",
               connected: true,
               counts: { queued: 1, running: 0 },
@@ -329,12 +330,13 @@ describe("the office link messages", () => {
     }
   });
 
-  it("needs each person's configured runtime and model", () => {
+  it("needs each person's configured runtime and level, and the model once the agent ran", () => {
     const person = {
       handle: "sam",
       name: "Sam Duarte",
       role: "developer",
       runtime: "claude",
+      level: "mid",
       model: "sonnet",
       connected: false,
       counts: { queued: 0, running: 0 },
@@ -346,9 +348,11 @@ describe("the office link messages", () => {
       JSON.stringify({ type: "people", payload: { at: "2026-10-05T10:00:00.000Z", people: [p] } });
 
     expect(decodeLinkMessage(frame(person))).toMatchObject({ ok: true });
+    expect(decodeLinkMessage(frame({ ...person, model: null }))).toMatchObject({ ok: true });
     const { runtime: _runtime, ...withoutRuntime } = person;
     expect(decodeLinkMessage(frame(withoutRuntime))).toMatchObject({ ok: false });
-    expect(decodeLinkMessage(frame({ ...person, model: null }))).toMatchObject({ ok: false });
+    const { level: _level, ...withoutLevel } = person;
+    expect(decodeLinkMessage(frame(withoutLevel))).toMatchObject({ ok: false });
     const { model: _model, ...withoutModel } = person;
     expect(decodeLinkMessage(frame(withoutModel))).toMatchObject({ ok: false });
   });

@@ -11,7 +11,7 @@ import {
 } from "#/index.js";
 
 const valid = (): TeamConfigInput => ({
-  version: 1,
+  version: 2,
   team: { name: "acme", product: "Acme Cloud", description: "The Acme product team." },
   humans: [
     { name: "Alex Doe", identities: { vcs: "alex-doe", chat: "U123", email: "alex@acme.example" } },
@@ -33,7 +33,7 @@ const valid = (): TeamConfigInput => ({
       name: "Ada",
       pronouns: "she/her",
       role: "backend-engineer",
-      model: "sonnet",
+      level: "mid",
       repos: { app: "write", "kind:baseline": "read" },
     },
     {
@@ -41,14 +41,14 @@ const valid = (): TeamConfigInput => ({
       name: "Bo",
       role: "frontend-engineer",
       extends: ["a11y"],
-      model: "sonnet",
+      level: "mid",
       repos: { app: "write" },
     },
     {
       handle: "cy",
       name: "Cy",
       role: "qa-engineer",
-      model: "sonnet",
+      level: "mid",
       repos: { "*": "read" },
       avatar: { seed: "cy" },
     },
@@ -56,14 +56,14 @@ const valid = (): TeamConfigInput => ({
       handle: "di",
       name: "Di",
       role: "devops-engineer",
-      model: "sonnet",
+      level: "mid",
       repos: { infra: "write", "kind:infra": "write" },
     },
     {
       handle: "ed",
       name: "Ed",
       role: "tech-writer",
-      model: "sonnet",
+      level: "mid",
       repos: {},
       avatar: { url: "https://acme.example/ed.png" },
     },
@@ -104,11 +104,11 @@ describe("parseTeamConfig", () => {
 
   it("applies defaults", () => {
     const r = parseTeamConfig({
-      version: 1,
+      version: 2,
       team: { name: "acme" },
       catalog: { version: "1.0.0" },
       repos: [{ name: "app", url: "github.com/acme/app", kind: "primary" }],
-      people: [{ handle: "ada", name: "Ada", role: "r", model: "sonnet" }],
+      people: [{ handle: "ada", name: "Ada", role: "r", level: "mid" }],
       integrations: { chat: { adapter: "a" }, vcs: { adapter: "b" }, runtime: { adapter: "c" } },
       office: {},
       workflow: {},
@@ -338,33 +338,47 @@ describe("parseTeamConfig", () => {
     ]);
   });
 
-  it("names a person without a model and shows an example", () => {
-    expect(bad((c) => delete c.people[1].model)).toEqual([
-      {
-        path: ["people", 1, "model"],
-        code: "people.missing_model",
-        message: 'Person "bo" has no model. Every person needs one, for example `model: sonnet`.',
-      },
+  it("names a person without a level and shows an example", () => {
+    const message =
+      'Person "bo" has no level. Every person needs one, for example `level: mid`: the runtime picks the model from it.';
+
+    expect(bad((c) => delete c.people[1].level)).toEqual([
+      { path: ["people", 1, "level"], code: "people.missing_level", message },
     ]);
 
     expect(
       bad((c) => {
-        delete c.people[1].model;
+        delete c.people[1].level;
         delete c.people[1].handle;
       }).map((i) => i.message),
-    ).toContain(
-      "Person people[1] has no model. Every person needs one, for example `model: sonnet`.",
-    );
+    ).toContain(message.replace('"bo"', "people[1]"));
 
-    expect(bad((c) => (c.people[1].model = 5))).toEqual([
-      { path: ["people", 1, "model"], code: "schema.invalid_type", message: expect.any(String) },
+    expect(bad((c) => (c.people[1].level = "staff"))).toEqual([
+      { path: ["people", 1, "level"], code: "schema.invalid_value", message: expect.any(String) },
     ]);
   });
 
-  it("rejects unsupported versions", () => {
-    expect(bad((c) => (c.version = 2))[0]).toMatchObject({
+  it("says model was removed and points to level and the migration", () => {
+    expect(bad((c) => (c.people[1].model = "sonnet"))).toEqual([
+      {
+        path: ["people", 1, "model"],
+        code: "schema.removed_key",
+        message: expect.stringMatching(/set people\[\]\.level instead.*`ost migrate`/),
+      },
+    ]);
+  });
+
+  it("rejects unsupported versions, and tells a version 1 file to run the migration", () => {
+    expect(bad((c) => (c.version = 3))[0]).toEqual({
       path: ["version"],
       code: "schema.invalid_value",
+      message: "Must be 2.",
+    });
+
+    expect(bad((c) => (c.version = 1))[0]).toEqual({
+      path: ["version"],
+      code: "schema.invalid_value",
+      message: expect.stringContaining("Run `ost migrate` to move it to version 2"),
     });
   });
 

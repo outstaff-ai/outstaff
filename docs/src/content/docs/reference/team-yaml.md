@@ -19,8 +19,8 @@ A complete file for the synthetic team "acme".
 # Synthetic example: the "acme" team does not exist. All names, handles,
 # addresses and URLs below are made up. It is used by tests and docs.
 
-# Schema version of this file; currently 1.
-version: 1
+# Schema version of this file; currently 2.
+version: 2
 
 # Who the team is.
 team:
@@ -69,7 +69,7 @@ people:
     name: Priya Raman
     pronouns: she/her
     role: pm
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-priya[bot]
       chat: U0PRIYA03
@@ -81,7 +81,7 @@ people:
     name: Tomas Novak
     pronouns: he/him
     role: product
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-tomas[bot]
       chat: U0TOMAS04
@@ -93,7 +93,7 @@ people:
     name: Mira Okafor
     pronouns: she/her
     role: architect
-    model: opus
+    level: senior
     extends: [developer]
     identities:
       vcs: acme-mira[bot]
@@ -108,7 +108,7 @@ people:
     name: Leo Fischer
     pronouns: he/him
     role: designer
-    model: sonnet
+    level: mid
     identities:
       chat: U0LEO0006
       tracker: leo.fischer
@@ -116,7 +116,7 @@ people:
     name: Sam Duarte
     pronouns: they/them
     role: developer
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-sam[bot]
       chat: U0SAM0007
@@ -128,7 +128,7 @@ people:
     name: Noor Haddad
     pronouns: she/her
     role: developer
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-noor[bot]
       chat: U0NOOR008
@@ -140,7 +140,7 @@ people:
     name: Ines Varga
     pronouns: she/her
     role: reviewer
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-ines[bot]
       chat: U0INES009
@@ -151,7 +151,7 @@ people:
     name: Kofi Mensah
     pronouns: he/him
     role: devops
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-kofi[bot]
       chat: U0KOFI010
@@ -225,11 +225,11 @@ policies:
 
 ## version
 
-Schema version of this file; currently 1.
+Schema version of this file; currently 2.
 
 - Type: `number`
 - Required
-- Must be `1`
+- Must be `2`
 
 ## team
 
@@ -531,19 +531,11 @@ Extra catalog roles or skill bundles layered on top of the role.
 
 ### people[].level
 
-Level this agent works at, one its role offers (junior, mid, senior or principal). It picks the role's skill for that level; it never changes repo access or permissions.
-
-- Type: `string`
-- Optional
-- Allowed values: `junior`, `mid`, `senior`, `principal`
-
-### people[].model
-
-LLM model this agent runs on, as the runtime adapter names it, for example "sonnet". Required: there is no default model.
+Level this agent works at: junior, mid, senior or principal. Required. The runtime adapter maps it to its own model, and when the role offers levels it picks the role's skill for that level (one the role offers). It never changes repo access or permissions.
 
 - Type: `string`
 - Required
-- Minimum length 1
+- Allowed values: `junior`, `mid`, `senior`, `principal`
 
 ### people[].runtime
 

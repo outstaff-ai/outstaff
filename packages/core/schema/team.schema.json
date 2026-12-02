@@ -4,8 +4,8 @@
   "properties": {
     "version": {
       "type": "number",
-      "const": 1,
-      "description": "Schema version of this file; currently 1."
+      "const": 2,
+      "description": "Schema version of this file; currently 2."
     },
     "team": {
       "type": "object",
@@ -236,19 +236,14 @@
             }
           },
           "level": {
-            "description": "Level this agent works at, one its role offers (junior, mid, senior or principal). It picks the role's skill for that level; it never changes repo access or permissions.",
             "type": "string",
             "enum": [
               "junior",
               "mid",
               "senior",
               "principal"
-            ]
-          },
-          "model": {
-            "type": "string",
-            "minLength": 1,
-            "description": "LLM model this agent runs on, as the runtime adapter names it, for example \"sonnet\". Required: there is no default model."
+            ],
+            "description": "Level this agent works at: junior, mid, senior or principal. Required. The runtime adapter maps it to its own model, and when the role offers levels it picks the role's skill for that level (one the role offers). It never changes repo access or permissions."
           },
           "runtime": {
             "description": "Runtime adapter for this agent, in the same shape as integrations.runtime: `adapter` and that adapter's options. It replaces the team's runtime for this agent as a whole (options are not merged); integrations.runtime when omitted.",
@@ -775,7 +770,7 @@
           "handle",
           "name",
           "role",
-          "model"
+          "level"
         ],
         "additionalProperties": false,
         "description": "An AI agent on the team."

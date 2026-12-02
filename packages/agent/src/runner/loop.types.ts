@@ -43,7 +43,7 @@ export interface WorkLoopOptions {
   /** The repositories the person has a grant on, listed in the work prompt with their access. */
   repos?: ClonedRepo[];
 
-  /** The model the person is configured with; every run uses it. */
+  /** The model the person's level maps to in their runtime adapter; every run uses it. */
   model: string;
   maxTurns?: number;
   sessions?: SessionManager;

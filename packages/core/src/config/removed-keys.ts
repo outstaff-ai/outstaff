@@ -7,13 +7,16 @@ const pipeline = (key: string, instead: string) =>
 const policy = (key: string, ids: string) =>
   pipeline(key, `To turn the behaviour off, set pipeline.policies.<id>.enabled: false for ${ids}.`);
 
-const MODEL_INSTEAD = "Set the model of each person with people[].model in team.yaml.";
+const MODEL_INSTEAD =
+  "Set the level of each person with people[].level in team.yaml; their runtime adapter picks the model from it.";
 
 /** Removed from team.yaml, including the options of the adapters it names. */
 export const REMOVED_TEAM_KEYS: RemovedKeys = {
   "network.adb":
     "network.adb was removed. Let the agent reach the device through the deployment's network policy (for example a Kubernetes NetworkPolicy) and declare adb under tools, with deny rules for the commands it must not run.",
   "runtime.model": `The runtime's model option was removed: there is no default model. ${MODEL_INSTEAD}`,
+  "people.model":
+    "people[].model was removed in team.yaml version 2: set people[].level instead (junior, mid, senior or principal), and the person's runtime adapter picks the model from it. For the Claude runtime, sonnet is mid and opus is senior. `ost migrate` rewrites the file.",
   "office.pipeline": pipeline(
     "office.pipeline",
     "It always runs; remove the key. Change its policies under pipeline.policies.",
@@ -64,10 +67,14 @@ export const REMOVED_ROLE_KEYS: RemovedKeys = {
     "toolset was removed: the role's permission profile picks its toolsets, every toolset whose profiles include it.",
 };
 
-/** What to do instead of the removed key at `path`, or undefined when it is merely unknown. */
+/**
+ * What to do instead of the removed key at `path`, or undefined when it is merely unknown. List indexes are skipped,
+ * so `people.model` matches `people[3].model`.
+ */
 export function removedKey(
   path: readonly (string | number)[],
   removed: RemovedKeys,
 ): string | undefined {
-  return removed[path.slice(-2).join(".")];
+  const keys = path.filter((p) => typeof p === "string");
+  return removed[keys.slice(-2).join(".")];
 }

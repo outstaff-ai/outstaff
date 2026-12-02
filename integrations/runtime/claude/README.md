@@ -18,7 +18,7 @@ adapters:
 | `maxTurns`       | none                            | Upper bound on turns per run. A run request's `maxTurns` takes precedence.                                   |
 | `sandbox`        | `off`                           | `off` or `bubblewrap`: whether the agent's commands can read the Claude credential. See [Sandbox](#sandbox). |
 
-There is no model option and no default model: each run uses the model of its request, which is the person's `model` from `team.yaml`. A run without one finishes with an error and starts no session.
+There is no model option and no default model. The adapter maps each level to a Claude model alias: `junior` is `haiku`, `mid` is `sonnet`, `senior` is `opus`, `principal` is `fable`. Each run uses the model of the person's `level` from `team.yaml`; a run without a model finishes with an error and starts no session.
 
 The SDK version is pinned exactly in `package.json`. Pin the binary as well when you need a fixed Claude Code version, and re-check that skills, settings, agents and hooks load after every upgrade (the runtime upgrade test below does).
 

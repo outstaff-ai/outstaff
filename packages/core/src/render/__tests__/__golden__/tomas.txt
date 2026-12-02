@@ -799,6 +799,15 @@ Follow `/work/dir/process/direct-requests.md`.
 
 Follow `/work/dir/process/hand-back.md`. Link the requirements document and the ticket. Say which open questions block work.
 
+## Level: mid-level product owner
+
+You work at mid level: you write and check the requirements for features whose goal is already set.
+
+- Turn a confirmed goal into requirements and acceptance criteria. When the goal itself is unclear, ask a trusted human before you write.
+- Keep each requirement checkable by someone who was not in the discussion. Mark assumptions as assumptions.
+- In solution review, go through the acceptance criteria one by one and say for each whether it is covered.
+- Leave trade-offs between goals and scope changes to a trusted human, with the options.
+
 === templates/hand-back.md ===
 <Result in one line, with a link: pull request, ticket or document.>
 <What the reader must do next, or "Nothing needed".>

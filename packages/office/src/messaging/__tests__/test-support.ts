@@ -14,12 +14,12 @@ const person = (handle: string, role: string) => ({
   handle,
   name: handle.toUpperCase(),
   role,
-  model: "sonnet",
+  level: "mid",
 });
 
 export function teamConfig(office?: Record<string, unknown>): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     humans: [{ name: "Ada Admin", identities: { chat: "U-ada" } }],

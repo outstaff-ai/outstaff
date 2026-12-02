@@ -27,7 +27,7 @@ const SAM_CHAT = "U-SAM";
 const DM = "D-SAM";
 function team(): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     humans: [
@@ -40,7 +40,7 @@ function team(): TeamConfig {
         handle: "kofi",
         name: "Kofi",
         role: "developer",
-        model: "sonnet",
+        level: "mid",
         identities: { vcs: KOFI_LOGIN, tracker: "u-3" },
       },
     ],

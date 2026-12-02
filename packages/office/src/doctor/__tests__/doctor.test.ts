@@ -10,7 +10,7 @@ import type { OfficeDoctor } from "#/doctor/types.js";
 const team = (doctor?: { daily_at?: string; retry_minutes?: number; skip?: string[] }) =>
   ({
     team: { name: "acme" },
-    people: [{ handle: "sam", name: "Sam", role: "developer", model: "sonnet" }],
+    people: [{ handle: "sam", name: "Sam", role: "developer", level: "mid" }],
     integrations: { chat: { adapter: "fake", workspace: "acme" } },
     ...(doctor ? { office: { doctor } } : {}),
   }) as unknown as TeamConfig;

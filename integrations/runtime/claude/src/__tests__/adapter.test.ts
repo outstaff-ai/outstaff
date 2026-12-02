@@ -1,4 +1,4 @@
-import { envSecretSource, type DeriveContext, type TeamConfig } from "@outstaff/core";
+import { envSecretSource, LEVELS, type DeriveContext, type TeamConfig } from "@outstaff/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { claudeAgentSdk } from "#/adapter.js";
 import { createAgentSdkRuntime } from "#/runtime.js";
@@ -35,6 +35,19 @@ const ctx = (options: unknown, extra: Partial<DeriveContext> = {}): DeriveContex
 
 const doctor = (env: Record<string, string>, options: unknown = {}, extra = {}) =>
   claudeAgentSdk.doctor!(envSecretSource(env, "/nonexistent"), ctx(options, extra));
+
+describe("claude-agent-sdk levels", () => {
+  it("maps every level to a Claude model alias, so no level falls back to another", () => {
+    expect(claudeAgentSdk.models).toEqual({
+      junior: "haiku",
+      mid: "sonnet",
+      senior: "opus",
+      principal: "fable",
+    });
+
+    expect(Object.keys(claudeAgentSdk.models!)).toEqual([...LEVELS]);
+  });
+});
 
 describe("claude-agent-sdk setup guide", () => {
   it("tells a person how to sign the agent in, without asking outstaff to hold the credential", () => {

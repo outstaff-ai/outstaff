@@ -10,6 +10,7 @@ import { humanSchema, peopleSchema } from "./people-schema.js";
 import { policiesSchema } from "./policies-schema.js";
 import { repoSchema } from "./repo-schema.js";
 import { d, slug, SLUG } from "./schema-meta.js";
+import { teamFileVersionSchema } from "./team-file-version.js";
 import { workflowSchema } from "./workflow-schema.js";
 import { linkSchema } from "./link.js";
 import { pipelineSchema } from "./pipeline.js";
@@ -22,7 +23,7 @@ const GRANT_KEY = /^(\*|kind:(primary|baseline|infra|other)|[a-z][a-z0-9-]*)$/;
 
 export const teamConfigSchema = z
   .strictObject({
-    version: z.literal(1).meta(d("Schema version of this file; currently 1.")),
+    version: teamFileVersionSchema,
     team: z
       .strictObject({
         name: slug(40, "Team slug: lowercase letters, digits and dashes, starting with a letter."),

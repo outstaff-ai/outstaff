@@ -4,9 +4,16 @@ import { grantTokenKeys, networkGrants, type RenderedWorkdir, type Runtime } fro
 import { selectRuntime } from "./runtime-select.js";
 import type { RuntimeAdapter, StartupContext } from "./startup.types.js";
 
-/** The runtime adapter the person runs on; one this build does not have or that cannot enforce a policy is a startup error. */
-export function runtimeAdapter({ opts, team, me }: StartupContext): RuntimeAdapter {
-  return selectRuntime(opts.registry, team, me).def;
+/**
+ * The runtime adapter the person runs on and the model their level maps to there; one this build does not have, that
+ * cannot enforce a policy or that maps no model to the level is a startup error.
+ */
+export function runtimeAdapter({ opts, team, me }: StartupContext): {
+  def: RuntimeAdapter;
+  model: string;
+} {
+  const { def, model } = selectRuntime(opts.registry, team, me);
+  return { def, model };
 }
 
 /** Writes the rendered working files, laid out the way the runtime expects them. */

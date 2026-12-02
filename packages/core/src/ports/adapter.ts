@@ -1,4 +1,4 @@
-import type { Capability } from "#/types.js";
+import type { Capability, LevelModels } from "#/types.js";
 import type { AdapterPort, ConfigWarning, TeamConfig } from "#/config/types.js";
 import type { CommandRule, Profile } from "#/permissions/types.js";
 import type { ZodType } from "zod";
@@ -87,6 +87,12 @@ export interface AdapterDefinition<P extends PortName, Options, Impl> {
   name: string;
   capabilities: Capability[];
   options: ZodType<Options>;
+
+  /**
+   * A runtime adapter's model for each level (`junior`, `mid`, `senior`, `principal`). The person's level picks the
+   * model from it; a level the adapter leaves out is an error where the runtime is resolved, never a fallback.
+   */
+  models?: LevelModels;
 
   /**
    * The keys the adapter reads. For a person, `ctx` narrows the list to what that person needs (a person without

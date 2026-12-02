@@ -50,6 +50,18 @@ async function currentOf(deps: Deps, active: WorkItem | undefined): Promise<Link
   };
 }
 
+/** The model of the person's most recent run that reported one, newest item first; null when none has. */
+async function lastModel(deps: Deps, items: WorkItem[]): Promise<string | null> {
+  for (const item of items.toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))) {
+    const run = (await deps.store.listRuns(item.id)).findLast((r) => r.model);
+    if (run?.model) {
+      return run.model;
+    }
+  }
+
+  return null;
+}
+
 /** Each person: connected or not, what it is working on, and its queue with why each item is there. */
 export async function listPeople(deps: Deps): Promise<LinkPerson[]> {
   const online = new Set(deps.connected());
@@ -63,7 +75,8 @@ export async function listPeople(deps: Deps): Promise<LinkPerson[]> {
         name: p.name,
         role: p.role,
         runtime: runtimeOf(deps.team, p).adapter,
-        model: p.model,
+        level: p.level,
+        model: await lastModel(deps, items),
         connected: online.has(p.handle),
         counts: { queued: queued.length, running: active.length },
         current: await currentOf(deps, active[0]),

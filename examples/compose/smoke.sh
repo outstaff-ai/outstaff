@@ -20,13 +20,13 @@ trap 'compose down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$work"' 
 # A one-person team: acme's shape, but only the adapters the smoke can start without a network.
 mkdir -p "$work/team"
 cat >"$work/team/team.yaml" <<'YAML'
-version: 1
+version: 2
 team: { name: acme }
 catalog: { version: 0.0.0 }
 repos:
   - { name: shop, url: github.com/acme-example/shop, kind: primary }
 people:
-  - { handle: sam, name: Sam Duarte, role: developer, model: sonnet, identities: { vcs: "acme-sam[bot]" }, repos: { shop: write } }
+  - { handle: sam, name: Sam Duarte, role: developer, level: mid, identities: { vcs: "acme-sam[bot]" }, repos: { shop: write } }
 integrations:
   chat: { adapter: slack }
   vcs: { adapter: github }

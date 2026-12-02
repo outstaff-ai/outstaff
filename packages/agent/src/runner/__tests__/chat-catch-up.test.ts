@@ -18,11 +18,11 @@ const DM = "D-U0DANA0001";
 
 function team(policies?: Record<string, unknown>): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "git.acme.example/acme/app", kind: "primary" }],
-    people: [{ handle: "sam", name: "Sam", role: "developer", model: "sonnet" }],
+    people: [{ handle: "sam", name: "Sam", role: "developer", level: "mid" }],
     integrations: {
       chat: { adapter: "fake" },
       vcs: { adapter: "fake" },

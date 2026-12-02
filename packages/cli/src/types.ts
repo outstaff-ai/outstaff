@@ -8,6 +8,7 @@ import type {
   ConfigIssue,
   ConfigSource,
   GitClient,
+  Level,
   LocatedIssue,
   TeamConfig,
 } from "@outstaff/core";
@@ -129,7 +130,7 @@ export type NewPerson = {
   name: string;
   pronouns: string;
   role: string;
-  model: string;
+  level: Level;
   repos: Record<string, "read" | "write">;
   avatar?: { seed: string } | { url: string };
 };
@@ -156,4 +157,27 @@ export type OpenedTeam = {
   /** Absolute path of the ejected catalog directory. */
   dir: string;
   stockDir: string;
+};
+
+/** One person `ost migrate` moves from a model to the level their runtime adapter maps it to. */
+export type MigrationStep = {
+  handle: string;
+  role: string;
+  model: string;
+  level: Level;
+  adapter: string;
+};
+
+/** A person `ost migrate` cannot move, with what to do instead. */
+export type MigrationProblem = { handle: string; message: string };
+
+/**
+ * What `ost migrate` would do to a team file: the steps and problems, and the migrated text. Without `text` the file
+ * is not version 1; `current` says it is already the current version.
+ */
+export type MigrationPlan = {
+  steps: MigrationStep[];
+  problems: MigrationProblem[];
+  text?: string;
+  current?: boolean;
 };

@@ -331,11 +331,11 @@ Takes an offered item. Accepting twice is harmless.
 
 Sent by: agent. Answered by: `ack`, `error`.
 
-| Field        | Type   | Required | Description                                                            |
-| ------------ | ------ | -------- | ---------------------------------------------------------------------- |
-| `workItemId` | string | yes      | Id of the work item.                                                   |
-| `runtime`    | string | yes      | The runtime adapter this agent runs the item on, for example `claude`. |
-| `model`      | string | yes      | The model the person is configured with (`people[].model`).            |
+| Field        | Type   | Required | Description                                                                     |
+| ------------ | ------ | -------- | ------------------------------------------------------------------------------- |
+| `workItemId` | string | yes      | Id of the work item.                                                            |
+| `runtime`    | string | yes      | The runtime adapter this agent runs the item on, for example `claude`.          |
+| `model`      | string | yes      | The model the person's level (`people[].level`) maps to in the runtime adapter. |
 
 ### `decline`
 

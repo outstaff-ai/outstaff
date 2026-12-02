@@ -65,7 +65,12 @@ export class AdapterRegistry {
     return new Map(
       this.list().map((d) => [
         `${d.port}/${d.name}`,
-        { port: d.port, name: d.name, capabilities: [...d.capabilities] },
+        {
+          port: d.port,
+          name: d.name,
+          capabilities: [...d.capabilities],
+          ...(d.models ? { models: { ...d.models } } : {}),
+        },
       ]),
     );
   }

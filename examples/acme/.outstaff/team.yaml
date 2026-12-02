@@ -1,6 +1,6 @@
 # Synthetic example: the "acme" team does not exist. All names, handles,
 # addresses and URLs below are made up. It is used by tests and docs.
-version: 1
+version: 2
 
 team:
   name: acme
@@ -44,7 +44,7 @@ people:
     name: Priya Raman
     pronouns: she/her
     role: pm
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-priya[bot]
       chat: U0PRIYA03
@@ -56,7 +56,7 @@ people:
     name: Tomas Novak
     pronouns: he/him
     role: product
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-tomas[bot]
       chat: U0TOMAS04
@@ -68,7 +68,7 @@ people:
     name: Mira Okafor
     pronouns: she/her
     role: architect
-    model: opus
+    level: senior
     extends: [developer]
     identities:
       vcs: acme-mira[bot]
@@ -83,7 +83,7 @@ people:
     name: Leo Fischer
     pronouns: he/him
     role: designer
-    model: sonnet
+    level: mid
     identities:
       chat: U0LEO0006
       tracker: leo.fischer
@@ -91,7 +91,7 @@ people:
     name: Sam Duarte
     pronouns: they/them
     role: developer
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-sam[bot]
       chat: U0SAM0007
@@ -103,7 +103,7 @@ people:
     name: Noor Haddad
     pronouns: she/her
     role: developer
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-noor[bot]
       chat: U0NOOR008
@@ -115,7 +115,7 @@ people:
     name: Ines Varga
     pronouns: she/her
     role: reviewer
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-ines[bot]
       chat: U0INES009
@@ -126,7 +126,7 @@ people:
     name: Kofi Mensah
     pronouns: he/him
     role: devops
-    model: sonnet
+    level: mid
     identities:
       vcs: acme-kofi[bot]
       chat: U0KOFI010

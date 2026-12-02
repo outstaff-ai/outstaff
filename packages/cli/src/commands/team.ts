@@ -2,9 +2,11 @@ import {
   formatIssue,
   runtimeOf,
   validateTeam,
+  type Level,
   type LocatedIssue,
   type TeamConfig,
 } from "@outstaff/core";
+import { agentRegistry } from "@outstaff/agent";
 import { catalogIssue, loadCatalogs, roleRegistry } from "#/catalogs.js";
 import { defineCommand } from "#/define.js";
 import { issueJson, loadTeam } from "#/load.js";
@@ -48,6 +50,10 @@ const reposLines = ({ repos }: TeamConfig): string[] =>
     repos.map((r) => [r.name, r.kind, r.url, r.default_branch]),
   );
 
+/** The model the person's level maps to in their runtime adapter, as this build has it. */
+const modelOf = (adapter: string, level: Level): string =>
+  agentRegistry().get("runtime", adapter)?.models?.[level] ?? "-";
+
 function peopleLines(config: TeamConfig): string[] {
   const { people } = config;
   if (people.length === 0) {
@@ -55,13 +61,14 @@ function peopleLines(config: TeamConfig): string[] {
   }
 
   return indented(
-    ["HANDLE", "NAME", "ROLE", "RUNTIME", "MODEL", "GRANTS"],
+    ["HANDLE", "NAME", "ROLE", "LEVEL", "RUNTIME", "MODEL", "GRANTS"],
     people.map((p) => [
       p.handle,
       p.name,
       [p.role, ...(p.extends ?? [])].join("+"),
+      p.level,
       runtimeOf(config, p).adapter,
-      p.model,
+      modelOf(runtimeOf(config, p).adapter, p.level),
       pairs(p.repos) || "none",
     ]),
   );

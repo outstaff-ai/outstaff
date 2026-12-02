@@ -2,7 +2,7 @@
 
 exports[`ost init > --separate-repo writes team.yaml at the root 1`] = `
 "# Outstaff team configuration. Run \`ost validate\` after editing.
-version: 1
+version: 2
 
 team:
   name: acme-team
@@ -28,7 +28,8 @@ repos:
     kind: primary
 
 # No people yet. Add agents with \`ost hire\`, or list them here with a handle,
-# name, role, model (required, for example \`model: sonnet\`) and repo grants
+# name, role, level (required, for example \`level: mid\`; the runtime picks the
+# model from it) and repo grants
 # (for example \`product: write\`).
 people: []
 
@@ -52,7 +53,7 @@ Next: edit .outstaff/team.yaml, then run \`ost validate\`.
 
 exports[`ost init > scaffolds a valid team in an empty directory > init --separate-repo team.yaml 1`] = `
 "# Outstaff team configuration. Run \`ost validate\` after editing.
-version: 1
+version: 2
 
 team:
   name: acme-shop
@@ -77,7 +78,8 @@ repos:
     kind: primary
 
 # No people yet. Add agents with \`ost hire\`, or list them here with a handle,
-# name, role, model (required, for example \`model: sonnet\`) and repo grants
+# name, role, level (required, for example \`level: mid\`; the runtime picks the
+# model from it) and repo grants
 # (for example \`product: write\`).
 people: []
 
@@ -109,15 +111,15 @@ Repos
   docs-site      other     github.com/acme-example/docs-site      main
 
 People
-  HANDLE  NAME         ROLE                 RUNTIME           MODEL   GRANTS
-  priya   Priya Raman  pm                   claude-agent-sdk  sonnet  *:read, docs-site:write
-  tomas   Tomas Novak  product              claude-agent-sdk  sonnet  *:read, docs-site:write
-  mira    Mira Okafor  architect+developer  claude-agent-sdk  opus    shop:write, kind:baseline:read, infra:read
-  leo     Leo Fischer  designer             claude-agent-sdk  sonnet  none
-  sam     Sam Duarte   developer            claude-agent-sdk  sonnet  shop:write, kind:baseline:read
-  noor    Noor Haddad  developer            claude-agent-sdk  sonnet  shop:write, kind:baseline:read
-  ines    Ines Varga   reviewer             claude-agent-sdk  sonnet  *:read
-  kofi    Kofi Mensah  devops               claude-agent-sdk  sonnet  infra:write, shop:read
+  HANDLE  NAME         ROLE                 LEVEL   RUNTIME           MODEL   GRANTS
+  priya   Priya Raman  pm                   mid     claude-agent-sdk  sonnet  *:read, docs-site:write
+  tomas   Tomas Novak  product              mid     claude-agent-sdk  sonnet  *:read, docs-site:write
+  mira    Mira Okafor  architect+developer  senior  claude-agent-sdk  opus    shop:write, kind:baseline:read, infra:read
+  leo     Leo Fischer  designer             mid     claude-agent-sdk  sonnet  none
+  sam     Sam Duarte   developer            mid     claude-agent-sdk  sonnet  shop:write, kind:baseline:read
+  noor    Noor Haddad  developer            mid     claude-agent-sdk  sonnet  shop:write, kind:baseline:read
+  ines    Ines Varga   reviewer             mid     claude-agent-sdk  sonnet  *:read
+  kofi    Kofi Mensah  devops               mid     claude-agent-sdk  sonnet  infra:write, shop:read
 
 Integrations
   PORT       ADAPTER
@@ -135,8 +137,8 @@ exports[`ost validate > accepts the acme team cleanly 1`] = `
 "
 `;
 
-exports[`ost validate > exits 1 with file:line for a person without a model 1`] = `
-"error    .outstaff/team.yaml:90:5 people.missing_model: Person "sam" has no model. Every person needs one, for example \`model: sonnet\`.
+exports[`ost validate > exits 1 with file:line for a person without a level 1`] = `
+"error    .outstaff/team.yaml:90:5 people.missing_level: Person "sam" has no level. Every person needs one, for example \`level: mid\`: the runtime picks the model from it.
 1 error, 0 warnings
 "
 `;

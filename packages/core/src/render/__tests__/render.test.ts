@@ -417,8 +417,8 @@ describe("renderPerson", () => {
     const team = (level: Person["level"], role = "lead"): TeamConfig => ({
       ...acme,
       people: acme.people.map((p) => {
-        const { level: _l, extends: _e, ...rest } = p;
-        return p.handle === "sam" ? { ...rest, role, ...(level ? { level } : {}) } : rest;
+        const { extends: _e, ...rest } = p;
+        return p.handle === "sam" ? { ...rest, role, level } : rest;
       }),
     });
 
@@ -430,7 +430,10 @@ describe("renderPerson", () => {
     it("adds every offered level's skill up to the person's, lowest first", () => {
       expect(split(skillOf("senior")!).body).toBe("base acme\n\nmid skill\n\nsenior skill\n");
       expect(split(skillOf("mid")!).body).toBe("base acme\n\nmid skill\n");
-      expect(split(skillOf(undefined)!).body).toBe("base acme\n");
+    });
+
+    it("adds no level skill for a role without levels: there the level only picks the model", () => {
+      expect(split(skillOf("senior", "dev")!).body).toBe("skill dev\n");
     });
 
     it("adds levels to the person's own role only, not to the roles it extends", () => {
@@ -465,7 +468,6 @@ describe("renderPerson", () => {
         /level "principal", which role "lead" does not offer; it offers: mid, senior/,
       );
 
-      expect(() => skillOf("mid", "dev")).toThrow(/role "dev" does not offer; it offers no levels/);
       let error: unknown;
       try {
         skillOf("principal");

@@ -6,7 +6,7 @@ import { mergeGateCheck, mergeGateChecks, mergeRepos } from "#/doctor/merge-gate
 
 const config = (merge: Record<string, unknown> | undefined, repos: Record<string, string> = {}) => {
   const r = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [
@@ -18,7 +18,7 @@ const config = (merge: Record<string, unknown> | undefined, repos: Record<string
         handle: "sam",
         name: "Sam",
         role: "r",
-        model: "sonnet",
+        level: "mid",
         repos: { "kind:primary": "write", ...repos },
       },
     ],

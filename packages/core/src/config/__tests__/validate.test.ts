@@ -15,11 +15,17 @@ import type {
   ValidationContext,
 } from "#/index.js";
 
+const EVERY_LEVEL = { junior: "small", mid: "medium", senior: "large", principal: "huge" };
+
 const adapter = (
   port: AdapterInfo["port"],
   name: string,
   capabilities: Capability[],
-): [string, AdapterInfo] => [`${port}/${name}`, { port, name, capabilities }];
+  models: AdapterInfo["models"] = port === "runtime" ? EVERY_LEVEL : undefined,
+): [string, AdapterInfo] => [
+  `${port}/${name}`,
+  { port, name, capabilities, ...(models ? { models } : {}) },
+];
 
 const ctx = (over: Partial<ValidationContext> = {}): ValidationContext => ({
   roles: new Map<string, RoleNeeds>([
@@ -53,7 +59,7 @@ const notPeerReview = (c: TeamConfig) =>
 
 const config = (mutate: (c: any) => void = () => {}) => {
   const c: any = {
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     humans: [{ name: "Alex", identities: { vcs: "alex" } }],
     catalog: { version: "1.0.0" },
@@ -63,7 +69,7 @@ const config = (mutate: (c: any) => void = () => {}) => {
         handle: "ada",
         name: "Ada",
         role: "developer",
-        model: "sonnet",
+        level: "mid",
         identities: { vcs: "acme-ada[bot]", chat: "U0ADA", tracker: "ada" },
         repos: { app: "write" },
       },
@@ -71,7 +77,7 @@ const config = (mutate: (c: any) => void = () => {}) => {
         handle: "marcus",
         name: "Marcus",
         role: "architect",
-        model: "sonnet",
+        level: "mid",
         identities: { vcs: "acme-marcus[bot]", chat: "U0MARCUS", tracker: "marcus" },
         repos: { app: "read" },
       },
@@ -97,6 +103,61 @@ const config = (mutate: (c: any) => void = () => {}) => {
 describe("validateTeam", () => {
   it("is clean for a fully supported team", () => {
     expect(validateTeam(config(), ctx())).toEqual({ errors: [], warnings: [] });
+  });
+
+  it("errors on a level the person's runtime does not map, naming the adapter, with no fallback", () => {
+    const partial = new Map([
+      adapter("runtime", "claude-agent-sdk", ["runtime.permissions", "runtime.usage"], {
+        mid: "medium",
+      }),
+    ]);
+
+    const report = validateTeam(
+      config((c) => (c.people[1].level = "senior")),
+      ctx({ adapters: new Map(), adapterCapabilities: partial }),
+    );
+
+    expect(report.errors).toEqual([
+      {
+        path: ["people", 1, "level"],
+        code: "people.runtime_level_unmapped",
+        message:
+          'marcus has level "senior". The runtime adapter "claude-agent-sdk" has no model for level "senior"; it maps mid. There is no fallback to another level.',
+      },
+    ]);
+  });
+
+  it("errors on every level of a runtime that maps none", () => {
+    const bare = new Map([adapter("runtime", "claude-agent-sdk", ["runtime.permissions"], {})]);
+    const report = validateTeam(config(), ctx({ adapters: new Map(), adapterCapabilities: bare }));
+    expect(report.errors.map((e) => [e.path, e.message.includes("it maps no levels")])).toEqual([
+      [["people", 0, "level"], true],
+      [["people", 1, "level"], true],
+    ]);
+  });
+
+  it("errors on a level the role does not offer; a role without levels takes any", () => {
+    const roles = new Map<string, RoleNeeds>([
+      ["developer", { needs: ["vcs.pullRequests"], levels: ["mid", "senior"] }],
+      ["architect", { needs: ["knowledge.docs"], optionalNeeds: ["tracker.issues"] }],
+    ]);
+
+    const report = validateTeam(
+      config((c) => {
+        c.people[0].level = "principal";
+        c.people[1].level = "junior";
+      }),
+      ctx({ roles }),
+    );
+
+    expect(report.errors).toEqual([
+      {
+        path: ["people", 0, "level"],
+        code: "people.level_not_offered",
+        message:
+          'ada has level "principal", which role "developer" does not offer; it offers: mid, senior.',
+      },
+    ]);
   });
 
   it("errors on unknown roles only when the catalog is known", () => {
@@ -519,7 +580,7 @@ describe("validateTeam: design.canvas", () => {
 
   const team = () =>
     config((c) => {
-      c.people = [{ handle: "dina", name: "Dina", role: "designer", model: "sonnet", repos: {} }];
+      c.people = [{ handle: "dina", name: "Dina", role: "designer", level: "mid", repos: {} }];
       delete c.integrations.tracker;
     });
 
@@ -562,7 +623,7 @@ describe("validateTeam: design.canvas.read", () => {
 
   const team = (policies?: { design: { canvas: boolean } }) =>
     config((c) => {
-      c.people = [{ handle: "dev", name: "Dev", role: "developer", model: "sonnet", repos: {} }];
+      c.people = [{ handle: "dev", name: "Dev", role: "developer", level: "mid", repos: {} }];
       delete c.integrations.tracker;
       if (policies) {
         c.policies = policies as never;

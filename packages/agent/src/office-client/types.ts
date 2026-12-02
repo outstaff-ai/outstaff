@@ -15,7 +15,7 @@ import type { OfficeClient } from "#/verbs/office.types.js";
 
 export type Offer = PayloadOf<"offer">;
 
-/** What an accepted item runs on: the runtime adapter, and the model the person is configured with. */
+/** What an accepted item runs on: the runtime adapter, and the model the person's level maps to there. */
 export type RunOn = Omit<PayloadOf<"accept">, "workItemId">;
 
 /** The team config as the office sends it in the `welcome`; the agent validates it before using it. */
@@ -107,7 +107,7 @@ export interface OfficeConnection extends OfficeClient {
   /** Answers an act with what its changes did; the office stops sending it. */
   actResult(result: PayloadOf<"act_result">): Promise<void>;
 
-  /** Takes the offer, saying which runtime adapter runs it and the model the person is configured with, if any. */
+  /** Takes the offer, saying which runtime adapter runs it and the model the person's level maps to there. */
   accept(workItemId: string, on: RunOn): Promise<void>;
   decline(workItemId: string, reason: string): Promise<void>;
   progress(workItemId: string, text: string): Promise<void>;

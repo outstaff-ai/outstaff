@@ -3,7 +3,7 @@ import { loadTeamConfig, parseYaml, type ConfigIssue, type LocatedIssue } from "
 import { readFileSync } from "node:fs";
 import type { Context, GlobalOptions, Loaded } from "./types.js";
 
-const loadOptions = (ctx: Context, options: GlobalOptions) => ({
+export const loadOptions = (ctx: Context, options: GlobalOptions) => ({
   cwd: ctx.cwd,
   env: ctx.env,
   ...(options.team !== undefined ? { team: options.team } : {}),

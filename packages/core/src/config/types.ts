@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { Capability } from "#/types.js";
+import type { Capability, Level, LevelModels } from "#/types.js";
 import type { ADAPTER_PORTS, OFFICE_PORTS } from "./adapters.js";
 import type { CONFIG_CODES } from "./codes.js";
 import type { networkSchema } from "./network.js";
@@ -87,8 +87,22 @@ export type LoadResult =
 
 export type IdentityRef = { path: (string | number)[]; subject: string; value: string };
 
-export type RoleNeeds = { needs: Capability[]; optionalNeeds?: Capability[] };
-export type AdapterInfo = { port: AdapterPort; name: string; capabilities: Capability[] };
+export type RoleNeeds = {
+  needs: Capability[];
+  optionalNeeds?: Capability[];
+
+  /** The levels the role offers, lowest first; absent or empty for a role without levels. */
+  levels?: Level[];
+};
+
+export type AdapterInfo = {
+  port: AdapterPort;
+  name: string;
+  capabilities: Capability[];
+
+  /** A runtime adapter's model for each level it maps; a level missing here is unmapped. */
+  models?: LevelModels;
+};
 
 /** An adapter's check of the identities it owns (see `AdapterDefinition.validateIdentities`). */
 export type IdentityValidator = (team: TeamConfig) => ConfigWarning[];
