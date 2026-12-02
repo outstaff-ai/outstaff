@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createNoticeLinker } from "#/pipeline/notify/links.js";
 import { groupNotices, guardText, renderNotice } from "#/pipeline/notify/render.js";
 
 describe("guardText", () => {
@@ -38,13 +39,39 @@ describe("renderNotice", () => {
           need: "review",
           ticket,
           prs: [pr],
-          text: "Addressed the review on acme/app#70: own preview step and top-level env.\nAnswered the question about caching without a change.",
+          text: "Own preview step and top-level env.\nAnswered the question about caching without a change.",
         },
       ]),
     ).toBe(
       [
-        "Addressed the review on acme/app#70: own preview step and top-level env.",
+        "Own preview step and top-level env.",
         "Answered the question about caching without a change.",
+        "Ready for your review: pull request [acme/app#70](https://g/70) (checks passed on 0123456), for [ACME-91](https://t/ACME-91) Preview builds",
+      ].join("\n"),
+    );
+  });
+
+  it("links what the agent's message names bare, after taking out its mentions", () => {
+    const link = createNoticeLinker({
+      team: { repos: [{ name: "app", url: "github.acme.example/acme/app" }] },
+      vcs: { links: { pr: (r: { name: string }, n: number) => `https://g/${r.name}/${n}` } },
+    });
+
+    expect(
+      renderNotice(
+        [
+          {
+            need: "review",
+            ticket,
+            prs: [pr],
+            text: "Same step as #68, <@U0BOSS>; `#69` is next.",
+          },
+        ],
+        link,
+      ),
+    ).toBe(
+      [
+        "Same step as [#68](https://g/app/68), @U0BOSS; `#69` is next.",
         "Ready for your review: pull request [acme/app#70](https://g/70) (checks passed on 0123456), for [ACME-91](https://t/ACME-91) Preview builds",
       ].join("\n"),
     );

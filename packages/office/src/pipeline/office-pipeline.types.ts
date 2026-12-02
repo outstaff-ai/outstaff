@@ -24,8 +24,11 @@ export interface OfficePipelineOptions {
   /** The office's own tracker, read only: the links and comments the notices to humans carry. */
   tracker?: Tracker | undefined;
 
-  /** The office's code host, read only: the merge rules that say which checks a review notice waits for. */
-  vcs?: Pick<Vcs, "mergeRequirements"> | undefined;
+  /**
+   * The office's code host, read only: the merge rules that say which checks a review notice waits for, the review
+   * threads a notice lists, and the pull request links of the references a notice's text names.
+   */
+  vcs?: Pick<Vcs, "mergeRequirements" | "reviewThreads" | "links"> | undefined;
 
   /** The team's custom policies, loaded; they run after the built-in ones. */
   policies?: readonly ConfiguredPolicy[] | undefined;

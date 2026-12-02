@@ -11,6 +11,7 @@ import type {
   PendingNotices,
 } from "./notify.types.js";
 import { groupNotices, renderNotice } from "./render.js";
+import { createNoticeLinker } from "./links.js";
 import { askedInChat, tiedThread } from "./asked.js";
 import { createChecksGate } from "./checks.js";
 import { createSupersede } from "./superseded.js";
@@ -58,6 +59,7 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
   const gate = createChecksGate(opts);
   const supersede = createSupersede(opts);
   const debounceMs = debounceSeconds(team) * 1000;
+  const link = createNoticeLinker(opts);
   const timers = new Set<() => void>();
   const now = () => clock.now();
 
@@ -107,7 +109,7 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
       })),
     );
 
-    return { body: renderNotice(items), keys: groups.flatMap((g) => keysOf(p.human, g)) };
+    return { body: renderNotice(items, link), keys: groups.flatMap((g) => keysOf(p.human, g)) };
   }
 
   /** One message: in the human's direct messages (`to`), or as a reply in a chat thread with them. */

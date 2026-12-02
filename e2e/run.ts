@@ -716,9 +716,10 @@ async function main() {
     first,
     "sam",
     (text) =>
-      text.startsWith(
-        `Added the greeting ${first} asked for. Nothing else is needed from you.\n`,
-      ) &&
+      // The office links the ticket key the agent wrote bare.
+      new RegExp(
+        `^Added the greeting \\[${first}\\]\\(http[^)\\s]+/${first}\\) asked for\\. Nothing else is needed from you\\.\\n`,
+      ).test(text) &&
       // The pull request first, the ticket it is for after it.
       new RegExp(
         `\\nReady for your review: pull request \\[?acme/shop#${pr1.pr.number}\\b.*, for \\[${first}\\]\\(`,
@@ -5479,9 +5480,11 @@ async function heldForChecks() {
     key,
     "sam",
     (text) =>
+      // The office links the pull request and the ticket key the agent wrote bare.
       text.startsWith(
-        `Fixed the failing checks of pull request ${first.number}; the greeting is unchanged.\n`,
+        `Fixed the failing checks of [acme/shop#${first.number}](https://github.acme.example/acme/shop/pull/${first.number}); the greeting [${key}](`,
       ) &&
+      text.includes(`/${key}) asked for is unchanged.\n`) &&
       text.includes(`\nReady for your review: pull request `) &&
       text.includes(`(checks passed on ${short}), for [${key}](`),
     "after the green run of the fix",
