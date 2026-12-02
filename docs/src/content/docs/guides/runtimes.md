@@ -52,7 +52,7 @@ A level the person's runtime adapter does not map is an error, never a fallback 
 
 ### Moving from `model` to `level`
 
-Team files before version 2 named a model per person (`people[].model`). Version 2 removed it, and a version 1 file fails validation with a message that points here. `ost migrate` rewrites the file in place, keeping its comments: each `model` becomes the level the person's runtime adapter maps to it (for Claude, `sonnet` becomes `mid` and `opus` becomes `senior`) and `version` becomes `2`. It writes nothing when a person cannot be moved, and names them: a model no level maps to (for example a full model id instead of the alias), or a level the role does not offer yet. The stock roles offer `mid` and `senior`, so `haiku` and `fable` are reported; set those people's `level` by hand, replacing their `model`, and run `ost migrate` again.
+Team files before version 2 named a model per person (`people[].model`). Version 2 removed it, and a version 1 file fails validation with a message that points here. To move a file, set `version: 2` and replace each person's `model` with a `level` their role offers: for Claude, `sonnet` is `mid` and `opus` is `senior`. The stock roles offer `mid` and `senior`.
 
 ## What is checked per person
 

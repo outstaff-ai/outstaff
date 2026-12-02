@@ -203,29 +203,6 @@ ost upgrade
 ost upgrade --to 1.2.0
 ```
 
-## ost migrate
-
-Move a version 1 team file to version 2: each person's model becomes a level.
-
-Rewrites the team file from version 1 to version 2, keeping its comments and quoting. Each person's `model` becomes the `level` their runtime adapter maps to that model (for the Claude runtime: haiku is junior, sonnet is mid, opus is senior, fable is principal), and `version` is set to 2. A person who already has a level keeps it, and a model next to it is dropped. Nothing is written when a person cannot be moved: a model no level maps to (a full model id instead of the alias), a runtime adapter this build does not have, or a level the person's role does not offer yet (the stock roles offer mid and senior, so haiku and fable are reported). Set those people's level by hand, replacing their model, and run it again. A file that is already version 2 is left alone.
-
-```
-ost migrate
-```
-
-Exit codes:
-
-- 0: the file was migrated, or is already version 2
-- 1: the file could not be loaded or is not a local file, or a person cannot be moved; nothing was written
-
-Examples:
-
-```sh
-ost migrate
-ost migrate --team ../acme-team
-ost migrate --json
-```
-
 ## ost build
 
 Validate the team and render every person strictly; for client image builds.

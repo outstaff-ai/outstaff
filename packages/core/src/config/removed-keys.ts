@@ -16,7 +16,7 @@ export const REMOVED_TEAM_KEYS: RemovedKeys = {
     "network.adb was removed. Let the agent reach the device through the deployment's network policy (for example a Kubernetes NetworkPolicy) and declare adb under tools, with deny rules for the commands it must not run.",
   "runtime.model": `The runtime's model option was removed: there is no default model. ${MODEL_INSTEAD}`,
   "people.model":
-    "people[].model was removed in team.yaml version 2: set people[].level instead (junior, mid, senior or principal), and the person's runtime adapter picks the model from it. For the Claude runtime, sonnet is mid and opus is senior. `ost migrate` rewrites the file.",
+    "people[].model was removed in team.yaml version 2: set people[].level instead (junior, mid, senior or principal), and the person's runtime adapter picks the model from it. For the Claude runtime, sonnet is mid and opus is senior.",
   "office.pipeline": pipeline(
     "office.pipeline",
     "It always runs; remove the key. Change its policies under pipeline.policies.",

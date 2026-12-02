@@ -9,7 +9,6 @@ import { fire } from "./fire.js";
 import { hire } from "./hire.js";
 import { hostCli } from "./host-cli.js";
 import { init } from "./init.js";
-import { migrate } from "./migrate.js";
 import { policies } from "./policies.js";
 import { render } from "./render.js";
 import { roleNew } from "./role.js";
@@ -29,7 +28,6 @@ export const commands: CommandDef[] = [
   roleNew,
   diff,
   upgrade,
-  migrate,
   build,
   init,
   setup,

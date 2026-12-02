@@ -363,7 +363,7 @@ describe("parseTeamConfig", () => {
       {
         path: ["people", 1, "model"],
         code: "schema.removed_key",
-        message: expect.stringMatching(/set people\[\]\.level instead.*`ost migrate`/),
+        message: expect.stringMatching(/set people\[\]\.level instead/),
       },
     ]);
   });
@@ -378,7 +378,9 @@ describe("parseTeamConfig", () => {
     expect(bad((c) => (c.version = 1))[0]).toEqual({
       path: ["version"],
       code: "schema.invalid_value",
-      message: expect.stringContaining("Run `ost migrate` to move it to version 2"),
+      message: expect.stringContaining(
+        "Set version to 2 and replace each person's model with a level",
+      ),
     });
   });
 
