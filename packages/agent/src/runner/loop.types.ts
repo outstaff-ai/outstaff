@@ -2,7 +2,7 @@ import type { Logger, Policy, Runtime, TeamConfig, ToolKind } from "@outstaff/co
 import type { LessonCheck } from "@outstaff/protocol";
 import type { NotesReader } from "#/notes/types.js";
 import type { OfficeConnection } from "#/office-client/index.js";
-import type { ClonedRepo, Workspaces } from "#/repos/index.js";
+import type { ClonedRepo, RoundMarker, Workspaces } from "#/repos/index.js";
 import type { AgentEnv, DeclaredHandBack } from "#/verbs/types.js";
 import type { ChatRelay } from "./chat.types.js";
 import type { ProfilePublisher, SessionManager, UsageReporter } from "./types.js";
@@ -57,6 +57,12 @@ export interface WorkLoopOptions {
 
   /** Told when the work or the agent's status changes, so the chat profile follows. */
   profile?: Pick<ProfilePublisher, "changed">;
+
+  /**
+   * Marks the kind of the work item running on the work lane, for the credential commands the agent's shell starts:
+   * a peer review round gets read-only credentials. Chat sessions beside it do not change it.
+   */
+  rounds?: RoundMarker;
 
   /** The team's `policies`; `acknowledge.vcs` decides whether feedback gets a reaction. */
   policies?: TeamConfig["policies"];

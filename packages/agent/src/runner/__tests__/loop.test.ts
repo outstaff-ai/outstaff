@@ -27,7 +27,7 @@ import {
 import { FakeSocket, createManualClock } from "#/office-client/__tests__/testing.js";
 import type { ManualClientClock } from "#/office-client/types.js";
 import { fakeEnv } from "@outstaff/testing.agent";
-import type { ClonedRepo, Workspaces } from "#/repos/index.js";
+import type { ClonedRepo, RoundMarker, Workspaces } from "#/repos/index.js";
 import { JOURNAL_PROMPT } from "#/runner/journal.js";
 import { NOTHING_TO_REVIEW } from "#/runner/work-review.js";
 import type { NotesReader } from "#/notes/types.js";
@@ -262,6 +262,7 @@ describe("work loop", () => {
       tracker?: Tracker;
       repos?: ClonedRepo[];
       notes?: NotesReader;
+      rounds?: RoundMarker;
     } = {},
   ) {
     fake = fakeEnv();
@@ -1536,6 +1537,59 @@ describe("work loop", () => {
       await conn.stop();
       await running;
       expect(sentOf("handback")).toHaveLength(2);
+    });
+
+    it("marks the kind of the work-lane item for the credential commands, never a chat session's", async () => {
+      await connect();
+      const { runtime, release } = blockingRuntime();
+      const marks: string[] = [];
+      const rounds: RoundMarker = {
+        start: (kind) => marks.push(kind),
+        end: () => marks.push("end"),
+      };
+
+      start(runtime, { chatSession: sessionFor(), rounds });
+      socket.offerWith("w1", { kind: "review" });
+      await until(() => sentOf("progress").length === 1);
+      socket.offerWith("c1", { origin: true });
+      await until(() => sentOf("progress").length === 2);
+      expect(marks).toEqual(["review"]);
+      await loop.stop();
+      await conn.stop();
+      await running;
+      release();
+      expect(marks).toEqual(["review", "end"]);
+    });
+
+    it("fails an item whose kind cannot be marked, and goes on with the next", async () => {
+      await connect();
+      const { runtime, requests, release } = blockingRuntime();
+      const marks: string[] = [];
+      const rounds: RoundMarker = {
+        start: (kind) => {
+          if (kind === "review") {
+            throw new Error("disk full");
+          }
+
+          marks.push(kind);
+        },
+        end: () => marks.push("end"),
+      };
+
+      start(runtime, { rounds });
+      socket.offerWith("w1", { kind: "review" });
+      socket.offerWith("w2");
+      await until(() => sentOf("progress").length === 1);
+      expect(sentOf("fail").map((m) => m.payload)).toMatchObject([
+        { workItemId: "w1", reason: "disk full" },
+      ]);
+
+      expect(requests.map((r) => r.workItemId)).toEqual(["w2"]);
+      release();
+      await until(() => sentOf("handback").length === 1);
+      expect(marks).toEqual(["ticket", "end"]);
+      await loop.stop();
+      await conn.stop();
     });
 
     it("runs a chat session offered again while it runs once", async () => {

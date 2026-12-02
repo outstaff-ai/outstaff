@@ -1,4 +1,4 @@
-import { createAgentEnv, fileOnlySecrets } from "@outstaff/agent";
+import { createAgentEnv, fileOnlySecrets, roundKindOf } from "@outstaff/agent";
 import {
   formatCatalogIssue,
   formatIssue,
@@ -53,7 +53,10 @@ function profileOf({ config, catalogs }: TeamWithCatalogs, person: string): Prof
   return profile;
 }
 
-/** The person `OUTSTAFF_PERSON` names, with a code host built from secret files only. */
+/**
+ * The person `OUTSTAFF_PERSON` names, with a code host built from secret files only, and the kind of the work item
+ * the agent runs now, when it runs one.
+ */
 export async function actingPerson(ctx: Context, options: GlobalOptions): Promise<ActingPerson> {
   const person = actingHandle(ctx);
   const team = await loadTeamAndCatalogs(ctx, options);
@@ -69,7 +72,7 @@ export async function actingPerson(ctx: Context, options: GlobalOptions): Promis
     throw new Failure(env.unavailable?.vcs ?? "The team has no vcs adapter.");
   }
 
-  return { team: env.team, person: env.person, profile, vcs: env.vcs };
+  return { team: env.team, person: env.person, profile, vcs: env.vcs, round: roundKindOf(ctx.env) };
 }
 
 /** Prints a port or input failure and returns the exit code; rethrows anything else. */

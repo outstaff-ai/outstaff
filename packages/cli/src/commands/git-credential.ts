@@ -6,15 +6,15 @@ import { actingPerson, reportFailure } from "./acting-person.js";
 type CredentialHelper = ReturnType<typeof createCredentialHelper>;
 
 async function credentialHelper(ctx: Context, options: GlobalOptions): Promise<CredentialHelper> {
-  const { team, person, vcs, profile } = await actingPerson(ctx, options);
-  return createCredentialHelper({ team, person, vcs, profile });
+  const { team, person, vcs, profile, round } = await actingPerson(ctx, options);
+  return createCredentialHelper({ team, person, vcs, profile, round, warn: ctx.err });
 }
 
 export const gitCredential = defineCommand({
   name: "git-credential",
   summary: "Git credential helper: gives git a short-lived token for one repository.",
   description:
-    "Speaks git's credential helper protocol on standard input and output. For `get` it finds the team repository git is talking to, checks the person's grant on it and prints a short-lived token scoped to that repository and grant. `store` and `erase` do nothing, so no token is kept anywhere. Agents set it up per clone (credential.helper); you rarely run it by hand.",
+    "Speaks git's credential helper protocol on standard input and output. For `get` it finds the team repository git is talking to, checks the person's grant on it and prints a short-lived token scoped to that repository and grant. In a peer review round (a `review` or `re_review` work item) the token is read-only whatever the grant, so a push is refused, and the helper says so on standard error. `store` and `erase` do nothing, so no token is kept anywhere. Agents set it up per clone (credential.helper); you rarely run it by hand.",
   args: "<operation>",
   options: [],
   examples: [

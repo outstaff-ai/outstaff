@@ -5721,13 +5721,27 @@ async function peerReviewsPullRequest() {
   );
 
   assertEq(asked.body.includes(PEER_MUST_FIX), true, "the review says what must change");
-  assertEq(asked.commitId, opened.head.sha, "mira reviewed the head sam pushed");
   assertEq(
     logs("mira").includes(
       "This round reviews a teammate's pull request, so it does not update a pull request",
     ),
     true,
     "changing the pull request was refused in the review round",
+  );
+
+  // Her git push to the branch under review is refused by the code host: the round's credentials are read-only.
+  assertEq(
+    logs("mira").includes(
+      "this round reviews a teammate's pull request, so its credentials are read-only, whatever your grant: a push is refused",
+    ),
+    true,
+    "pushing to the branch under review was refused in the review round",
+  );
+
+  assertEq(
+    asked.commitId,
+    opened.head.sha,
+    "the branch head did not change from the reviewer: she reviewed the head sam pushed",
   );
 
   await until(`mira's request for changes woke sam on #${opened.number}`, () =>

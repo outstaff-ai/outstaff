@@ -428,7 +428,7 @@ ost explain --recent 20
 
 Git credential helper: gives git a short-lived token for one repository.
 
-Speaks git's credential helper protocol on standard input and output. For `get` it finds the team repository git is talking to, checks the person's grant on it and prints a short-lived token scoped to that repository and grant. `store` and `erase` do nothing, so no token is kept anywhere. Agents set it up per clone (credential.helper); you rarely run it by hand.
+Speaks git's credential helper protocol on standard input and output. For `get` it finds the team repository git is talking to, checks the person's grant on it and prints a short-lived token scoped to that repository and grant. In a peer review round (a `review` or `re_review` work item) the token is read-only whatever the grant, so a push is refused, and the helper says so on standard error. `store` and `erase` do nothing, so no token is kept anywhere. Agents set it up per clone (credential.helper); you rarely run it by hand.
 
 ```
 ost git-credential <operation>
@@ -450,7 +450,7 @@ printf 'protocol=https\nhost=github.com\npath=acme-example/shop.git\n' | ost git
 
 Runs the code host's CLI (gh for GitHub) with a short-lived token for one repository.
 
-The credential wrapper agents run the code host's CLI through: the agent puts a wrapper named like the CLI first on its PATH, which calls this. It finds the team repository the call acts on (`-R`, else the repository of the working directory), checks the person's grant on it, gets a short-lived token for it from the vcs adapter and runs the real CLI with the token in that one process's environment. Nothing is stored. The permission policy decides which of the CLI's commands an agent may run; the App's permissions are the limit.
+The credential wrapper agents run the code host's CLI through: the agent puts a wrapper named like the CLI first on its PATH, which calls this. It finds the team repository the call acts on (`-R`, else the repository of the working directory), checks the person's grant on it, gets a short-lived token for it from the vcs adapter (read-only in a peer review round, whatever the grant) and runs the real CLI with the token in that one process's environment. Nothing is stored. The permission policy decides which of the CLI's commands an agent may run; the App's permissions are the limit.
 
 ```
 ost host-cli [args...]
