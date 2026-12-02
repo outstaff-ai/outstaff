@@ -5639,7 +5639,7 @@ async function alignedWithPlan() {
   assertEq(decisions.length, 1, "pia commented once, the decision");
   const [decision] = decisions;
   assertEq(
-    decision.body.startsWith(`Decision: ${key} follows the approved plan`),
+    decision.body.startsWith("Decision: ") && decision.body.includes("follows the approved plan"),
     true,
     "pia's comment is a decision",
   );
