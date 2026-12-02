@@ -11,3 +11,6 @@ modes:
     when: A design or solution needs checking against the requirements.
   - name: clarify
     when: Someone asks what is in or out of scope.
+levels:
+  mid: { skill: mid.md }
+  senior: { skill: senior.md }

@@ -8,8 +8,9 @@ The catalog of agent roles and skills that ship with Outstaff, as plain content 
 roles/<role>/role.yaml   name, title, summary,
                          permissions (readonly|docs|code|infra), needs,
                          optional_needs, modes[{name, when}],
-                         extends[], files {skill: SKILL.md}
+                         extends[], levels {<level>: {skill}}, files {skill: SKILL.md}
 roles/<role>/SKILL.md    the role's skill (the renderer adds name + description front matter; a description in the file wins over the role summary)
+roles/<role>/<level>.md  a level's skill (mid.md, senior.md), added after SKILL.md for people at that level and above
 process/*.md  references/*.md  templates/*.md
 profiles/                reserved
 ```

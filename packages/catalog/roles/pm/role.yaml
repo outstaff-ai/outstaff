@@ -25,3 +25,6 @@ modes:
     when: A teammate handed a ticket back as blocked.
   - name: retro
     when: An initiative is done and the team should record what it learned.
+levels:
+  mid: { skill: mid.md }
+  senior: { skill: senior.md }
