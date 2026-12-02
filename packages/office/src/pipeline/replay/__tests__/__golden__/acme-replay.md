@@ -87,7 +87,7 @@ How to read it:
 
 | # | Event | Decisions |
 | - | - | - |
-| 39 | `chat.message` chat D0SAM by U0ADA0001 | wake sam (chat): _U0ADA0001 wrote to you in chat. Answer in the thread. If they ask for work, decide how it fits your queue._ |
+| 39 | `chat.message` chat D0SAM by U0ADA0001 | wake sam (chat): _U0ADA0001 wrote to you in chat. Answer in the thread; a reply in a thread is about what the thread is about. If they ask for work, decide how it fits your queue._ |
 | 40 | `chat.message` chat D0SAM by kofi | (drop: no policy matched) |
 
 ## Comments on a design document

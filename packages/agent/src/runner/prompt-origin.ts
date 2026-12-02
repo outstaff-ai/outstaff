@@ -14,11 +14,12 @@ function originIntro(kind: OfferedWorkItem["kind"], who: string, doc: DocPath): 
 }
 
 function aboutLine(about: About): string {
+  const on = about.on ? `, on ${about.on}` : "";
   if (about.state === "finished") {
-    return `This is a reply in the thread of your earlier work item ${about.id} (${about.title}), which you handed back. Its ticket, pull request and journal are listed above. Continue that ticket instead of filing a new one: for a follow-up, a correction or more of the same work, run \`ost work attach <its ticket or pull request> --confirmed\` (the human is directing that very work); it reopens or re-queues the work. File a new ticket only for clearly new work. Answer a question yourself.`;
+    return `This is a reply in the thread of your earlier work item ${about.id} (${about.title})${on}, which you handed back, and it is about that work. Its ticket, pull request and journal are listed above. Continue that ticket instead of filing a new one: for a follow-up, a correction or more of the same work, run \`ost work attach <its ticket or pull request> --confirmed\` (the human is directing that very work); it reopens or re-queues the work. File a new ticket only for clearly new work. Answer a question yourself.`;
   }
 
-  return `This is a reply in the thread of your running work item ${about.id} (${about.title}). Its ticket, pull request and journal are listed above. The running work does not see the reply: answer a question yourself; for an instruction about that work, attach it with \`ost work attach <its ticket or pull request> --confirmed\` (the human is directing that very work), and your agent says it will be picked up when the current round ends.`;
+  return `This is a reply in the thread of your running work item ${about.id} (${about.title})${on}, and it is about that work. Its ticket, pull request and journal are listed above. The running work does not see the reply: answer a question yourself; for an instruction about that work, attach it with \`ost work attach <its ticket or pull request> --confirmed\` (the human is directing that very work), and your agent says it will be picked up when the current round ends.`;
 }
 
 function sharedFileLines(

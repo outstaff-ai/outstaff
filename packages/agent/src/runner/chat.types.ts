@@ -131,3 +131,24 @@ export interface ReportTarget {
   thread?: string;
   mention: string;
 }
+
+/** The conversation of a chat item, apart: what is answered, the thread it is in, and the rest of the conversation. */
+export interface ChatSections {
+  /** The message being answered: the requester's latest. */
+  answered?: ChatMessage;
+
+  /**
+   * For a reply in a thread: the thread's other messages, oldest first, starting with the one that started it. For a
+   * message that started a thread: the replies to it.
+   */
+  thread: ChatMessage[];
+
+  /** The answered message started the thread, so `thread` holds only its replies. */
+  started: boolean;
+
+  /** Messages of the thread left out between its first message and the latest ones. */
+  omitted: number;
+
+  /** The conversation's messages outside the thread, before the answered one, oldest first. */
+  outside: ChatMessage[];
+}

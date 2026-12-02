@@ -126,6 +126,7 @@ function originOf(
   const about = work && {
     id: work.id,
     title: work.title,
+    ...(work.subject ? { on: work.subject.ref } : {}),
     state: running ? ("running" as const) : ("finished" as const),
   };
 

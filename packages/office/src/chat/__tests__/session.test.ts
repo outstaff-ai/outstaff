@@ -100,10 +100,10 @@ describe("chat sessions the pipeline queues", () => {
       kind: "review_feedback",
       title: "review feedback: PR #4",
       trigger: "human",
+      subject: { type: "pr", ref: "acme/app#4" },
     });
 
     await store!.addItemRefs(work.id, [
-      { type: "pr", ref: "acme/app#4", role: "subject", source: "s" },
       { type: "chat_thread", ref: "D-1:1600.1", role: "trigger", source: "s" },
     ]);
 
@@ -112,6 +112,7 @@ describe("chat sessions the pipeline queues", () => {
     expect((await readOrigin(store!, session.id))?.about).toEqual({
       id: work.id,
       title: "review feedback: PR #4",
+      on: "acme/app#4",
       state: "running",
     });
 
@@ -155,6 +156,24 @@ describe("chat sessions the pipeline queues", () => {
     expect(
       (await store!.listItemRefs(third.id)).filter((r) => r.type === "pr").map((r) => r.ref),
     ).toEqual(["acme/app#4"]);
+  });
+
+  it("names no ticket or pull request for running work on neither", async () => {
+    const session = await item();
+    const work = await store!.enqueue({
+      person: "kofi",
+      kind: "question",
+      title: "question: the cache size",
+      trigger: "agent",
+    });
+
+    await store!.upsertSubject("chat_thread", "D-1:1600.1", { itemId: work.id });
+    await openChatSession(store!, session, { ...m, thread: "1600.1" });
+    expect((await readOrigin(store!, session.id))?.about).toEqual({
+      id: work.id,
+      title: "question: the cache size",
+      state: "running",
+    });
   });
 
   it("goes on with the conversation of the session that answered in the thread before, but not someone else's", async () => {

@@ -615,7 +615,7 @@ describe("chat relay", () => {
         /^- \[2030-01-01 00:00 UTC, 3 h ago\] Dana: earlier question about billing$/m,
       );
 
-      expect(text).toContain("They are past messages and may be out of date");
+      expect(text).toContain("Earlier messages are past ones and may be out of date");
     });
 
     it("has nothing for an item that is not a chat request", async () => {
