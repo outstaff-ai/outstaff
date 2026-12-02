@@ -235,6 +235,16 @@
               "minLength": 1
             }
           },
+          "level": {
+            "description": "Level this agent works at, one its role offers (junior, mid, senior or principal). It picks the role's skill for that level; it never changes repo access or permissions.",
+            "type": "string",
+            "enum": [
+              "junior",
+              "mid",
+              "senior",
+              "principal"
+            ]
+          },
           "model": {
             "type": "string",
             "minLength": 1,

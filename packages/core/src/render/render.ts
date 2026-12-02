@@ -3,8 +3,10 @@ import { CAPABILITY_PORT } from "#/capabilities.js";
 import { CATALOG_CODES, CatalogError } from "#/catalog/codes.js";
 import { buildContext } from "#/catalog/context.js";
 import type { Catalog, CatalogDoc, CatalogIssue, CatalogRole } from "#/catalog/types.js";
+import { LEVELS, levelsUpTo } from "#/levels.js";
 import { renderCached } from "./render-docs.js";
 import type {
+  DocEntry,
   DocRendering,
   RenderedWorkdir,
   RenderPersonOptions,
@@ -84,12 +86,14 @@ function renderWith(options: RenderPersonOptions, cache: RoleCache): RenderedWor
       .toSorted((a, b) => a.name.localeCompare(b.name)),
   });
 
+  const levels = levelDocs(person, role);
+  issues.push(...levels.issues);
   const rendering: DocRendering = { cache, context, workdir };
   const out = new Map<string, string>();
-  for (const [path, doc, skillOf] of docsOf(order, merged)) {
-    const hit = renderCached(rendering, path, doc, skillOf);
+  for (const entry of docsOf(order, merged, levels)) {
+    const hit = renderCached(rendering, entry);
     if (typeof hit === "string") {
-      out.set(path, hit);
+      out.set(entry.path, hit);
     } else {
       issues.push(...hit);
     }
@@ -102,6 +106,7 @@ function renderWith(options: RenderPersonOptions, cache: RoleCache): RenderedWor
   return {
     files: new Map([...out].toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
     role: person.role,
+    level: person.level ?? null,
     extends: order.slice(1),
     profile: role.permissions,
     warnings: missingCapabilities(role, person.role, context.integrations.has),
@@ -132,8 +137,11 @@ function personAndRole(
   return { person, role };
 }
 
-const unknownRole = (message: string): CatalogIssue => ({
-  code: CATALOG_CODES.unknownRole,
+const unknownRole = (message: string): CatalogIssue =>
+  teamIssue(CATALOG_CODES.unknownRole, message);
+
+const teamIssue = (code: string, message: string): CatalogIssue => ({
+  code,
   message,
   file: "team.yaml",
   line: 1,
@@ -171,18 +179,52 @@ function roleOrder(
   return { order, issues };
 }
 
-/** The files a person gets: a skill per role in order, then the references, templates and process documents. */
-function docsOf(order: string[], merged: Merged): [string, CatalogDoc, CatalogRole?][] {
-  const skills = order.flatMap((name): [string, CatalogDoc, CatalogRole][] => {
+/** The level skills a person's role adds, lowest first, and the cache key suffix they make. */
+type LevelDocs = { docs: CatalogDoc[]; key: string; issues: CatalogIssue[] };
+
+/** The skill of every level the role offers up to the person's; an issue when the role does not offer it. */
+function levelDocs(person: Person, role: CatalogRole): LevelDocs {
+  const level = person.level;
+  if (!level) {
+    return { docs: [], key: "", issues: [] };
+  }
+
+  const offered = LEVELS.filter((l) => role.levelSkills[l]);
+  if (!offered.includes(level)) {
+    const has = offered.length ? `it offers: ${offered.join(", ")}` : "it offers no levels";
+    return {
+      docs: [],
+      key: "",
+      issues: [
+        teamIssue(
+          CATALOG_CODES.levelNotOffered,
+          `Person "${person.handle}" has level "${level}", which role "${person.role}" does not offer; ${has}.`,
+        ),
+      ],
+    };
+  }
+
+  const docs = levelsUpTo(level, offered).map((l) => role.levelSkills[l]!);
+  return { docs, key: `@${level}`, issues: [] };
+}
+
+/**
+ * The files a person gets: a skill per role in order, then the references, templates and process
+ * documents. The person's own role's skill is followed by the skills of their levels.
+ */
+function docsOf(order: string[], merged: Merged, levels: LevelDocs): DocEntry[] {
+  const skills = order.flatMap((name, i): DocEntry[] => {
     const r = merged.roles[name];
-    return r ? [[`skills/${name}/SKILL.md`, r.skill, r]] : [];
+    const path = `skills/${name}/SKILL.md`;
+    const own = i === 0 ? levels : { docs: [], key: "" };
+    return r ? [{ path, key: path + own.key, docs: [r.skill, ...own.docs], skillOf: r }] : [];
   });
 
   const docs = (["references", "templates", "process"] as const).flatMap((kind) =>
-    Object.entries(merged[kind]).map(([name, doc]): [string, CatalogDoc] => [
-      `${kind}/${name}.md`,
-      doc,
-    ]),
+    Object.entries(merged[kind]).map(([name, doc]): DocEntry => {
+      const path = `${kind}/${name}.md`;
+      return { path, key: path, docs: [doc] };
+    }),
   );
 
   return [...skills, ...docs];

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CAPABILITIES } from "#/capabilities.js";
+import { LEVELS } from "#/levels.js";
 
 const d = (description: string) => ({ description });
 const SLUG = /^[a-z][a-z0-9-]*$/;
@@ -34,6 +35,14 @@ export const roleSchema = z
       .default([])
       .meta(d("Named ways of working and when each applies.")),
     extends: z.array(slug).optional().meta(d("Roles whose skills are included in this one.")),
+    levels: z
+      .partialRecord(z.enum(LEVELS), z.strictObject({ skill: markdownFile }))
+      .optional()
+      .meta(
+        d(
+          "Levels this role offers, each with the skill file it adds. A person at a level gets the role's skill, then the skill of every offered level up to theirs, lowest first. Without it, the role has no levels.",
+        ),
+      ),
     files: z
       .strictObject({
         skill: markdownFile.default("SKILL.md"),

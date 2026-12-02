@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { Level } from "#/types.js";
 import type { CATALOG_CODES } from "./codes.js";
 import type { PORTS } from "./context.js";
 import type { roleSchema } from "./role.js";
@@ -16,7 +17,14 @@ export type CatalogIssue = {
 export type Role = z.output<typeof roleSchema>;
 
 export type CatalogDoc = { name: string; file: string; text: string };
-export type CatalogRole = Role & { dir: string; skill: CatalogDoc };
+export type CatalogRole = Role & {
+  dir: string;
+  skill: CatalogDoc;
+
+  /** The skill each offered level adds, by level; empty for a role without levels. */
+  levelSkills: Partial<Record<Level, CatalogDoc>>;
+};
+
 export type Catalog = {
   /** From `<dir>/package.json`, or the `version` option. */
   version: string;
@@ -58,7 +66,7 @@ export type RenderOptions = { file?: string };
  *   repos.list[] {name,url,kind,default_branch,checks[],conventions,instructions[]}, repos.primary (null when none),
  *                  repos.has_checks (true when any repo lists checks),
  *                  repos.has_conventions (true when any repo has conventions text)
- *   people.list[] {handle,name,pronouns,role,role_title,role_summary,model},
+ *   people.list[] {handle,name,pronouns,role,role_title,role_summary,level,model},
  *   people.byRole.<role>[] (a key, possibly empty, for every catalog role)
  *   roles[] {name,title,summary,people[]} for every catalog role; people is the
  *                  same list as people.byRole.<name>, so a template can nest it
@@ -97,6 +105,9 @@ export type PersonContext = {
   /** Title and one-line summary from the role's role.yaml; "" if not in the catalog. */
   role_title: string;
   role_summary: string;
+
+  /** The person's level; "" when they have none. */
+  level: string;
   model: string;
 };
 

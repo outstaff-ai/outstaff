@@ -308,6 +308,40 @@ describe("loadCatalog errors", () => {
     );
   });
 
+  it("loads a role's levels with a skill each, and none for a role without them", () => {
+    const yaml = GOOD_ROLE + "levels:\n  senior: { skill: senior.md }\n  mid: { skill: mid.md }\n";
+    const c = loadCatalog(
+      make({
+        ...role("dev", yaml),
+        "roles/dev/mid.md": "m",
+        "roles/dev/senior.md": "s",
+        ...role("qa"),
+      }),
+    );
+
+    const dev = c.roles.dev!;
+    expect(Object.keys(dev.levelSkills)).toEqual(["mid", "senior"]);
+    expect(dev.levelSkills.senior).toMatchObject({ name: "dev/skill.senior", text: "s" });
+    expect(dev.skill.name).toBe("dev/skill");
+    expect(c.roles.qa!.levelSkills).toEqual({});
+  });
+
+  it("rejects an unknown level, a missing level skill and a path outside the role", () => {
+    const unknown = issuesOf(make(role("dev", GOOD_ROLE + "levels:\n  staff: { skill: s.md }\n")));
+    expect(unknown[0]?.code).toMatch(/^catalog\./);
+    expect(unknown[0]?.line).toBe(6);
+
+    const missing = issuesOf(make(role("dev", GOOD_ROLE + "levels:\n  mid: { skill: mid.md }\n")));
+    expect(missing[0]).toMatchObject({ code: "catalog.missing_file", line: 6 });
+    expect(missing[0]?.message).toContain("mid.md");
+
+    const outside = issuesOf(
+      make(role("dev", GOOD_ROLE + "levels:\n  mid: { skill: ../x/mid.md }\n")),
+    );
+
+    expect(outside[0]?.message).toContain("inside the role directory");
+  });
+
   it("reports template syntax errors in any markdown file", () => {
     const i = issuesOf(
       make({

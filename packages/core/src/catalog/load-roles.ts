@@ -3,13 +3,14 @@ import { join } from "node:path";
 import { toConfigIssues } from "#/config/issues.js";
 import { REMOVED_ROLE_KEYS } from "#/config/removed-keys.js";
 import { parseYaml } from "#/config/locate.js";
+import { LEVELS } from "#/levels.js";
 import { CATALOG_CODES } from "./codes.js";
 import type { Loading } from "./loading.js";
 import { roleSchema } from "./role.js";
 import type { CatalogDoc, CatalogRole } from "./types.js";
 
 type Locate = ReturnType<typeof parseYaml>["locate"];
-type Role = Omit<CatalogRole, "dir" | "skill">;
+type Role = Omit<CatalogRole, "dir" | "skill" | "levelSkills">;
 
 /** Where a role was read from: its name, its folder, its role.yaml and positions in that file. */
 type RoleSource = { name: string; dir: string; file: string; locate: Locate };
@@ -56,9 +57,10 @@ function loadRole(l: Loading, name: string, dir: string, loaded: LoadedRoles): v
     );
   }
 
-  const skill = loadSkill(l, role, source);
-  if (skill) {
-    loaded.roles[name] = { ...role, dir, skill };
+  const skill = loadSkill(l, role.files.skill, ["files", "skill"], source);
+  const levelSkills = loadLevelSkills(l, role, source);
+  if (skill && levelSkills) {
+    loaded.roles[name] = { ...role, dir, skill, levelSkills };
   }
 }
 
@@ -102,18 +104,46 @@ function readRole(
   }
 }
 
-function loadSkill(l: Loading, role: Role, source: RoleSource): CatalogDoc | undefined {
-  const file = join(source.dir, role.files.skill);
+/** A skill file of the role, named `<role>/skill` or `<role>/skill.<level>`; `path` locates it in role.yaml. */
+function loadSkill(
+  l: Loading,
+  name: string,
+  path: string[],
+  source: RoleSource,
+): CatalogDoc | undefined {
+  const file = join(source.dir, name);
   if (existsSync(file)) {
-    return l.doc(`${source.name}/skill`, file);
+    const level = path[0] === "levels" ? `.${path[1]}` : "";
+    return l.doc(`${source.name}/skill${level}`, file);
   }
 
   l.add(
     CATALOG_CODES.missingFile,
-    `Missing skill file "${role.files.skill}".`,
+    `Missing skill file "${name}".`,
     source.file,
-    source.locate({ path: ["files", "skill"], code: "", message: "" }),
+    source.locate({ path, code: "", message: "" }),
   );
+}
+
+/** The skill file of every level the role offers, in level order; undefined when one is missing. */
+function loadLevelSkills(
+  l: Loading,
+  role: Role,
+  source: RoleSource,
+): CatalogRole["levelSkills"] | undefined {
+  const out: CatalogRole["levelSkills"] = {};
+  let complete = true;
+  for (const level of LEVELS) {
+    const entry = role.levels?.[level];
+    const doc = entry && loadSkill(l, entry.skill, ["levels", level, "skill"], source);
+    if (doc) {
+      out[level] = doc;
+    }
+
+    complete &&= !entry || doc !== undefined;
+  }
+
+  return complete ? out : undefined;
 }
 
 function checkExtends(l: Loading, { roles, sources }: LoadedRoles): void {
