@@ -13,3 +13,6 @@ modes:
     when: A built interface needs checking against the design.
   - name: spec
     when: Developers need a precise spec for states, copy or behavior.
+levels:
+  mid: { skill: mid.md }
+  senior: { skill: senior.md }

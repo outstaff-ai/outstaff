@@ -10,3 +10,6 @@ modes:
     when: A pull request is waiting for a review.
   - name: re-review
     when: The author answered your threads or pushed changes.
+levels:
+  mid: { skill: mid.md }
+  senior: { skill: senior.md }

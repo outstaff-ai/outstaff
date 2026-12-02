@@ -202,6 +202,47 @@ describe("golden output per acme person", () => {
     expect([...new Set(dangling)]).toEqual([]);
   });
 
+  describe("levels of the stock roles", () => {
+    const roles = Object.keys(real.roles);
+    const skillAt = (r: string, level: "mid" | "senior") => {
+      const team: TeamConfig = {
+        ...acme,
+        people: acme.people.map((p) => ({ ...p, role: r, extends: undefined, level })),
+      };
+
+      const { files } = renderPerson({ team, handle: team.people[0]!.handle, catalog: real });
+      return files.get(`skills/${r}/SKILL.md`)!;
+    };
+
+    it("covers the seven roles", () => {
+      expect(roles.toSorted()).toEqual([
+        "architect",
+        "designer",
+        "developer",
+        "devops",
+        "pm",
+        "product",
+        "reviewer",
+      ]);
+    });
+
+    it.each(roles)("%s offers mid and senior, senior adding its text after mid's", (r) => {
+      expect(Object.keys(real.roles[r]!.levelSkills)).toEqual(["mid", "senior"]);
+      const mid = skillAt(r, "mid");
+      const senior = skillAt(r, "senior");
+      expect(mid).toContain("## Level: mid-level");
+      expect(mid).not.toContain("## Level: senior");
+      expect(senior.indexOf("## Level: senior")).toBeGreaterThan(
+        senior.indexOf("## Level: mid-level"),
+      );
+    });
+
+    it.each(roles)("%s level skills name no model", (r) => {
+      const texts = Object.values(real.roles[r]!.levelSkills).map((d) => d.text);
+      expect(texts.filter((t) => /\b(haiku|sonnet|opus|fable)\b/i.test(t))).toEqual([]);
+    });
+  });
+
   it("tells every designer to view a canvas before publishing and to answer document threads", () => {
     const team = {
       ...acme,
