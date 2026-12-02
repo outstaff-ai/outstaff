@@ -15,6 +15,8 @@ const ANSWERED = "The message you are answering:";
 const THREAD =
   "It is a reply in a thread. A reply in a thread is about the thread's subject, the ticket, pull request or question its first message names, unless it plainly says otherwise: act on that subject, and do not ask which one is meant. The thread, oldest first, starting with the message that started it, which is what the thread is about:";
 
+const REPLIES = "It started a thread. The replies to it, oldest first:";
+
 const OUTSIDE_THREAD =
   "Earlier messages of this conversation, outside the thread, oldest first. They are not part of the thread, and the reply is not about them:";
 
@@ -45,7 +47,7 @@ function sectionLines(s: ChatSections, at: Date): string[] {
 
   const parts = [
     s.answered ? [ANSWERED, line(s.answered)] : [],
-    thread.length ? [THREAD, ...thread] : [],
+    thread.length ? [s.started ? REPLIES : THREAD, ...thread] : [],
     s.outside.length ? [thread.length ? OUTSIDE_THREAD : EARLIER, ...s.outside.map(line)] : [],
   ].filter((p) => p.length > 0);
 
@@ -53,7 +55,7 @@ function sectionLines(s: ChatSections, at: Date): string[] {
 }
 
 /** The chat item's conversation, read from the chat: the thread it came from, and the conversation around it. */
-async function conversation({ chat, historyLimit }: ChatContextDeps, origin: Origin) {
+async function conversation({ chat, historyLimit }: ChatContextDeps, offer: Offer, origin: Origin) {
   // The whole thread, so its first message is there however long it is.
   const inThread = await chat.history(origin.channel, {
     thread: origin.thread,
@@ -68,6 +70,7 @@ async function conversation({ chat, historyLimit }: ChatContextDeps, origin: Ori
     thread: origin.thread,
     requester: origin.requester.id,
     limit: historyLimit,
+    joins: origin.direct && offer.workItem.kind === "chat",
   });
 }
 
@@ -84,7 +87,7 @@ export async function chatContext(
 
   const sections: string[] = [];
   try {
-    sections.push(...sectionLines(await conversation(deps, origin), now()));
+    sections.push(...sectionLines(await conversation(deps, offer, origin), now()));
   } catch (e) {
     log.warn("could not read the chat history", { error: reason(e) });
   }

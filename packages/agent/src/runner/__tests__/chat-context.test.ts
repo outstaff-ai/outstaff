@@ -14,10 +14,10 @@ const THREAD = "It is a reply in a thread.";
 const OUTSIDE = "Earlier messages of this conversation, outside the thread, oldest first.";
 const EARLIER = "Earlier messages of this conversation, oldest first:";
 
-const offerIn = (thread: string, channel = DIRECT): Offer => ({
+const offerIn = (thread: string, { channel = DIRECT, kind = "chat" } = {}): Offer => ({
   workItem: {
     id: "c1",
-    kind: "chat",
+    kind,
     title: "Chat",
     priority: 0,
     trigger: "human",
@@ -25,7 +25,7 @@ const offerIn = (thread: string, channel = DIRECT): Offer => ({
       channel,
       thread,
       requester: { id: ADA.authorId, name: ADA.authorName },
-      direct: true,
+      direct: channel === DIRECT,
       participant: true,
     },
   },
@@ -126,6 +126,37 @@ describe("chat context", () => {
 
     expect(text).not.toContain(THREAD);
     expect(text).not.toContain(OUTSIDE);
+  });
+
+  it("answers the message that started the thread in a channel, or for work filed from a direct message", async () => {
+    const channel = "C-shop";
+    const said = (text: string) => chat.seed.inbound({ channel, ...ADA, text });
+    const asked = await said("Can someone fix the footer?");
+    await said("Unrelated: lunch at noon");
+    expect(conversationOf(await chatContext(deps, offerIn(asked.id, { channel })))).toEqual([
+      ANSWERED,
+      `- Ada: ${asked.text}`,
+    ]);
+
+    const filed = await ada("Fix the footer");
+    await ada("And the header, separately");
+    expect(
+      conversationOf(await chatContext(deps, offerIn(filed.id, { kind: "assigned" }))),
+    ).toEqual([ANSWERED, `- Ada: ${filed.text}`]);
+  });
+
+  it("gives the replies to the message answered when it started a thread, without it twice", async () => {
+    const asked = await ada("Fix the footer");
+    await chat.post(DIRECT, "Filed ACME-80 for it.", { thread: asked.id });
+    const text = await chatContext(deps, offerIn(asked.id, { kind: "assigned" }));
+    expect(conversationOf(text)).toEqual([
+      ANSWERED,
+      `- Ada: ${asked.text}`,
+      "It started a thread.",
+      "- bot (agent): Filed ACME-80 for it.",
+    ]);
+
+    expect(text).not.toContain(THREAD);
   });
 
   it("leaves out messages written after the one answered", async () => {

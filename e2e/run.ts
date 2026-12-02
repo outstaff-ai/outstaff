@@ -5527,7 +5527,13 @@ async function approvedInNoticeThread(newer: string) {
     s.chat.posts.find((p: Json) => p.agent === "sam" && p.thread === older.id),
   );
 
-  assertSays(answer.text, `approval of ${key},`, "the answer names the ticket the thread is about");
+  // The chat links the ticket key to the tracker.
+  assertEq(
+    new RegExp(`approval of \\[?${key}\\b`).test(answer.text),
+    true,
+    `the answer names ${key}, the ticket the thread is about: ${answer.text}`,
+  );
+
   assertEq(
     answer.text.includes(newer),
     false,

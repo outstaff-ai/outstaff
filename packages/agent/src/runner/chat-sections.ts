@@ -20,28 +20,55 @@ function cut(messages: ChatMessage[], root: string, limit: number) {
   return { thread: [...first, ...kept], omitted: rest.length - kept.length };
 }
 
+/** Where a chat item came from, to sort its conversation. */
+interface Where {
+  thread: string;
+  requester: string;
+  limit: number;
+
+  /**
+   * A chat session in a direct message, where later top-level messages join the first one's session: the latest of
+   * them is the one answered.
+   */
+  joins: boolean;
+}
+
+/**
+ * The message answered: the requester's latest reply in the thread, else the message that started it, or in a direct
+ * message's chat session their latest top-level message since.
+ */
+function answeredIn(inThread: ChatMessage[], top: ChatMessage[], where: Where) {
+  const root = inThread.find((m) => m.id === where.thread);
+  const since = where.joins
+    ? top.filter((m) => topLevel(m) && (!root || m.at >= root.at)).toSorted(byTime)
+    : [];
+
+  return (
+    latestBy(
+      inThread.filter((m) => m.id !== where.thread),
+      where.requester,
+    ) ??
+    latestBy(since, where.requester) ??
+    root
+  );
+}
+
 /**
  * Sorts a chat item's conversation into its sections. `inThread` is the thread the item came from, oldest first; `top`
- * the latest top-level messages of the conversation. The answered message is the requester's latest reply in the
- * thread, else (a top-level message) their latest top-level one. Only a message in a thread with other messages has a
- * thread section.
+ * the latest top-level messages of the conversation. Only a message in a thread with other messages has a thread
+ * section.
  */
 export function chatSections(
   inThread: ChatMessage[],
   top: ChatMessage[],
-  where: { thread: string; requester: string; limit: number },
+  where: Where,
 ): ChatSections {
-  const replies = inThread.filter((m) => m.id !== where.thread);
-  const answered =
-    latestBy(replies, where.requester) ??
-    latestBy(top.filter(topLevel).toSorted(byTime), where.requester) ??
-    inThread.find((m) => m.id === where.thread);
-
-  // A thread is shown when the answered message is in it with others; it is left out of it unless it started it.
+  const answered = answeredIn(inThread, top, where);
   const reply = inThread.length > 1 && inThread.some((m) => m.id === answered?.id);
+  const started = reply && answered?.id === where.thread;
   const { thread, omitted } = reply
     ? cut(
-        inThread.filter((m) => m.id !== answered?.id || m.id === where.thread),
+        inThread.filter((m) => m.id !== answered?.id),
         where.thread,
         where.limit,
       )
@@ -56,5 +83,5 @@ export function chatSections(
     .filter((m) => topLevel(m) && !seen.has(m.id) && (!answered || m.at < answered.at))
     .toSorted(byTime);
 
-  return { ...(answered ? { answered } : {}), thread, omitted, outside };
+  return { ...(answered ? { answered } : {}), thread, started, omitted, outside };
 }
