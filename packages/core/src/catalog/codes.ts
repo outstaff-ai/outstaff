@@ -19,6 +19,7 @@ export const CATALOG_CODES = {
   notScalar: "catalog.not_scalar",
   notIterable: "catalog.not_iterable",
   frontMatterInvalid: "catalog.front_matter_invalid",
+  levelNotOffered: "catalog.level_not_offered",
 } as const;
 
 export function formatCatalogIssue(issue: CatalogIssue): string {

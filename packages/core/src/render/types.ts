@@ -1,5 +1,12 @@
-import type { Catalog, CatalogContext, CatalogIssue, CatalogRole } from "#/catalog/types.js";
+import type {
+  Catalog,
+  CatalogContext,
+  CatalogDoc,
+  CatalogIssue,
+  CatalogRole,
+} from "#/catalog/types.js";
 import type { TeamConfig } from "#/config/types.js";
+import type { Level } from "#/types.js";
 
 export type RenderWarning = { code: string; message: string };
 
@@ -7,6 +14,9 @@ export type RenderedWorkdir = {
   /** Relative path (forward slashes) to text; keys are sorted. */
   files: Map<string, string>;
   role: string;
+
+  /** The person's level, whose skills were added to the role's; null when they have none. */
+  level: Level | null;
 
   /** Extra roles whose skills were rendered, in render order. */
   extends: string[];
@@ -45,6 +55,12 @@ export type RenderToDirOptions = RenderPersonOptions & {
 
 /** Rendered output by path: rendered text, or the issues that rendering it raised. */
 export type RoleCache = Map<string, string | CatalogIssue[]>;
+
+/**
+ * One output file: where it goes, its cache key (people whose files share a key get the same text),
+ * and the documents it joins, in order. `skillOf` is set for a role's skill.
+ */
+export type DocEntry = { path: string; key: string; docs: CatalogDoc[]; skillOf?: CatalogRole };
 
 /** What every document of one person renders with, and the output shared between people. */
 export type DocRendering = {

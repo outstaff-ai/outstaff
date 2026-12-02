@@ -529,6 +529,14 @@ Extra catalog roles or skill bundles layered on top of the role.
 - Optional
 - Minimum length 1
 
+### people[].level
+
+Level this agent works at, one its role offers (junior, mid, senior or principal). It picks the role's skill for that level; it never changes repo access or permissions.
+
+- Type: `string`
+- Optional
+- Allowed values: `junior`, `mid`, `senior`, `principal`
+
 ### people[].model
 
 LLM model this agent runs on, as the runtime adapter names it, for example "sonnet". Required: there is no default model.

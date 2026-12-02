@@ -15,6 +15,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import { loadCatalog } from "#/catalog/load.js";
 import { parseTeamConfig } from "#/config/parse.js";
 import type { TeamConfig } from "#/config/types.js";
+
+type Person = TeamConfig["people"][number];
 import { EXAMPLE_CATALOG_DIR, readAcmeTeam } from "@outstaff/testing.core";
 import { renderPerson, renderTeam, RenderError } from "#/render/render.js";
 import { renderToDir } from "#/render/write.js";
@@ -354,6 +356,95 @@ describe("renderPerson", () => {
     it("reports an unknown extended role", () => {
       expect(() => renderPerson({ team: team(["ghost"]), handle: "sam", catalog })).toThrow(
         /extends unknown role "ghost"/,
+      );
+    });
+  });
+
+  describe("levels", () => {
+    const levels = "levels:\n  mid: { skill: mid.md }\n  senior: { skill: senior.md }\n";
+    const catalog = loadCatalog(
+      make({
+        ...roleFiles("lead", levels + "extends: [qa]\n", "base {{ team.name }}"),
+        "roles/lead/mid.md": "mid skill",
+        "roles/lead/senior.md": "senior skill",
+        ...roleFiles("qa", "levels:\n  mid: { skill: mid.md }\n"),
+        "roles/qa/mid.md": "qa mid skill",
+        ...roleFiles("dev"),
+      }),
+    );
+
+    const team = (level: Person["level"], role = "lead"): TeamConfig => ({
+      ...acme,
+      people: acme.people.map((p) => {
+        const { level: _l, extends: _e, ...rest } = p;
+        return p.handle === "sam" ? { ...rest, role, ...(level ? { level } : {}) } : rest;
+      }),
+    });
+
+    const skillOf = (level: Person["level"], role = "lead") =>
+      renderPerson({ team: team(level, role), handle: "sam", catalog }).files.get(
+        `skills/${role}/SKILL.md`,
+      );
+
+    it("adds every offered level's skill up to the person's, lowest first", () => {
+      expect(split(skillOf("senior")!).body).toBe("base acme\n\nmid skill\n\nsenior skill\n");
+      expect(split(skillOf("mid")!).body).toBe("base acme\n\nmid skill\n");
+      expect(split(skillOf(undefined)!).body).toBe("base acme\n");
+    });
+
+    it("adds levels to the person's own role only, not to the roles it extends", () => {
+      const r = renderPerson({ team: team("senior"), handle: "sam", catalog });
+      expect(r.level).toBe("senior");
+      expect(split(r.files.get("skills/qa/SKILL.md")!).body).toBe("skill qa\n");
+    });
+
+    it("renders each level once per role and level across the team", () => {
+      const levelled: TeamConfig = {
+        ...acme,
+        people: acme.people.map((p, i) => ({
+          ...p,
+          role: "lead",
+          extends: undefined,
+          level: i % 2 ? "mid" : "senior",
+        })),
+      };
+
+      const out = renderTeam({ team: levelled, catalog });
+      const bodies = new Set(
+        [...out.values()].map((w) => split(w.files.get("skills/lead/SKILL.md")!).body),
+      );
+
+      expect(bodies).toEqual(
+        new Set(["base acme\n\nmid skill\n", "base acme\n\nmid skill\n\nsenior skill\n"]),
+      );
+    });
+
+    it("rejects a level the role does not offer, naming the levels it does", () => {
+      expect(() => skillOf("principal")).toThrow(
+        /level "principal", which role "lead" does not offer; it offers: mid, senior/,
+      );
+
+      expect(() => skillOf("mid", "dev")).toThrow(/role "dev" does not offer; it offers no levels/);
+      let error: unknown;
+      try {
+        skillOf("principal");
+      } catch (e) {
+        error = e;
+      }
+
+      expect((error as RenderError).issues[0]?.code).toBe("catalog.level_not_offered");
+    });
+
+    it("reports template errors in a level's skill at its own file", () => {
+      const broken = loadCatalog(
+        make({
+          ...roleFiles("lead", "levels:\n  mid: { skill: mid.md }\n"),
+          "roles/lead/mid.md": "ok\n{{ nope }}",
+        }),
+      );
+
+      expect(() => renderPerson({ team: team("mid"), handle: "sam", catalog: broken })).toThrow(
+        /lead\/mid\.md:2:1 catalog\.unknown_placeholder/,
       );
     });
   });

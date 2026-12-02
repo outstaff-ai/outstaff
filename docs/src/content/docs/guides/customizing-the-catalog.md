@@ -100,6 +100,20 @@ people:
 
 `ost validate` accepts the role like any stock one, `ost render` and `ost build` render it, and the template context lists it in `roles[]` and `people.byRole`, so other roles' skills can mention it. A role can also list other roles in `extends` to include their skills.
 
+### Levels
+
+A role can offer levels, so people with the same role can work at different seniority. The levels are fixed and ordered: `junior`, `mid`, `senior`, `principal`. In `role.yaml`, `levels` lists the ones the role offers, each with a skill file in the role's folder:
+
+```yaml
+levels:
+  mid: { skill: mid.md }
+  senior: { skill: senior.md }
+```
+
+A person picks one with `level` in `team.yaml`. Their role's skill is the role's `SKILL.md`, then the skill of every offered level up to theirs, lowest first: a `senior` developer gets `SKILL.md`, `mid.md` and `senior.md`. Levels apply to the person's own role, not to the roles it extends. A level the role does not offer stops `ost render` and `ost build` with `catalog.level_not_offered`. A person without `level` gets only `SKILL.md`.
+
+Skill text names the level ("senior developer"), never a model. A level never changes repository access or permissions. The person's `model` still picks the model the agent runs on.
+
 ### A role that needs extra tools
 
 `role.yaml` picks one of the stock tool bundles, and permissions grant commands from those bundles. Tools the base images do not ship go into your own image, built `FROM` the Outstaff image:

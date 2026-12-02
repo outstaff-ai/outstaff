@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LEVELS } from "#/levels.js";
 import { toolsSchema } from "#/permissions/schema.js";
 import { adapterRefSchema } from "./integrations-schema.js";
 import { networkSchema } from "./network.js";
@@ -36,6 +37,14 @@ export const peopleSchema = z
       .array(z.string().min(1))
       .optional()
       .meta(d("Extra catalog roles or skill bundles layered on top of the role.")),
+    level: z
+      .enum(LEVELS)
+      .optional()
+      .meta(
+        d(
+          "Level this agent works at, one its role offers (junior, mid, senior or principal). It picks the role's skill for that level; it never changes repo access or permissions.",
+        ),
+      ),
     model: z
       .string()
       .min(1)
