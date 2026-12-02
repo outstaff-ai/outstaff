@@ -1779,12 +1779,30 @@ async function* aboutWork(
   return done ?? (yield* attachToPr(talk, latest));
 }
 
-/** A chat message about the agent's notes or for a teammate, or the round with a teammate's answer. */
+/**
+ * An approval written in a thread approves what the thread is about: the ticket its first message names, whatever
+ * other notices the conversation holds outside the thread. Undefined for any other message.
+ */
+function approvalInThread(ctx: ItemContext, latest: string): string | undefined {
+  const key = /\b[A-Z][A-Z0-9]*-\d+\b/.exec(ctx.threadStart?.text ?? "")?.[0];
+  return key && /\bconsider it approved\b/i.test(latest)
+    ? `Taking this as your approval of ${key}, the ticket this thread is about.`
+    : undefined;
+}
+
+/**
+ * An approval in a thread, a chat message about the agent's notes or for a teammate, or the round with a teammate's
+ * answer.
+ */
 async function* notesOrTeammate(
   ctx: ItemContext,
   latest: string,
 ): AsyncGenerator<Action, string | undefined, string> {
-  return (yield* notes(ctx, latest)) ?? (yield* teammateInChat(ctx, latest));
+  return (
+    approvalInThread(ctx, latest) ??
+    (yield* notes(ctx, latest)) ??
+    (yield* teammateInChat(ctx, latest))
+  );
 }
 
 /**

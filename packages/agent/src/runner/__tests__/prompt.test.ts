@@ -405,14 +405,17 @@ describe("buildWorkPrompt reply in the thread of running work", () => {
             requester: { id: "U1", name: "Dana" },
             direct: true,
             participant: true,
-            about: { id: "w3", title: "assigned: ACME-1", state: "running" },
+            about: { id: "w3", title: "assigned: ACME-1", on: "ACME-1", state: "running" },
           },
         },
       },
       { resumed: false },
     );
 
-    expect(prompt).toContain("reply in the thread of your running work item w3 (assigned: ACME-1)");
+    expect(prompt).toContain(
+      "reply in the thread of your running work item w3 (assigned: ACME-1), on ACME-1, and it is about that work.",
+    );
+
     expect(prompt).toContain("ost work attach");
   });
 });

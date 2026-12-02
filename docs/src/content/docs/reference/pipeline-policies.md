@@ -71,7 +71,7 @@ When:
 Instruction:
 
 ```text
-{{actor.id}} wrote to you in chat. Answer in the thread. If they ask for work, decide how it fits your queue.
+{{actor.id}} wrote to you in chat. Answer in the thread; a reply in a thread is about what the thread is about. If they ask for work, decide how it fits your queue.
 ```
 
 ### review_to_author

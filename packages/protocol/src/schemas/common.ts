@@ -68,6 +68,11 @@ export const chatOriginSchema = z.strictObject({
     .strictObject({
       id: z.string().min(1),
       title: z.string(),
+      on: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("The ticket key or pull request the work is on, when it is on one."),
       state: z
         .enum(["running", "finished"])
         .describe("Whether the work is still running or was handed back, done or canceled."),

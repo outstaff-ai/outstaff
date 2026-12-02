@@ -123,3 +123,33 @@ describe("a teammate pinged from chat", () => {
     ).not.toContain("Noted, thanks.");
   });
 });
+
+describe("an approval in a notice's thread", () => {
+  const notice = (key: string) => ({
+    from: "Sam",
+    agent: true,
+    text: `Design for ${key} is ready for your review.`,
+  });
+
+  const approval = {
+    from: "Ada",
+    agent: false,
+    text: "The design looks good, consider it approved",
+  };
+
+  it("approves the ticket the thread is about, not the latest notice outside it", async () => {
+    const r = await play(
+      SCRIPTS["chat"]!({
+        ...base,
+        kind: "chat",
+        conversation: [notice("SHOP-61"), notice("SHOP-80"), notice("SHOP-75"), approval],
+        threadStart: notice("SHOP-75"),
+      }),
+    );
+
+    expect(r).toEqual({
+      done: [],
+      text: "Taking this as your approval of SHOP-75, the ticket this thread is about.",
+    });
+  });
+});

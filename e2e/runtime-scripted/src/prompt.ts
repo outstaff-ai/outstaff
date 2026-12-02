@@ -32,8 +32,11 @@ export interface ItemContext {
   /** For a chat session: the files the requester shared, as downloaded into scratch. */
   files?: { path: string; mimetype: string; name: string }[];
 
-  /** For a chat session: the messages of the conversation, oldest first. */
+  /** For a chat session: the messages of the conversation, the one answered last. */
   conversation?: { from: string; agent: boolean; text: string }[];
+
+  /** For a chat session answering a reply in a thread: the message that started the thread. */
+  threadStart?: { from: string; agent: boolean; text: string };
 
   /** The answer a PM's `Unblocked: <answer>` comment gives, among the ticket comments the wake carries. */
   unblocked?: string;
@@ -199,22 +202,42 @@ function parseShared(prompt: string): Pick<ItemContext, "files"> {
   return shared.length ? { files: shared } : {};
 }
 
-// "Recent messages of this conversation..." then `- Name: text` or `- Name (agent): text`, one per message; a message's
-// later lines are indented under it.
-function parseConversation(prompt: string): Pick<ItemContext, "conversation"> {
-  const recent = /^Recent messages of this conversation[^\n]*\n((?:(?:- |  )[^\n]*\n?)+)/m.exec(
+type Message = NonNullable<ItemContext["conversation"]>[number];
+
+/**
+ * The messages listed under a section's label of the chat context: `- Name: text` or `- Name (agent): text`, one per
+ * message; a message's later lines are indented under it.
+ */
+function sectionMessages(prompt: string, label: RegExp): Message[] {
+  const list = new RegExp(`^${label.source}[^\\n]*\\n((?:(?:- |  )[^\\n]*\\n?)+)`, "m").exec(
     prompt,
   )?.[1];
 
-  const conversation = recent
-    ?.trim()
+  return (list ?? "")
+    .trim()
     .split(/\n(?=- )/)
     .map((m) => m.replaceAll("\n  ", "\n"))
     .map((line) => /^- (.+?)( \(agent\))?: ([\s\S]*)$/.exec(line))
     .filter((m) => m !== null)
     .map((m) => ({ from: m[1]!, agent: m[2] !== undefined, text: m[3]! }));
+}
 
-  return conversation?.length ? { conversation } : {};
+/**
+ * The chat context's sections: the earlier messages outside the thread, the thread, then the message answered, as one
+ * conversation in that order; and the thread's first message, which says what the thread is about.
+ */
+function parseConversation(prompt: string): Pick<ItemContext, "conversation" | "threadStart"> {
+  const thread = sectionMessages(prompt, /It is a reply in a thread\./);
+  const conversation = [
+    ...sectionMessages(prompt, /Earlier messages of this conversation/),
+    ...thread,
+    ...sectionMessages(prompt, /The message you are answering:/),
+  ];
+
+  return {
+    ...(conversation.length ? { conversation } : {}),
+    ...(thread[0] ? { threadStart: thread[0] } : {}),
+  };
 }
 
 function parseAbout(prompt: string): Pick<ItemContext, "about"> {
