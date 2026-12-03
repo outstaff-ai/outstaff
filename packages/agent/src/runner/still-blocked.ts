@@ -17,16 +17,19 @@ const CHECKED = new Set<DeclaredHandBack>(["done", "silent"]);
 
 /**
  * The ticket of a round that resumes it after a block, else undefined. Not a chat request, nor a round on a pull
- * request (one in review waits on the human), nor any other kind: a review hand-off, a PM's unblock round, a mention
- * or a question leave the ticket with whom they found it.
+ * request (one in review waits on the human), nor a comment on a blocked ticket the agent holds (the PM holds one to
+ * unblock it), nor any other kind: a review hand-off, a PM's unblock round, a mention or a question leave the ticket
+ * with whom they found it.
  */
 export function resumedTicket({ workItem }: Offer): string | undefined {
-  const { kind, subject, ticketStatus, origin } = workItem;
+  const { kind, subject, ticketStatus, origin, assignedToYou } = workItem;
   if (origin || subject?.type !== "ticket" || !RESUMING.has(kind)) {
     return undefined;
   }
 
-  return kind === "unblocked" || ticketStatus === "blocked" ? subject.ref : undefined;
+  // A comment on a blocked ticket the agent holds is one it holds to unblock for a teammate (the PM), not its own.
+  const resumes = kind === "unblocked" || (ticketStatus === "blocked" && !assignedToYou);
+  return resumes ? subject.ref : undefined;
 }
 
 const named = (m: Member) => `${m.name}${m.username ? ` (@${m.username})` : ""}`;
@@ -49,7 +52,7 @@ function stillHeld(issue: Issue): string | undefined {
 
 /** What `ost handback` answers, once, when the ticket the round resumes is still blocked or with a human. */
 export const stillBlockedRefusal = (key: string, what: string): string =>
-  `Not handed back yet: ${key} ${what}. If the work goes on, move it to active and assign it to yourself (\`ost ticket move ${key} active\`, \`ost ticket assign ${key} me\`), or to whoever owns the work now; when it goes on in sub-tickets, ${key} is their active parent, and yours. Then hand back again. If something is still missing, say what on the ticket and hand back blocked. You are asked this once per round.`;
+  `Not handed back yet: ${key} ${what}. If the work goes on, assign it to yourself (or to whoever owns the work now) and move it to active (\`ost ticket assign ${key} me\`, \`ost ticket move ${key} active\`); when it goes on in sub-tickets, ${key} is their active parent, and yours. Then hand back again. If something is still missing, say what on the ticket and hand back blocked. You are asked this once per round.`;
 
 /**
  * The round's check that the ticket it resumes is not left blocked on a human. In a round that resumes a ticket the

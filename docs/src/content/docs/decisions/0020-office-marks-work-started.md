@@ -5,7 +5,7 @@ sidebar:
   order: 20
 ---
 
-**Status:** accepted. Replaces the point of [0018](/decisions/0018-pipeline-only/) that a woken agent takes its ticket back and moves it to active itself.
+**Status:** accepted. Replaces the point of [0018](/decisions/0018-pipeline-only/) that a woken agent takes its ticket back and moves it to active itself. Amended by [0035](/decisions/0035-agent-takes-back-a-ticket-it-blocked/): a comment's round on a blocked ticket is left to the agent.
 
 ## Context
 

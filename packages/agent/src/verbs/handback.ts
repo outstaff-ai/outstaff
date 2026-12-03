@@ -40,6 +40,7 @@ export const handBack = defineVerb({
 
     const refused =
       item.lessons.check(input.nothingToKeep) ?? (await item.ticket.check(input.status));
+
     if (refused) {
       throw new PortError("invalid", refused);
     }

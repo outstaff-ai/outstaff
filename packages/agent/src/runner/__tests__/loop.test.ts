@@ -444,12 +444,15 @@ describe("work loop", () => {
       expect((await retry("Still blocked on review.", undefined, "active")).status).toBe("done");
     });
 
-    it("stays silent when said so in a comment's round on it: the ticket stays blocked with whom it is", async () => {
+    it("stays silent when said so in a comment's round on it, after the one refusal: the ticket stays blocked with whom it is", async () => {
       await connect();
+      const refusals: string[] = [];
       const runtime: Runtime = {
         async *run(req) {
           const tool = req.tools.find((t) => t.name === "handback")!;
-          await tool.handler({ status: "silent" }, { workItemId: "w1" });
+          const silent = () => tool.handler({ status: "silent" }, { workItemId: "w1" });
+          await silent().catch((e: unknown) => void refusals.push(String(e)));
+          await silent();
           yield { type: "finished", ok: true, text: "Nothing for me." };
         },
       };
@@ -461,8 +464,10 @@ describe("work loop", () => {
         status: "blocked",
         labels: [],
       });
-      socket.offerWith("w1", { kind: "ticket_comment", ticketStatus: "blocked" });
+
+      socket.offerWith("w1", { kind: "ticket_comment", ticketStatus: "blocked", ticket: "SHOP-1" });
       await until(() => sentOf("handback").length === 1);
+      expect(refusals).toEqual([expect.stringContaining("SHOP-1 is still blocked")]);
       expect((sentOf("handback")[0]!.payload as { status: string }).status).toBe("silent");
     });
 

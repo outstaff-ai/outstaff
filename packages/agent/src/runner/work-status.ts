@@ -1,6 +1,7 @@
 import type { Tracker } from "@outstaff/core";
 import type { Offer } from "#/office-client/index.js";
 import { anyBlocked } from "./blocked.js";
+import { resumedTicket } from "./still-blocked.js";
 import { CHAT_KIND } from "./work-setup.js";
 import type { WorkerContext } from "./loop.types.js";
 import type { HandBackStatus, ItemRun } from "./work.types.js";
@@ -33,11 +34,11 @@ const untouchedBlocked = (
 const ON_BLOCKED_WORK = new Set(["unblock", "reconcile"]);
 
 /**
- * A silent hand-back of a ticket the round found blocked, which its start left alone (a comment that asks nothing on
- * a ticket blocked on the human, say): it stays silent, leaving the ticket blocked with whom it is.
+ * A silent hand-back in a round that resumes a ticket the agent blocked, which its start left alone (a comment that
+ * asks nothing on a ticket blocked on the human, say): it stays silent, leaving the ticket blocked with whom it is.
  */
 const silentOnBlocked = (offer: Offer, item: ItemRun["item"]) =>
-  item.declared() === "silent" && offer.workItem.ticketStatus === "blocked";
+  item.declared() === "silent" && resumedTicket(offer) !== undefined;
 
 /** Whether a ticket blocked in the tracker that the agent did not move makes the hand-back blocked. */
 const untouchedCounts = (offer: Offer, item: ItemRun["item"]) =>
@@ -47,7 +48,7 @@ const untouchedCounts = (offer: Offer, item: ItemRun["item"]) =>
  * What a finished run is handed back as. An open question makes it wait, except in a chat session: its reply goes to
  * the requester now, and the answer comes back in a follow-up chat round in the same thread. A ticket the agent left blocked, or a ticket
  * that is blocked in the tracker at the end of a run that moved nothing, was not got past: a blocked hand-back,
- * whatever the final message says, unless it was said silent on a ticket the round found blocked. A round to unblock a
+ * whatever the final message says, unless it was said silent in a round that resumes a ticket the agent blocked. A round to unblock a
  * teammate's ticket counts only the agent's own move.
  */
 export async function handBackStatus(

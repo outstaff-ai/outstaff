@@ -62,6 +62,8 @@ describe("resumedTicket", () => {
       expect(resumedTicket(offer(kind))).toBeUndefined();
     }
 
+    // The PM holds a teammate's blocked ticket to unblock it: a human's comment there is not her own work resumed.
+    expect(resumedTicket(offer("ticket_comment", { assignedToYou: true }))).toBeUndefined();
     const onPr = { subject: { type: "pr", ref: "git.acme.example/acme/app#1" } };
     expect(resumedTicket(offer("ticket_comment", onPr))).toBeUndefined();
     const fromChat = { origin: { kind: "chat" } } as unknown as Partial<WorkItem>;
@@ -75,7 +77,7 @@ describe("the ticket check", () => {
     const log = silentLog();
     const check = createTicketCheck(offer("ticket_comment"), t, new Map(), log);
     expect(await check.check("done")).toBe(
-      "Not handed back yet: ACME-1 is still blocked and assigned to Ada Admin (@ada-admin), a human. If the work goes on, move it to active and assign it to yourself (`ost ticket move ACME-1 active`, `ost ticket assign ACME-1 me`), or to whoever owns the work now; when it goes on in sub-tickets, ACME-1 is their active parent, and yours. Then hand back again. If something is still missing, say what on the ticket and hand back blocked. You are asked this once per round.",
+      "Not handed back yet: ACME-1 is still blocked and assigned to Ada Admin (@ada-admin), a human. If the work goes on, assign it to yourself (or to whoever owns the work now) and move it to active (`ost ticket assign ACME-1 me`, `ost ticket move ACME-1 active`); when it goes on in sub-tickets, ACME-1 is their active parent, and yours. Then hand back again. If something is still missing, say what on the ticket and hand back blocked. You are asked this once per round.",
     );
 
     expect(log.infos).toEqual([
@@ -91,6 +93,7 @@ describe("the ticket check", () => {
       await tracker("blocked", "agent"),
       new Map(),
     );
+
     expect(await blocked.check("silent")).toMatch(
       /^Not handed back yet: ACME-1 is still blocked\. /,
     );
@@ -100,6 +103,7 @@ describe("the ticket check", () => {
       await tracker("active", "human"),
       new Map(),
     );
+
     expect(await human.check("done")).toMatch(
       /^Not handed back yet: ACME-1 is still assigned to Ada Admin \(@ada-admin\), a human, in active\. /,
     );
@@ -118,6 +122,7 @@ describe("the ticket check", () => {
         await tracker(status, holder),
         new Map(),
       );
+
       expect(await check.check("done")).toBeUndefined();
     }
 
@@ -141,6 +146,7 @@ describe("the ticket check", () => {
     expect(
       await createTicketCheck(offer("ticket_comment"), undefined, new Map()).check("done"),
     ).toBeUndefined();
+
     const missing = offer("ticket_comment", { subject: { type: "ticket", ref: "ACME-404" } });
     expect(await createTicketCheck(missing, t, new Map()).check("done")).toBeUndefined();
   });
