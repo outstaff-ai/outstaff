@@ -53,7 +53,7 @@ const items = async (
   params: Params<"items">,
 ): Promise<LinkResponse> => ({
   id,
-  result: await findItems(opts.store, params ?? {}),
+  result: await findItems(opts.store, params ?? {}, opts.links),
 });
 
 const activity = async (
@@ -66,7 +66,7 @@ const activity = async (
 });
 
 async function item(opts: OfficeLinkOptions, id: string, itemId: string): Promise<LinkResponse> {
-  const found = await findItem(opts.store, itemId);
+  const found = await findItem(opts.store, itemId, opts.links);
   return found
     ? { id, result: { item: found.item, traces: found.traces.map((t) => present(t, opts)) } }
     : error(id, "not_found", `No work item ${itemId}.`);

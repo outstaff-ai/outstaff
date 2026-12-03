@@ -132,6 +132,7 @@ describe("the office link", () => {
       kind: "assigned",
       title: "assigned: ACME-1",
       trigger: "human",
+      subject: { type: "ticket", ref: "ACME-1" },
     });
 
     start();
@@ -164,7 +165,14 @@ describe("the office link", () => {
     });
 
     expect(await dash.request({ method: "item", params: { id: item.id } })).toMatchObject({
-      result: { item: { id: item.id, status: "queued" }, traces: [] },
+      result: {
+        item: {
+          id: item.id,
+          status: "queued",
+          urls: { ticket: "https://tracker.acme.example/issue/ACME-1" },
+        },
+        traces: [],
+      },
     });
 
     await store.upsertSubject(ITEM_EVENTS_SUBJECT, item.id, ["vcs:2"]);
@@ -180,7 +188,16 @@ describe("the office link", () => {
     });
 
     expect(await dash.request({ method: "items", params: { status: "queued" } })).toMatchObject({
-      result: { items: [{ id: item.id, status: "queued", scheduledBy: null }] },
+      result: {
+        items: [
+          {
+            id: item.id,
+            status: "queued",
+            scheduledBy: null,
+            urls: { ticket: "https://tracker.acme.example/issue/ACME-1" },
+          },
+        ],
+      },
     });
 
     expect(await dash.request({ method: "items" })).toMatchObject({
@@ -338,6 +355,7 @@ describe("the office link", () => {
       kind: "ci_failed",
       title: "ci",
       trigger: "automation",
+      subject: { type: "ticket", ref: "ACME-7" },
     });
 
     online = [];
@@ -349,9 +367,14 @@ describe("the office link", () => {
       [queued.id, "queued"],
     ]);
 
+    expect(dash.of("item").map((m) => m.payload.urls)).toEqual([
+      {},
+      { ticket: "https://tracker.acme.example/issue/ACME-7" },
+    ]);
+
     expect(dash.of("item").map((m) => [m.payload.title, m.payload.subject])).toEqual([
       ["t", null],
-      ["ci", null],
+      ["ci", { type: "ticket", ref: "ACME-7" }],
     ]);
 
     expect(dash.of("people")[1]!.payload.people[0]).toMatchObject({

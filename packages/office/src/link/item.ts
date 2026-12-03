@@ -4,7 +4,8 @@ import type { Trace } from "#/pipeline/trace.types.js";
 import { itemUsageOf, runUsageOf } from "#/usage/index.js";
 import { chatLinks } from "./chat-links.js";
 import { scheduledBy as reasonOf } from "./items.js";
-import type { LinkStore } from "./link.types.js";
+import type { LinkStore, SubjectLinks } from "./link.types.js";
+import { itemUrls } from "./urls.js";
 
 const LATEST = 5;
 const CLIP = 500;
@@ -13,18 +14,20 @@ const CLIP = 500;
 export async function findItem(
   store: LinkStore,
   id: string,
+  links: SubjectLinks = {},
 ): Promise<{ item: LinkItem; traces: Trace[] } | undefined> {
   const item = await store.getItem(id);
   if (!item) {
     return undefined;
   }
 
-  const [runs, journal, scheduledBy, events, chat] = await Promise.all([
+  const [runs, journal, scheduledBy, events, chat, urls] = await Promise.all([
     store.listRuns(id),
     store.readJournal(id),
     reasonOf(store, id),
     store.getSubject(ITEM_EVENTS_SUBJECT, id),
     chatLinks(store, item),
+    itemUrls(store, links, item.subject),
   ]);
 
   const usage =
@@ -40,6 +43,7 @@ export async function findItem(
       kind: item.kind,
       title: item.title,
       subject: item.subject,
+      urls,
       person: item.person,
       status: item.status,
       priority: item.priority,

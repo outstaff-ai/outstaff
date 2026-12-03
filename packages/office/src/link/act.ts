@@ -99,6 +99,6 @@ export async function act(opts: OfficeLinkOptions, id: string, p: Params): Promi
     externalId: `${p.action}:${item.id}:${at.slice(0, 16)}`,
   });
 
-  const found = await findItem(opts.store, item.id);
+  const found = await findItem(opts.store, item.id, opts.links);
   return { id, result: { item: found!.item } };
 }

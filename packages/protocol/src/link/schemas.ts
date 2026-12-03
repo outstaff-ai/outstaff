@@ -2,7 +2,7 @@ import { z } from "zod";
 import { actParamsSchema, actResultSchema } from "./act.js";
 import { itemSchema, itemSummarySchema, linkRoleSchema, personSchema } from "./entities.js";
 import { traceSchema } from "./trace.js";
-import { itemSubjectSchema, time } from "./fields.js";
+import { itemSubjectSchema, itemUrlsSchema, time } from "./fields.js";
 import { healthSchema } from "./health.js";
 import {
   periodUsageParamsSchema,
@@ -267,6 +267,7 @@ const payloads = {
     kind: z.string(),
     title: z.string(),
     subject: itemSubjectSchema,
+    urls: itemUrlsSchema.optional(),
     status: itemSchema.shape.status,
     updatedAt: time,
   }),

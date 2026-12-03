@@ -3,7 +3,8 @@ import type { WakeReason } from "#/pipeline/live/live.types.js";
 import { WAKE_SUBJECT } from "#/pipeline/live/wake.js";
 import type { RunUsageRow, WorkItem } from "#/store/types.js";
 import { itemUsageOf } from "#/usage/index.js";
-import type { ItemFilter, LinkStore } from "./link.types.js";
+import type { ItemFilter, LinkStore, SubjectLinks } from "./link.types.js";
+import { itemUrls } from "./urls.js";
 
 /** The pipeline policy and event that queued an item, when the live pipeline did. */
 export async function scheduledBy(store: Pick<LinkStore, "getSubject">, id: string) {
@@ -14,6 +15,7 @@ export async function scheduledBy(store: Pick<LinkStore, "getSubject">, id: stri
 /** A work item without its runs and journal; `usage` holds the usage rows of its runs. */
 export const summary = async (
   store: Pick<LinkStore, "getSubject">,
+  links: SubjectLinks,
   i: WorkItem,
   usage: readonly RunUsageRow[],
 ): Promise<LinkItemSummary> => ({
@@ -21,6 +23,7 @@ export const summary = async (
   kind: i.kind,
   title: i.title,
   subject: i.subject,
+  urls: await itemUrls(store, links, i.subject),
   person: i.person,
   status: i.status,
   priority: i.priority,
@@ -32,7 +35,11 @@ export const summary = async (
 });
 
 /** Work items newest first, by when they were created; `before` is the time cursor of the next page. */
-export async function findItems(store: LinkStore, f: ItemFilter): Promise<LinkResultOf<"items">> {
+export async function findItems(
+  store: LinkStore,
+  f: ItemFilter,
+  links: SubjectLinks = {},
+): Promise<LinkResultOf<"items">> {
   const limit = f.limit ?? 50;
   const matching = await store.listItems({
     ...(f.person ? { person: f.person } : {}),
@@ -50,7 +57,7 @@ export async function findItems(store: LinkStore, f: ItemFilter): Promise<LinkRe
     page.length === 0 ? [] : await store.listRunUsage({ workItemIds: page.map((i) => i.id) });
 
   const ownUsage = (i: WorkItem) => usage.filter((u) => u.workItemId === i.id);
-  const items = await Promise.all(page.map((i) => summary(store, i, ownUsage(i))));
+  const items = await Promise.all(page.map((i) => summary(store, links, i, ownUsage(i))));
   const total = matching.length;
   return page.length < all.length ? { items, total, nextBefore: cut! } : { items, total };
 }
