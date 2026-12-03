@@ -64,7 +64,7 @@ describe("office connection", () => {
   it("names its running items in the hello after a reconnect, and stops beating for one the office dropped", async () => {
     await connectUp({ heartbeatMs: 1000 });
     for (const id of ["w1", "w2"]) {
-      const accept = conn.accept(id, { runtime: "claude", model: "opus" });
+      const accept = conn.accept(id, { runtime: "claude", level: "senior", model: "opus" });
       current().reply(current().last(), "ack");
       await accept;
     }
@@ -253,7 +253,7 @@ describe("office connection", () => {
 
   it("sends heartbeats with the active item and reconnects when the office misses two in a row", async () => {
     await connectUp({ heartbeatMs: 1000 });
-    const accept = conn.accept("w1", { runtime: "claude", model: "opus" });
+    const accept = conn.accept("w1", { runtime: "claude", level: "senior", model: "opus" });
     current().reply(current().last(), "ack");
     await accept;
 
@@ -472,7 +472,7 @@ describe("office connection", () => {
 
     it("turns error replies into port errors", async () => {
       await connectUp();
-      const p = conn.accept("nope", { runtime: "claude", model: "sonnet" });
+      const p = conn.accept("nope", { runtime: "claude", level: "mid", model: "sonnet" });
       current().reply(current().last(), "error", {
         code: "unknown_item",
         message: "No such item.",
@@ -532,9 +532,9 @@ describe("office connection", () => {
     it("takes or gives back an offer only while connected", async () => {
       await connectUp();
       current().drop();
-      await expect(conn.accept("w1", { runtime: "claude", model: "opus" })).rejects.toThrow(
-        /Not connected/,
-      );
+      await expect(
+        conn.accept("w1", { runtime: "claude", level: "senior", model: "opus" }),
+      ).rejects.toThrow(/Not connected/);
 
       await expect(conn.decline("w1", "busy")).rejects.toThrow(/Not connected/);
     });

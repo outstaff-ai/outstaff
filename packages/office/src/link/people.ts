@@ -1,8 +1,8 @@
 import { WAKE_SUBJECT } from "#/pipeline/live/wake.js";
 import type { WakeReason } from "#/pipeline/live/live.types.js";
-import type { WorkItem } from "#/store/types.js";
+import type { Run, WorkItem } from "#/store/types.js";
 import { runtimeOf } from "@outstaff/core";
-import type { LinkPerson, ScheduledBy } from "@outstaff/protocol";
+import type { LinkPerson, LinkRole, ScheduledBy } from "@outstaff/protocol";
 import type { OfficeLinkOptions } from "./link.types.js";
 
 type Deps = Pick<OfficeLinkOptions, "team" | "connected"> & {
@@ -33,6 +33,12 @@ async function reason(
     : { reason: `${item.trigger}: ${item.kind.replaceAll("_", " ")}`, scheduledBy: null };
 }
 
+/** When the item's latest run started, and the runtime, level and model it said it runs on; nulls before a run. */
+const runOf = (run: Run | undefined) =>
+  run
+    ? { startedAt: run.startedAt, runtime: run.runtime, level: run.level, model: run.model }
+    : { startedAt: null, runtime: null, level: null, model: null };
+
 /** The item a person is working on, with when its run started and its latest sign of life. */
 async function currentOf(deps: Deps, active: WorkItem | undefined): Promise<LinkPerson["current"]> {
   if (!active) {
@@ -42,9 +48,7 @@ async function currentOf(deps: Deps, active: WorkItem | undefined): Promise<Link
   const run = (await deps.store.listRuns(active.id)).at(-1);
   return {
     ...view(active),
-    startedAt: run?.startedAt ?? null,
-    runtime: run?.runtime ?? null,
-    model: run?.model ?? null,
+    ...runOf(run),
     // A heartbeat touches the item, so its last change is the latest sign of life.
     lastHeartbeat: active.updatedAt,
   };
@@ -91,4 +95,11 @@ export async function listPeople(deps: Deps): Promise<LinkPerson[]> {
       };
     }),
   );
+}
+
+/** The people snapshot the `people` method and notification carry: every person, and every catalog role. */
+export async function peopleSnapshot(
+  deps: Deps & Pick<OfficeLinkOptions, "roles">,
+): Promise<{ people: LinkPerson[]; roles: LinkRole[] }> {
+  return { people: await listPeople(deps), roles: [...(deps.roles ?? [])] };
 }

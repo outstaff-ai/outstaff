@@ -59,6 +59,12 @@ export const personSchema = z.strictObject({
       ...itemFields,
       startedAt: time.nullable().describe("When the item's current run started."),
       runtime: runtimeField.describe("The runtime adapter running the current run, once it said."),
+      level: z
+        .string()
+        .nullable()
+        .describe(
+          "The level the current run started on, as the agent said when it took the item; null until it did. After a level change it differs from the person's `level` until this run ends: a run is never interrupted, and the next one starts on the new level.",
+        ),
       model: modelField.describe("The model of the current run, once known."),
       lastHeartbeat: time.describe("The item's latest sign of life."),
     })
@@ -79,6 +85,17 @@ export const personSchema = z.strictObject({
       }),
     )
     .describe("Queued items, in the order they run."),
+});
+
+/** A catalog role as the office knows it: its title and the levels it offers. */
+export const linkRoleSchema = z.strictObject({
+  role: z.string().describe("The role's id, as `people[].role` names it, for example `developer`."),
+  title: z.string().describe("The role's title from the catalog, for example `Developer`."),
+  levels: z
+    .array(z.string())
+    .describe(
+      'The levels the role offers, lowest first, for example `["mid", "senior"]`. Each adds its own skill text on top of the levels below it. Empty for a role without levels, which takes any level and adds no level skill.',
+    ),
 });
 
 const chatLinkField = z

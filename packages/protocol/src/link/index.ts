@@ -1,6 +1,12 @@
 export { decodeLinkMessage, encodeLinkMessage } from "./codec.js";
 export { renderLinkReference } from "./docs.js";
-export { itemSchema, itemSummarySchema, personSchema, scheduledBySchema } from "./entities.js";
+export {
+  itemSchema,
+  itemSummarySchema,
+  linkRoleSchema,
+  personSchema,
+  scheduledBySchema,
+} from "./entities.js";
 
 export { itemSubjectSchema } from "./fields.js";
 export { healthCheckSchema, healthSchema } from "./health.js";

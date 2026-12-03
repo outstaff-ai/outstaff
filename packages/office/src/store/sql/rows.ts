@@ -33,6 +33,7 @@ export const toRun = (r: Selectable<Database["runs"]>): Run => ({
   outcome: r.outcome,
   error: r.error,
   runtime: r.runtime,
+  level: r.level,
   model: r.model,
 });
 

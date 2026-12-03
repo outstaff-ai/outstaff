@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { actParamsSchema, actResultSchema } from "./act.js";
-import { itemSchema, itemSummarySchema, personSchema } from "./entities.js";
+import { itemSchema, itemSummarySchema, linkRoleSchema, personSchema } from "./entities.js";
 import { traceSchema } from "./trace.js";
 import { itemSubjectSchema, time } from "./fields.js";
 import { healthSchema } from "./health.js";
@@ -14,7 +14,7 @@ import {
 } from "./usage.js";
 
 /** Version of the office link; the office sends it as the `Outstaff-Link-Version` header. */
-export const LINK_VERSION = 3;
+export const LINK_VERSION = 4;
 
 export const LINK_ERROR_CODES = [
   "unknown_method",
@@ -151,7 +151,15 @@ export const requestSchema = z.discriminatedUnion("method", [
 ]);
 
 const results = {
-  people: z.strictObject({ at: time, people: z.array(personSchema) }),
+  people: z.strictObject({
+    at: time,
+    people: z.array(personSchema),
+    roles: z
+      .array(linkRoleSchema)
+      .describe(
+        "Every role the office's catalog has (stock and the team's own), by id: its title and the levels it offers. Empty when the office could not read its catalog.",
+      ),
+  }),
   events: z.strictObject({
     events: z.array(traceSchema).describe("Newest first."),
     total: z

@@ -3,7 +3,7 @@ import { createFakeKnowledge, createFakeTracker, createFakeVcs } from "@outstaff
 import { describe, expect, it } from "vitest";
 import { manualClock } from "#/clock.js";
 import type { OfficeLink } from "#/link/index.js";
-import { createLinkForOffice, linkHealth, subjectLinks } from "#/office-link.js";
+import { createLinkForOffice, linkHealth, linkRoles, subjectLinks } from "#/office-link.js";
 import type { CreateOfficeInput } from "#/office.types.js";
 import type { ProtocolServer } from "#/protocol/index.js";
 import { openStore } from "#/store/index.js";
@@ -52,6 +52,22 @@ describe("office link wiring", () => {
 
     expect(full.ticket?.("ACME-123")).toEqual(expect.any(String));
     expect(full.doc?.("d1")).toEqual(expect.any(String));
+  });
+
+  it("gives every catalog role by id with its title and offered levels, none without a catalog", () => {
+    expect(
+      linkRoles({
+        roles: {
+          observer: { title: "Observer", summary: "Watches." },
+          developer: { title: "Developer", summary: "Builds.", levels: ["mid", "senior"] },
+        },
+      }),
+    ).toEqual([
+      { role: "developer", title: "Developer", levels: ["mid", "senior"] },
+      { role: "observer", title: "Observer", levels: [] },
+    ]);
+
+    expect(linkRoles(undefined)).toEqual([]);
   });
 
   it("shows the link's state, and its last error, without failing the office", () => {

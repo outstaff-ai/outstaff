@@ -88,7 +88,7 @@ describe("the office's usage tracking", () => {
     });
 
     const id = (await s.source.next("sam"))!.workItem.id;
-    await s.source.accept("sam", id, { runtime: "claude", model: "sonnet" });
+    await s.source.accept("sam", id, { runtime: "claude", level: "mid", model: "sonnet" });
     return id;
   };
 

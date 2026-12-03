@@ -6,7 +6,7 @@ import { findEvents } from "./events.js";
 import { findItem } from "./item.js";
 import { findItems } from "./items.js";
 import type { OfficeLinkOptions } from "./link.types.js";
-import { listPeople } from "./people.js";
+import { peopleSnapshot } from "./people.js";
 import { present } from "./present.js";
 import { countEvents } from "./totals.js";
 import { periodUsage, ticketUsage, usage } from "./usage.js";
@@ -20,7 +20,7 @@ type Params<M extends LinkRequest["method"]> = Extract<LinkRequest, { method: M 
 
 const people = async (opts: OfficeLinkOptions, id: string): Promise<LinkResponse> => ({
   id,
-  result: { at: opts.clock.now().toISOString(), people: await listPeople(opts) },
+  result: { at: opts.clock.now().toISOString(), ...(await peopleSnapshot(opts)) },
 });
 
 async function events(

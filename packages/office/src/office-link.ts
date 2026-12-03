@@ -1,4 +1,5 @@
 import type { PrRef } from "@outstaff/core";
+import type { LinkRole } from "@outstaff/protocol";
 import {
   createOfficeLink,
   type OfficeLink,
@@ -19,6 +20,12 @@ export const subjectLinks = (ports: OfficePorts): SubjectLinks => ({
   pr: (pr: PrRef) => ports.vcs.links.pr(pr.repo, pr.number),
   ...(ports.knowledge ? { doc: (id: string) => ports.knowledge!.links.doc(id) } : {}),
 });
+
+/** Every catalog role for the `people` feed, by id, with its title and the levels it offers. */
+export const linkRoles = (catalog: CreateOfficeInput["catalog"]): LinkRole[] =>
+  Object.entries(catalog?.roles ?? {})
+    .map(([role, r]) => ({ role, title: r.title, levels: [...(r.levels ?? [])] }))
+    .toSorted((a, b) => a.role.localeCompare(b.role));
 
 /** The link's state for the office's health: visible, never fatal. */
 export const linkHealth = (link: OfficeLink): ComponentHealth => {
@@ -53,6 +60,7 @@ export function createLinkForOffice(deps: {
     team,
     store,
     links: subjectLinks(ports),
+    roles: linkRoles(input.catalog),
     identity: {
       team: team.team.name,
       version: input.options?.officeVersion ?? "unknown",

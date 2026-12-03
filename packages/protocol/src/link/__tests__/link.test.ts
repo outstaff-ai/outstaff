@@ -306,6 +306,10 @@ describe("the office link messages", () => {
               ],
             },
           ],
+          roles: [
+            { role: "developer", title: "Developer", levels: ["mid", "senior"] },
+            { role: "observer", title: "Observer", levels: [] },
+          ],
         },
       },
       { type: "trace", payload: { recordedAt: "2026-10-05T09:00:01.000Z", trace: TRACE } },
@@ -345,7 +349,10 @@ describe("the office link messages", () => {
     };
 
     const frame = (p: Record<string, unknown>) =>
-      JSON.stringify({ type: "people", payload: { at: "2026-10-05T10:00:00.000Z", people: [p] } });
+      JSON.stringify({
+        type: "people",
+        payload: { at: "2026-10-05T10:00:00.000Z", people: [p], roles: [] },
+      });
 
     expect(decodeLinkMessage(frame(person))).toMatchObject({ ok: true });
     expect(decodeLinkMessage(frame({ ...person, model: null }))).toMatchObject({ ok: true });
@@ -355,6 +362,55 @@ describe("the office link messages", () => {
     expect(decodeLinkMessage(frame(withoutLevel))).toMatchObject({ ok: false });
     const { model: _model, ...withoutModel } = person;
     expect(decodeLinkMessage(frame(withoutModel))).toMatchObject({ ok: false });
+  });
+
+  it("gives the level a current run started on, and needs every role's title and levels", () => {
+    const current = {
+      id: "item-1",
+      kind: "assigned",
+      title: "assigned: ACME-1",
+      subject: { type: "ticket", ref: "ACME-1" },
+      startedAt: "2026-10-05T09:00:00.000Z",
+      runtime: "claude",
+      level: "mid",
+      model: "sonnet",
+      lastHeartbeat: "2026-10-05T09:59:00.000Z",
+    };
+
+    const person = {
+      handle: "sam",
+      name: "Sam Duarte",
+      role: "developer",
+      runtime: "claude",
+      level: "senior",
+      model: "sonnet",
+      connected: true,
+      counts: { queued: 0, running: 1 },
+      current,
+      queue: [],
+    };
+
+    const frame = (p: Record<string, unknown>, roles: unknown) =>
+      JSON.stringify({
+        type: "people",
+        payload: { at: "2026-10-05T10:00:00.000Z", people: [p], roles },
+      });
+
+    const roles = [{ role: "developer", title: "Developer", levels: ["mid", "senior"] }];
+    expect(decodeLinkMessage(frame(person, roles))).toMatchObject({ ok: true });
+    expect(
+      decodeLinkMessage(frame({ ...person, current: { ...current, level: null } }, roles)),
+    ).toMatchObject({ ok: true });
+
+    const { level: _level, ...withoutLevel } = current;
+    expect(decodeLinkMessage(frame({ ...person, current: withoutLevel }, roles))).toMatchObject({
+      ok: false,
+    });
+
+    expect(decodeLinkMessage(frame(person, undefined))).toMatchObject({ ok: false });
+    expect(
+      decodeLinkMessage(frame(person, [{ role: "developer", levels: ["mid"] }])),
+    ).toMatchObject({ ok: false });
   });
 
   it("says what is wrong with a frame, and keeps a request's id so it can be answered", () => {

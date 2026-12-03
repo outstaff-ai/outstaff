@@ -80,6 +80,13 @@ export const sessionMessages = [
         .min(1)
         .max(100)
         .describe("The runtime adapter this agent runs the item on, for example `claude`."),
+      level: z
+        .string()
+        .min(1)
+        .max(50)
+        .describe(
+          "The person's level (`people[].level`) this agent runs the item on, as it read the team file when it started.",
+        ),
       model: z
         .string()
         .min(1)

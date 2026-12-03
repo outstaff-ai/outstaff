@@ -67,6 +67,7 @@ export function runQueries({
     async tagRun(workItemId, tags) {
       const set = {
         ...(tags.runtime === undefined ? {} : { runtime: tags.runtime }),
+        ...(tags.level === undefined ? {} : { level: tags.level }),
         ...(tags.model === undefined ? {} : { model: tags.model }),
       };
 

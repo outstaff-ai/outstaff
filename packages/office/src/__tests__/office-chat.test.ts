@@ -152,7 +152,7 @@ async function next(kofi: OfficeConnection): Promise<Offer> {
     throw new Error("no offer");
   }
 
-  await kofi.accept(r.value.workItem.id, { runtime: "claude", model: "sonnet" });
+  await kofi.accept(r.value.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
   return r.value;
 }
 

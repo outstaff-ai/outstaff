@@ -228,7 +228,7 @@ export function agentHomeSpace(
 }
 
 export function workLoop({ opts, team, log }: StartupContext, parts: LoopParts): WorkLoop {
-  const { layout, policy, repos, model } = parts;
+  const { layout, policy, repos, level, model } = parts;
   const teamFile = opts.env["OUTSTAFF_TEAM_FILE"];
 
   return createWorkLoop({
@@ -246,6 +246,7 @@ export function workLoop({ opts, team, log }: StartupContext, parts: LoopParts):
     workspaces: parts.workspaces,
     addDirs: parts.addDirs,
     notes: createNotesReader({ ...parts.env, layout }),
+    level,
     model,
     ...(team.policies ? { policies: team.policies } : {}),
     ...(teamFile ? { rounds: markRounds(teamFile) } : {}),
