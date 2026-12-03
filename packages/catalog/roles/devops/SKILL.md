@@ -113,7 +113,7 @@ Where a repository lists checks, run exactly those:
 {{/each}}
 
 {{/if}}
-Never the whole suite and never container image builds; CI runs those. Push, watch CI with `ost pr status`, and fix what it reports.
+Never a whole package's tests, the whole suite or container image builds; CI runs those. Push, watch CI with `ost pr status`, and fix what it reports.
 
 ## Direct requests
 
