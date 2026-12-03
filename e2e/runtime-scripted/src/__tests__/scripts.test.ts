@@ -564,6 +564,27 @@ describe("assigned", () => {
       input: { to: "architect", question: "One file or many?" },
     });
   });
+
+  it("files another role's part of the ticket by role, blocking it, then opens its own pull request", async () => {
+    const { seen } = await play(assigned(ctx), (a) =>
+      a.type === "tool" && a.tool === "ticket_show"
+        ? "SHOP-1\n\ndependency for architect: Add the greeting event to the protocol"
+        : answer(a),
+    );
+
+    const tools = seen.filter((a) => a.type === "tool").map((a) => a.tool);
+    expect(tools).toEqual(["ticket_show", "ticket_create", "pr_open", "handback"]);
+    expect(seen.find((a) => isTool(a, "ticket_create"))).toEqual({
+      type: "tool",
+      tool: "ticket_create",
+      input: {
+        title: "Add the greeting event to the protocol",
+        body: "SHOP-1 needs it. Agreed with the architect: Add the greeting event to the protocol.",
+        assignee: "role:architect",
+        blocks: ["SHOP-1"],
+      },
+    });
+  });
 });
 
 describe("assigned, for a ticket that asks for the granted services", () => {

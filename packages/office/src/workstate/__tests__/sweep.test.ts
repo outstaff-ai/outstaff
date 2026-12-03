@@ -192,6 +192,37 @@ describe("work state: the board sweep", () => {
     );
   });
 
+  it("closes the blocked work items on a closed ticket, waking no one, and lists nothing for them", async () => {
+    const closed = await ticket("Shipped", "done");
+    const open = await ticket("Still going", "active");
+    const block = async (key: string) => {
+      const item = await store.enqueue({
+        person: "sam",
+        kind: "assigned",
+        title: `assigned: ${key}`,
+        trigger: "agent",
+        subject: { type: "ticket", ref: key },
+      });
+
+      return store.updateItem(item.id, { status: "blocked" });
+    };
+
+    const moot = await block(closed);
+    const live = await block(open);
+    await ws.followMerges();
+    clock.advance(HOUR);
+    expect((await store.getItem(moot.id))?.status).toBe("blocked");
+    await ws.followMerges();
+
+    expect((await store.getItem(moot.id))?.status).toBe("canceled");
+    expect((await store.readJournal(moot.id)).map((j) => j.text)).toEqual([
+      `Closed: ${closed} was closed as done, so this blocked work is moot. The board sweep found it.`,
+    ]);
+
+    expect((await store.getItem(live.id))?.status).toBe("blocked");
+    expect(sweeps().map((e) => e.data["tickets"])).toEqual([[]]);
+  });
+
   it("lists nothing on a quiet board, sweeps nothing before the first interval, nor when off", async () => {
     await ticket("Fine", "active");
     await ws.followMerges();

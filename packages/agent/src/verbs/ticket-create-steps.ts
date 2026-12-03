@@ -18,6 +18,7 @@ interface TicketCreateInput {
   milestone?: string | undefined;
   assignee?: string | undefined;
   blockedBy?: string[] | undefined;
+  blocks?: string[] | undefined;
 }
 
 /** The work item this call runs in, if any. */
@@ -43,18 +44,25 @@ export async function parentIssue(
 
 /**
  * The ticket this one relates to: the one passed, else, for a follow-up filed in a work item that has a ticket, that
- * ticket. A sub-ticket (`parent`), a chat ticket and a ticket of a milestone relate to none by default.
+ * ticket. A sub-ticket (`parent`), a chat ticket, a ticket of a milestone and one that blocks that ticket relate to
+ * none by default.
  */
 export function relatedKey(
   input: TicketCreateInput,
   current: OfficeWorkItem | undefined,
   chat: boolean,
 ): string | undefined {
-  return (
-    input.related ??
-    (chat || input.parent || input.milestone ? undefined : (current?.ticketKey ?? undefined))
-  );
+  if (input.related) {
+    return input.related;
+  }
+
+  const own = current?.ticketKey ?? undefined;
+  return chat || input.parent || input.milestone || blocks(input, own) ? undefined : own;
 }
+
+/** Whether the new ticket blocks the ticket named. */
+const blocks = (input: TicketCreateInput, key: string | undefined) =>
+  !!key && (input.blocks ?? []).some((k) => k.toLowerCase() === key.toLowerCase());
 
 /**
  * A chat ticket is the chat session's own work, unless it names someone else: then it is theirs. Any other ticket
@@ -108,6 +116,10 @@ export const chatFiles = (env: AgentEnv, chat: boolean): Attachments =>
 const startStatus = (status: NonNullable<TicketCreateInput["status"]>, blocked: boolean) =>
   blocked && status !== "backlog" ? "blocked" : status;
 
+/** Where a ticket starts when no status is passed: a chat ticket and one that blocks other work are ready, others in the backlog. */
+const defaultStatus = (input: TicketCreateInput, chat: boolean) =>
+  chat || (input.blocks?.length ?? 0) > 0 ? "ready" : "backlog";
+
 /**
  * What to create: the body as written, ending with where the attached files are. The parent goes in the tracker's
  * parent field, never in the body. A ticket to be worked (ready or active) with an open blocker starts blocked.
@@ -128,7 +140,7 @@ export function newIssue(
   return {
     title: input.title,
     body: [input.body, described].filter(Boolean).join("\n\n").trimEnd(),
-    status: startStatus(input.status ?? (to.chat ? "ready" : "backlog"), to.blocked),
+    status: startStatus(input.status ?? defaultStatus(input, to.chat), to.blocked),
     ...(assignee ? { assignee: assignee.id } : {}),
     ...(parent && tracker.setParent ? { parent: parent.key } : {}),
     ...(input.milestone ? { initiative: input.milestone } : {}),

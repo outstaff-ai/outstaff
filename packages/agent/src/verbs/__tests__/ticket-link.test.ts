@@ -131,3 +131,75 @@ describe("ticket.create --blocked-by", () => {
     );
   });
 });
+
+describe("ticket.create --blocks", () => {
+  /** sam works SHOP-1 in work item w1, a ticket a human assigned; mira is the architect. */
+  async function working() {
+    const f = await three();
+    await f.tracker.transition("SHOP-1", "active");
+    const mira = await f.tracker.seed.member({ name: "Mira Okafor", username: "mira.okafor" });
+    f.office.work = async () => [
+      { id: "w1", title: "assigned: SHOP-1 Pick the font", status: "active", ticketKey: "SHOP-1" },
+    ];
+
+    const env = { ...f.env, round: { kind: "assigned", trigger: "human" as const } };
+    const file = (input: Record<string, unknown>) =>
+      runVerb(
+        findVerb("ticket.create")!,
+        env,
+        {
+          title: "Add the font event to the protocol",
+          body: "SHOP-1 needs it. Agreed design: one event per change.",
+          ...input,
+        },
+        { workItemId: "w1" },
+      );
+
+    return { ...f, mira, file };
+  }
+
+  it("files a dependency of the assigned ticket for another role: ready, assigned by role, blocking the ticket, which stays as it is", async () => {
+    const f = await working();
+    const r = await f.file({ assignee: "role:architect", blocks: ["SHOP-1"] });
+
+    const filed = await f.tracker.getIssue("SHOP-4");
+    expect(filed.status.canonical).toBe("ready");
+    expect(filed.assignee?.id).toBe(f.mira.id);
+    expect(f.tracker.relations).toEqual([
+      { key: "SHOP-4", otherKey: "SHOP-1", relation: "blocks" },
+    ]);
+
+    expect((await f.tracker.getIssue("SHOP-1")).status.canonical).toBe("active");
+    expect(r.text).toContain("Role architect went to mira.");
+    expect(r.text).toContain("Blocks SHOP-1.");
+  });
+
+  it("starts where asked, and still relates to the item's ticket when it blocks another", async () => {
+    const f = await working();
+    await f.file({ blocks: ["SHOP-2"], status: "backlog" });
+
+    expect((await f.tracker.getIssue("SHOP-4")).status.canonical).toBe("backlog");
+    expect(f.tracker.relations).toEqual(
+      expect.arrayContaining([
+        { key: "SHOP-4", otherKey: "SHOP-1", relation: "relates" },
+        { key: "SHOP-4", otherKey: "SHOP-2", relation: "blocks" },
+      ]),
+    );
+  });
+
+  it("refuses an unknown ticket before creating anything, and reports a link the tracker refused", async () => {
+    const f = await working();
+    expect((await failure(f.file({ blocks: ["SHOP-9"] })))?.code).toBe("not_found");
+    expect(await f.tracker.listIssues({})).toHaveLength(3);
+
+    f.tracker.link = async () => {
+      throw new PortError("forbidden", "No links here.");
+    };
+
+    const r = await f.file({ blocks: ["SHOP-1"] });
+    expect(r.text).toContain("Created SHOP-4.");
+    expect(r.text).toContain(
+      "Could not link SHOP-4 as blocking SHOP-1 (No links here.): link it with ost ticket link SHOP-4 --blocks <key>.",
+    );
+  });
+});

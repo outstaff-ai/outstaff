@@ -1,7 +1,7 @@
 import type { PipelineEvent } from "@outstaff/policy";
 import { itemTicket } from "#/item-ticket.js";
 import type { Stop } from "#/pipeline/decisions.types.js";
-import { CHAT_KIND, priorityFor, TICKET_CLOSED_KIND } from "#/scheduler/index.js";
+import { CHAT_KIND, priorityFor, REACTS_TO_CLOSE, TICKET_CLOSED_KIND } from "#/scheduler/index.js";
 import type { Store, WorkItem } from "#/store/types.js";
 import { isTerminal, type PrRecord, type TicketRecord, type WorkState } from "#/workstate/index.js";
 import type { LiveOptions, StopRecord } from "./live.types.js";
@@ -9,24 +9,16 @@ import type { LiveOptions, StopRecord } from "./live.types.js";
 /** The subject type that keeps the latest stop of each closed ticket, by ticket key. */
 export const STOP_SUBJECT = "ticket_stop";
 
-/** Work not started yet: canceled. Active work gets the notice; blocked work stays blocked. */
+/**
+ * Work not started yet: canceled. Active work gets the notice. Blocked work is not the stop's: the office closes it on
+ * any closed ticket, whoever closed it (see `closeBlockedOn`).
+ */
 const PENDING = new Set<string>(["queued", "waiting"]);
 
 /** Work a stop leaves alone whoever it is for: chat sessions, and the notice rounds a stop queues itself. */
 const SPARED_KINDS = new Set([CHAT_KIND, TICKET_CLOSED_KIND]);
 
 type Reader = Pick<Store, "getSubject">;
-
-/**
- * Work that exists to react to a closed ticket or a merged pull request, so a close never drops it: the notice round a
- * stop queues, the PM's round on a finished milestone, feedback on a merged pull request and its failed merge checks.
- */
-const REACTS_TO_CLOSE = new Set([
-  TICKET_CLOSED_KIND,
-  "milestone",
-  "merged_feedback",
-  "merge_checks_failed",
-]);
 
 const readStop = async (store: Reader, ticket: string) =>
   (await store.getSubject(STOP_SUBJECT, ticket))?.data as StopRecord | undefined;
