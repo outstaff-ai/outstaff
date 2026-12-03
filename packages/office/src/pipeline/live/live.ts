@@ -9,6 +9,7 @@ import type { WorkItem } from "#/store/types.js";
 import { loadByPerson } from "#/messaging/roster.js";
 import { withWorkload } from "./workload.js";
 import type { LiveOptions } from "./live.types.js";
+import { closeBlockedOn } from "./close-blocked.js";
 import { stopWork } from "./stop.js";
 import { enqueueWake } from "./wake.js";
 
@@ -17,8 +18,8 @@ const handedOn = (d: Decision): d is Act | Notify => d.type === "act" || d.type 
 
 /**
  * The pipeline deciding on every event: each event is judged and traced, its wakes are queued, its acts carried out
- * and its stops made. Errors propagate, so intake delivers the event again; the trace, the queue, the acts and the
- * stops are all idempotent per event.
+ * and its stops made, and the blocked work on a subject it closed is closed. Errors propagate, so intake delivers the
+ * event again; the trace, the queue, the acts, the stops and the closing are all idempotent per event.
  */
 export function createLivePipeline(opts: LiveOptions): PipelineRunner {
   const { traces, clock, logger, executor, workState: state } = opts;
@@ -115,6 +116,8 @@ export function createLivePipeline(opts: LiveOptions): PipelineRunner {
         await traces.record(trace);
       }
 
+      // Bookkeeping outside the decisions: blocked work on a subject that closed is moot, whoever closed it.
+      await closeBlockedOn(event, opts);
       return trace;
     },
   };

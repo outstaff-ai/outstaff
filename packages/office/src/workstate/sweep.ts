@@ -1,5 +1,6 @@
 import type { WorkflowEvent } from "@outstaff/core";
 import type { RefreshCtx, WorkstateCore } from "./core.types.js";
+import { closeMootBlocked } from "./moot-blocked.js";
 import { findStale } from "./stale.js";
 import type { StaleTicket } from "./stale.types.js";
 import { recordSynthetic, WORKSTATE_ACTOR } from "./synthetic.js";
@@ -20,7 +21,8 @@ export function everyMs(every: string): number | undefined {
  * The periodic board sweep, run with the merge follow-up on the office's poll: every `policies.reconcile.every` (the
  * first one that long after the office first ran it), it lists the open tickets out of step with the facts and raises
  * `board.stale` with them, an empty list included, so each sweep is traced. A ticket is listed again for the same
- * reason only after a day.
+ * reason only after a day. It first closes the blocked work items whose ticket or pull request is closed already,
+ * which no event will close any more; that wakes no one.
  */
 export function createSweep(core: WorkstateCore) {
   const { store, clock, logger, team } = core;
@@ -61,6 +63,7 @@ export function createSweep(core: WorkstateCore) {
         return;
       }
 
+      await closeMootBlocked(core, { found: "The board sweep found it." });
       const found = await fresh(findStale(core, now, staleMs), now);
       logger.info(`workstate: the board sweep found ${found.length} ticket(s) out of step`);
       // Raised when it finds nothing too, so every sweep is traced; the policy wakes no one then.

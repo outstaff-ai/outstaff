@@ -25,6 +25,17 @@ export const CHAT_KIND = "chat";
 /** The round that tells an agent a ticket it was working on was closed; it is queued when a stop finds the work running. */
 export const TICKET_CLOSED_KIND = "ticket_closed";
 
+/**
+ * Work that exists to react to a closed ticket or a merged pull request, so a close never drops it: the notice round a
+ * stop queues, the PM's round on a finished milestone, feedback on a merged pull request and its failed merge checks.
+ */
+export const REACTS_TO_CLOSE: ReadonlySet<string> = new Set([
+  TICKET_CLOSED_KIND,
+  "milestone",
+  "merged_feedback",
+  "merge_checks_failed",
+]);
+
 /** A merge is decided on its own: one runs per repository at a time, and only merge wakes fold into it. */
 export const MERGE_KIND = "merge";
 

@@ -4749,6 +4749,13 @@ async function staleBlockResolves() {
       : undefined;
   });
 
+  // sam's round on the merged pull request ended blocked; it stays blocked while its ticket is.
+  const blockedRound = lastItemOf("sam", "merge_checks_failed");
+  if (!blockedRound) {
+    throw new Error(`No merge_checks_failed work item for sam on #${first.number}.`);
+  }
+
+  assertEq(itemStatus(blockedRound), "blocked", `sam's round on #${first.number} ended blocked`);
   step(
     `stale block: #${first.number} merged, its deploy failed from outside it -> sam blocked ${sub}, the PM gave it to ${human.assignee}; ${parent} stays open behind it`,
   );
@@ -4784,8 +4791,24 @@ async function staleBlockResolves() {
     );
   }
 
+  // The ticket closed as done by sam's own merge, which stops none of sam's work: the blocked round still closes.
+  await until(`sam's blocked work item ${blockedRound} closed with ${sub}`, () =>
+    itemStatus(blockedRound) === "canceled" ? true : undefined,
+  );
+
+  const why = countIn(
+    `select text from journal where work_item_id = '${blockedRound.replace(/'/g, "")}' order by at desc limit 1`,
+  );
+
+  assertEq(
+    why.startsWith(`Closed: pull request `) &&
+      why.endsWith(`was merged and ${sub} was closed as done, so this blocked work is moot.`),
+    true,
+    `the journal says why the blocked item closed: ${why}`,
+  );
+
   step(
-    `stale block: #${fixPr.number} fixed the outside cause and merged with the deploy green -> ${sub} closed with a note, then ${parent}, with no human action`,
+    `stale block: #${fixPr.number} fixed the outside cause and merged with the deploy green -> ${sub} closed with a note, then ${parent}, with no human action, and sam's blocked round on #${first.number} closed with it`,
   );
 }
 
