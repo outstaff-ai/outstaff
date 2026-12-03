@@ -93,6 +93,33 @@ describe("hand_back_blocked_to_pm", () => {
     ]);
   });
 
+  it("takes a ticket still with whom a comment's round found it blocked as not handed over: the agent gave it to nobody", () => {
+    const comment = (kind: string) =>
+      event("agent.handed_back", {
+        subject: { ticket: "ACME-1" },
+        actor: SAM,
+        data: {
+          status: "blocked",
+          kind,
+          before: { status: "blocked", assignee: { kind: "human", id: "grace.lead" } },
+        },
+      });
+
+    expect(
+      judge("hand_back_blocked_to_pm", comment("ticket_comment"), world("blocked", "grace.lead")),
+    ).toEqual([
+      "act for sam: assign ACME-1 to agent priya",
+      "wake priya (unblock) on ticket ACME-1",
+    ]);
+
+    // Another round's start took the ticket, so finding it with the human again means the agent gave it to them.
+    expect(
+      judge("hand_back_blocked_to_pm", comment("assigned"), world("blocked", "grace.lead")),
+    ).toEqual([
+      "drop: sam handed ACME-1 over to human grace.lead during the work, and a hand-back does not undo a hand-over",
+    ]);
+  });
+
   it("leaves the ticket to hand_back_blocked when the team has no PM or the PM is the blocked agent", () => {
     expect(judge("hand_back_blocked_to_pm", back("blocked"), world("active", "sam", {}))).toEqual([
       "drop: no PM to unblock it (no agent plays role:pm): hand_back_blocked gives it to the requester",

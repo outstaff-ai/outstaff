@@ -1,4 +1,5 @@
 import type { PolicyContext, Proposal } from "@outstaff/policy";
+import { startLeftAlone } from "./conditions.js";
 
 /** The human a hand-back gives the ticket to: its requester, else the team's fallback. */
 export function requesterOf(ctx: PolicyContext): string | undefined {
@@ -7,15 +8,31 @@ export function requesterOf(ctx: PolicyContext): string | undefined {
 }
 
 /**
+ * Whether the ticket is still with whom the round found it, in a round whose start left it alone (a comment's round
+ * on a blocked ticket): the agent gave it to nobody.
+ */
+function stillAsFound(ctx: PolicyContext, assignee: string): boolean {
+  const before = ctx.event.data["before"] as
+    | { status?: string; assignee?: { id?: string } }
+    | null
+    | undefined;
+
+  return (
+    startLeftAlone(ctx.event.data["kind"], before?.status) && before?.assignee?.id === assignee
+  );
+}
+
+/**
  * The drop of a hand-back that leaves its ticket alone: during the work the agent gave the ticket to someone other
  * than `to`, where the hand-back would put it, and a hand-back never undoes a hand-over. None while the ticket is
- * still the agent's (assigned to it, or to nobody) or already with `to`.
+ * still the agent's (assigned to it, or to nobody), already with `to`, or still with whom a round whose start left it
+ * alone found it with.
  */
 export function handedOver(ctx: PolicyContext, to: string | undefined): Proposal[] {
   const { ticket } = ctx;
   const assignee = ticket ? ctx.state.assignee(ticket) : undefined;
   const actor = ctx.event.actor.id;
-  if (!assignee || assignee.id === actor || assignee.id === to) {
+  if (!assignee || assignee.id === actor || assignee.id === to || stillAsFound(ctx, assignee.id)) {
     return [];
   }
 

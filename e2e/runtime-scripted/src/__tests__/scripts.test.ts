@@ -1598,11 +1598,61 @@ describe("ticket comment", () => {
   it("answers the comment on its own ticket and moves the ticket to review", async () => {
     const { seen, text } = await comment("ticket_comment", "Mobile too?");
     expect(seen.map((a) => (a as { input?: unknown }).input)).toEqual([
+      { key: "SHOP-1" },
       { key: "SHOP-1", body: "Noted: Mobile too?" },
       { key: "SHOP-1", to: "review" },
     ]);
 
     expect(text).toContain("SHOP-1");
+  });
+
+  const STILL = "Not handed back yet: SHOP-1 is still blocked and assigned to Ada Admin, a human.";
+  const onBlocked = (body: string, refuse: (a: Action) => boolean | string) =>
+    play(
+      ticketComment({
+        ...ctx,
+        kind: "ticket_comment",
+        feedback: [{ kind: "ticket_comment", body, threads: [] }],
+      }),
+      (a) => (isTool(a, "ticket_show") ? "SHOP-1: Checkout\nStatus: Blocked (blocked)" : ""),
+      refuse,
+    );
+
+  it("takes a ticket it blocked only once a done hand-back is refused while it is still blocked", async () => {
+    const { seen } = await onBlocked("The date is Friday.", (a) => isTool(a, "handback") && STILL);
+    expect(
+      seen.map((a) => [(a as { tool?: string }).tool, (a as { input?: unknown }).input]),
+    ).toEqual([
+      ["ticket_show", { key: "SHOP-1" }],
+      ["handback", { status: "done" }],
+      ["ticket_assign", { key: "SHOP-1", to: "me" }],
+      ["ticket_move", { key: "SHOP-1", to: "active" }],
+      ["ticket_comment", { key: "SHOP-1", body: "Noted: The date is Friday." }],
+      ["ticket_move", { key: "SHOP-1", to: "review" }],
+    ]);
+  });
+
+  it("leaves a blocked ticket alone when the hand-back is taken, and fails on another refusal", async () => {
+    const { seen } = await onBlocked("The date is Friday.", () => false);
+    expect(seen.some((a) => isTool(a, "ticket_assign"))).toBe(false);
+    await expect(
+      onBlocked(
+        "The date is Friday.",
+        (a) => isTool(a, "handback") && "Only a work item hands back.",
+      ),
+    ).rejects.toThrow(/Only a work item/);
+  });
+
+  it("hands back blocked when the decision it asks for is refused as done on a ticket still blocked", async () => {
+    const { seen } = await onBlocked(
+      "decide: Formal or casual?",
+      (a) => isTool(a, "handback") && a.type === "tool" && a.input["status"] === "done" && STILL,
+    );
+
+    expect(seen.slice(1)).toEqual([
+      { type: "tool", tool: "handback", input: { status: "done" } },
+      { type: "tool", tool: "handback", input: { status: "blocked" } },
+    ]);
   });
 
   it("posts nothing for a thanks and finishes silently", async () => {
@@ -1666,7 +1716,7 @@ describe("ticket comment", () => {
 
   it("passes a question on to a human, naming another only for information", async () => {
     const { seen } = await comment("ticket_comment", "ask ada.admin, cc Pia.Novak: Launch date?");
-    expect(seen[0]).toEqual({
+    expect(seen[1]).toEqual({
       type: "tool",
       tool: "ticket_comment",
       input: { key: "SHOP-1", body: "@ada.admin Launch date? FYI @Pia.Novak" },

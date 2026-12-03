@@ -50,6 +50,28 @@ describe("hand_back_silent_restores", () => {
     ).toEqual(["act for sam: move ACME-1 to review"]);
   });
 
+  it("restores nothing after a round that resumes a blocked ticket: its start left it alone, and the agent's own take stays", () => {
+    const found = { status: "blocked", assignee: ADA_TARGET };
+    const left =
+      "drop: the round resumed ACME-1, which its start left alone: nothing to restore, and what the agent changed stays";
+
+    expect(judge("hand_back_silent_restores", silent(found), world("active"))).toEqual([left]);
+    expect(
+      judge("hand_back_silent_restores", silent(found), world("blocked", "ada.admin")),
+    ).toEqual([left]);
+
+    // An unblock from the dashboard moved it to ready before the round; a closed blocker left it blocked.
+    for (const status of ["ready", "blocked"]) {
+      const unblocked = event("agent.handed_back", {
+        subject: { ticket: "ACME-1" },
+        actor: SAM,
+        data: { status: "silent", kind: "unblocked", before: { status, assignee: ADA_TARGET } },
+      });
+
+      expect(judge("hand_back_silent_restores", unblocked, world("active"))).toEqual([left]);
+    }
+  });
+
   it("keeps a ticket the round found ready active while it waits on work in flight: the idle pull would start it again", () => {
     const inFlight = (before: Record<string, unknown>) =>
       event("agent.handed_back", {

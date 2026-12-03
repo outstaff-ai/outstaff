@@ -24,6 +24,26 @@ export const NOT_WAITING_ON_BLOCKERS: PipelineCondition = {
   any: [{ not: { ticket_status: ["blocked"] } }, { open_blockers: false }],
 };
 
+/**
+ * A comment's round on a blocked ticket. Its start leaves the ticket where it is, with whom it is: the agent reads
+ * the comment, and only it knows whether that unblocks the work. If so, it takes the ticket itself.
+ */
+export const COMMENT_ON_BLOCKED: PipelineCondition = {
+  all: [{ work_kind: ["ticket_comment"] }, { ticket_status: ["blocked"] }],
+};
+
+/** Whether the start of a round of this kind, on a ticket it found in this status, left the ticket alone. */
+export const startLeftAlone = (kind: unknown, foundStatus: unknown): boolean =>
+  kind === "ticket_comment" && foundStatus === "blocked";
+
+/**
+ * Whether a round of this kind, on a ticket it found in this status, resumes a ticket the agent blocked with nothing
+ * of its start to undo: a comment's round on the blocked ticket, or an `unblocked` round, which no start acts on. The
+ * agent takes the ticket itself when the work goes on, so a silent finish keeps what it did.
+ */
+export const resumedLeftAlone = (kind: unknown, foundStatus: unknown): boolean =>
+  startLeftAlone(kind, foundStatus) || kind === "unblocked";
+
 /** A blocked ticket an agent is blocked on: a comment on it goes to that agent. */
 export const BLOCKED_ON_AGENT: PipelineCondition = { blocked_agent: true };
 

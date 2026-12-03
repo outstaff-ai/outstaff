@@ -3,10 +3,10 @@ import { fakeEnv } from "@outstaff/testing.agent";
 import { describe, expect, it } from "vitest";
 import { createLessons } from "#/notes/index.js";
 import { findVerb, runVerb } from "#/verbs/index.js";
-import type { DeclaredHandBack } from "#/verbs/types.js";
+import type { DeclaredHandBack, TicketCheck } from "#/verbs/types.js";
 
 /** An item of the given kind with the round's feedback, and the statuses its agent stated. */
-function item(kind: string | undefined, feedback: Feedback[] = []) {
+function item(kind: string | undefined, feedback: Feedback[] = [], ticket?: TicketCheck) {
   const said: DeclaredHandBack[] = [];
   const messages: (string | undefined)[] = [];
   const { env } = fakeEnv();
@@ -16,7 +16,8 @@ function item(kind: string | undefined, feedback: Feedback[] = []) {
   };
 
   const lessons = createLessons(kind, feedback);
-  const withItem = kind ? { ...env, handBack: { kind, declare, lessons } } : env;
+  const checks = { lessons, ticket: ticket ?? { check: async () => undefined } };
+  const withItem = kind ? { ...env, handBack: { kind, declare, ...checks } } : env;
   const run = (status: string, message?: string, flags: { nothingToKeep?: boolean } = {}) =>
     runVerb(
       findVerb("handback")!,
@@ -194,6 +195,50 @@ describe("ost handback", () => {
       ]);
 
       await expect(i.run("done")).rejects.toThrow(/ada-admin, grace-lead \(trusted\)/);
+    });
+  });
+
+  describe("the ticket check", () => {
+    /** A check that refuses the first done or silent, and records each status it saw. */
+    const refusing = () => {
+      const seen: DeclaredHandBack[] = [];
+      let refused = false;
+      const check: TicketCheck = {
+        async check(status) {
+          seen.push(status);
+          if (refused || status === "blocked") {
+            return undefined;
+          }
+
+          refused = true;
+          return "Not handed back yet: SHOP-1 is still blocked.";
+        },
+      };
+
+      return { check, seen };
+    };
+
+    it("refuses with the check's words, then takes the hand-back", async () => {
+      const t = refusing();
+      const i = item("ticket_comment", [], t.check);
+      await expect(i.run("done")).rejects.toThrow("SHOP-1 is still blocked.");
+      expect(i.said).toEqual([]);
+      await i.run("done");
+      expect(i.said).toEqual(["done"]);
+    });
+
+    it("asks for the lesson first, and checks the ticket on the next hand-back", async () => {
+      const t = refusing();
+      const i = item("ticket_comment", [{ ...review, kind: "ticket_comment" }], t.check);
+      await expect(i.run("silent")).rejects.toThrow(/ost note add/);
+      expect(t.seen).toEqual([]);
+      await expect(i.run("silent", undefined, { nothingToKeep: true })).rejects.toThrow(
+        "SHOP-1 is still blocked.",
+      );
+
+      await i.run("silent", undefined, { nothingToKeep: true });
+      expect(i.said).toEqual(["silent"]);
+      expect(t.seen).toEqual(["silent", "silent"]);
     });
   });
 });
