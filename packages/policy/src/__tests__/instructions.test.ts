@@ -77,6 +77,33 @@ describe("instruction variables", () => {
     });
   });
 
+  it("lists the tickets a decision settles, with who holds each and who worked on it", () => {
+    const decided = (
+      tickets: unknown,
+      type: "ticket.decision_given" | "board.stale" = "ticket.decision_given",
+    ) =>
+      instructionVariables(
+        ctxOf(event(type, { subject: { ticket: "ACME-1" }, data: { tickets } })),
+        {},
+      ).decided;
+
+    expect(
+      decided([
+        { ticket: "ACME-1", holder: "ada", agent: "sam", why: "named in the answer" },
+        { ticket: "ACME-2", holder: "pia", why: "blocked by ACME-1" },
+        { ticket: "ACME-3", agent: "sam", why: "parent of ACME-1" },
+        { ticket: "ACME-4" },
+        { why: "no ticket" },
+        null,
+      ]),
+    ).toBe(
+      "- ACME-1 (with ada, sam worked on it): named in the answer\n- ACME-2 (with pia): blocked by ACME-1\n- ACME-3 (sam worked on it): parent of ACME-1\n- ACME-4: ",
+    );
+
+    expect(decided("not a list")).toBe("");
+    expect(decided([{ ticket: "ACME-1", why: "x" }], "board.stale")).toBe("");
+  });
+
   it("names the checks that failed on a merge commit, with their links", () => {
     const e = event("pr.merge_checks_failed", {
       subject: { pr: prRef(51) },
