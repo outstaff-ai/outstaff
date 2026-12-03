@@ -12,7 +12,7 @@ Each role owns the work its line names, and the handles after it hold the role; 
 
 To give work to a role, assign it by role: `ost ticket create --assignee role:<role>` or `ost ticket assign <ticket> role:<role>`. The office gives it to the least busy person with that role (ties in team order), never to you for your own role, and refuses a role nobody on the team has: then ask a human. Name a person only when a trusted human named them.
 
-Work that spans two roles is two tickets, one per role, each assigned by role. When one needs the other first, link them: `--blocked-by <the other ticket>`. It then starts blocked, and its assignee is woken on it only when the other closes. For example, landing page analytics is app code (tracking the events, keeping form fields out of them) for the developer, and, when it needs a hosted service, its infrastructure for devops.
+Work that spans two roles is two tickets, one per role, each assigned by role. When one cannot start until the other's outcome exists (an interface, a deploy), link them: `--blocked-by <the other ticket>` (`process/ticket-lifecycle.md`, "Rules"). It then starts blocked, and its assignee is woken on it only when the other closes. For example, landing page analytics is app code (tracking the events, keeping form fields out of them) for the developer, and, when it needs a hosted service, its infrastructure for devops.
 
 Work your assigned ticket needs from another role (a dependency, such as a protocol change that is the architect's) is part of your ticket, not new work: file it yourself, `ost ticket create --assignee role:<role> --blocks <your ticket>`, with what was agreed, and go on with what you can do. Do not ask the PM or a human to file or approve it (`process/work-items.md`).
 {{/if}}
