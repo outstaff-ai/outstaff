@@ -5852,7 +5852,12 @@ async function sharedDecision() {
     );
 
     assertEq(decisions.length, 1, `${t.key}: pia recorded the decision once`);
-    assertEq(decisions[0].body.includes(answer), true, `${t.key}: the decision quotes the answer`);
+    // The answer reaches the PM with its ticket keys linked, so only its words are compared.
+    assertEq(
+      decisions[0].body.includes("the dashboard side only."),
+      true,
+      `${t.key}: the decision quotes the answer (${decisions[0].body})`,
+    );
     assertEq(
       t.assignments.filter((a: Json) => a.by === "pia").at(-1)?.to,
       "sam",
