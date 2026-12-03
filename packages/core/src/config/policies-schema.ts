@@ -196,7 +196,7 @@ export const policiesSchema = z
           .default("2h")
           .meta(
             d(
-              "How often the office sweeps the open tickets in active, review and blocked for ones whose status or assignee no longer matches what it knows, and wakes the PM with the list when it finds any: minutes (`30m`) or hours (`2h`), fractions allowed, or `off`. Default 2h.",
+              "How often the office sweeps the open tickets in active, review and blocked for ones whose status or assignee no longer matches what it knows, and wakes the PM with the list when it finds any, and closes the blocked work items whose ticket or pull request is closed already: minutes (`30m`) or hours (`2h`), fractions allowed, or `off`. Default 2h.",
             ),
           ),
         stale_hours: z

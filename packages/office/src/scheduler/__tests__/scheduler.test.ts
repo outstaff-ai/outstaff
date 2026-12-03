@@ -523,6 +523,40 @@ describe.each(harnesses)("scheduler on %s", (_name, makeHarness) => {
       expect((await store.listRuns(a.id))[0]).toMatchObject({ outcome: "blocked" });
       await expect(sched.block("missing", "x")).rejects.toThrow(/unknown/);
     });
+
+    it("closes the person's older blocked items of the same kind on the same subject", async () => {
+      const on = (kind: string, subject?: string, person = "ann") =>
+        sched.enqueue({
+          person,
+          kind,
+          title: kind,
+          trigger: "agent",
+          ...(subject ? { subject: { type: "ticket", ref: subject } } : {}),
+        });
+
+      const old = await on("doc_feedback", "ACME-1");
+      const otherKind = await on("assigned", "ACME-1");
+      const otherSubject = await on("doc_feedback", "ACME-2");
+      const otherPerson = await on("doc_feedback", "ACME-1", "bob");
+      const bare = await on("doc_feedback");
+      for (const i of [old, otherKind, otherSubject, otherPerson, bare]) {
+        await sched.block(i.id, "needs a human");
+      }
+
+      const latest = await on("doc_feedback", "ACME-1");
+      await sched.block(latest.id, "needs a human again");
+      await sched.block((await on("doc_feedback")).id, "no subject");
+
+      expect((await store.getItem(old.id))?.status).toBe("canceled");
+      expect((await store.readJournal(old.id)).at(-1)).toMatchObject({
+        author: "scheduler",
+        text: `Closed: work item ${latest.id}, the same work on the same subject, is blocked now and supersedes this one.`,
+      });
+
+      for (const i of [latest, otherKind, otherSubject, otherPerson, bare]) {
+        expect((await store.getItem(i.id))?.status).toBe("blocked");
+      }
+    });
   });
 
   describe("retry on request", () => {

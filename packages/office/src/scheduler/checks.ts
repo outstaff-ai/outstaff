@@ -10,6 +10,7 @@ import {
   usageVerdict,
 } from "./policy.js";
 import type { MoveTarget, RunBlock, UsageWindow } from "./policy.types.js";
+import { closeSuperseded } from "./superseded.js";
 import type { BlockNotice } from "./types.js";
 
 // Mirrors the team.yaml defaults for a team that sets no `policies`.
@@ -157,6 +158,7 @@ export function createChecks(opts: ChecksOptions): Checks {
     const updated = await store.updateItem(item.id, { status: "blocked" });
     await store.appendJournal(item.id, "scheduler", `Blocked: ${reason}`);
     log.warn("work item blocked", { item: item.id, person: item.person, code, reason });
+    await closeSuperseded(store, log, updated);
     return { item: updated, reason, code };
   };
 
