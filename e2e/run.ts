@@ -8,7 +8,7 @@
 // hand-back, the parent stays active with the agent, and each sub-ticket that merges wakes the agent on the parent
 // for the next, the parent going to review with the human once every sub-ticket is in review, until the last one closes
 // the parent, and an agent waiting on a human's review hands back blocked, which the office takes as silent: no PM is
-// woken and nobody is told again, and an approval by the merge approver wakes the author to decide the merge, which joins the merge queue, the host merges it and the ticket is done (that ticket was filed from a chat thread, so its review and merge rounds tell the human in the thread, never in a direct message), and of two approved pull requests that change the same file the older merges first while the other waits, is rebased and merges after, and a direct message with a picture is answered and its ticket gets the picture, which the agent that works the ticket also stores on the assets branch and shows in its pull request's description, an agent's design document is linked on its ticket by the agent, a comment on it and one on a handed-back ticket reach the agent, a blocked ticket goes to the PM, who unblocks it (the agent resumes) or hands it to the human saying what is needed, and a ticket she would file for a workaround is refused in her unblock round, so she proposes it to the human instead, a ticket blocked because it contradicts the approved plan is aligned with it by the PM, who edits it, comments the decision and gives it back to the agent, asking no human, an answer the PM posts on such a ticket later wakes the agent blocked on it, a mention of the agent on a blocked ticket held by a human is answered without taking the ticket, an agent's mention of the PM wakes the PM to answer, and a ticket the agent assigned to itself is started by the office once the agent is idle, and a ticket the PM files from chat for the developer is the developer's from the start, and a request that spans two roles is filed by the PM as one ticket per role, assigned by role, each landing on the person with that role, the dependent one blocked and its assignee woken only when the other closes, and a request to the PM in chat for better planning gets a proposal and nothing filed until the human confirms, then a milestone with its tickets, one reply and one round, and a request to start the next milestone starts it in the chat session, and a ticket canceled while its round waits in the queue never runs, and a mention written just before the human closes its ticket wakes the agent, who answers and leaves it closed, and a deploy check that fails on a merge commit wakes the author with its log while the ticket stays open, until a fix on the same ticket merges green, and a hand-back's notice waits for the pull request's required check: nothing while it runs or when it fails (the author is woken and pushes a fix), one direct message after the fix's green run, and "approved" in the thread of an earlier notice in the direct message is taken as approval of that notice's ticket, not the newer one's, and a CI fix that hands back while a round the human asked for in chat on the same pull request waits in the queue tells nothing, so the human hears once, after that round, and `ost recall` finds a ticket the agent handled and its chat about it, never the PM's private chat, and the tokens and cost of a sub-ticket and its parent are totalled by the office and written into the tracker's usage fields by the agent, and a chat edit in another item's worktree is refused naming that work and the attach command, which puts the change on its pull request, and a round adds a worktree in a second repository and pushes there, while a repository without a grant is refused, and a reply in the thread of a ticket in review whose pull request the human closed continues that ticket, though the office cannot list one repository's pull requests, back to active and into review again, and work asked for in chat while one round runs with nothing queued is placed next and acknowledged as running after that round, with no question, and runs once it ends, and a chat session asked to ping the PM asks her, replies at once, and passes her answer on in the same thread, and a human's review that asks for the architect's work makes the author file the follow-up for her, ready, link it on the pull request, and the office wake her, and a human's answer on a design sub-ticket the designer closed wakes the PM who asked them there, who splits its parent, and, with coalescing on, a PM's answer that mentions the agent, with the ticket assigned back to it, is one round of the assignment's kind that opens the pull request. The office, Postgres and the agent are the real images; GitHub,
+// woken and nobody is told again, and an approval by the merge approver wakes the author to decide the merge, which joins the merge queue, the host merges it and the ticket is done (that ticket was filed from a chat thread, so its review and merge rounds tell the human in the thread, never in a direct message), and of two approved pull requests that change the same file the older merges first while the other waits, is rebased and merges after, and a direct message with a picture is answered and its ticket gets the picture, which the agent that works the ticket also stores on the assets branch and shows in its pull request's description, an agent's design document is linked on its ticket by the agent, a comment on it and one on a handed-back ticket reach the agent, a blocked ticket goes to the PM, who unblocks it (the agent resumes) or hands it to the human saying what is needed, and a ticket she would file for a workaround is refused in her unblock round, so she proposes it to the human instead, a ticket blocked because it contradicts the approved plan is aligned with it by the PM, who edits it, comments the decision and gives it back to the agent, asking no human, an answer the PM posts on such a ticket later wakes the agent blocked on it, a mention of the agent on a blocked ticket held by a human is answered without taking the ticket, an agent's mention of the PM wakes the PM to answer, and a ticket the agent assigned to itself is started by the office once the agent is idle, and a ticket the PM files from chat for the developer is the developer's from the start, and a request that spans two roles is filed by the PM as one ticket per role, assigned by role, each landing on the person with that role, the dependent one blocked and its assignee woken only when the other closes, and a request to the PM in chat for better planning gets a proposal and nothing filed until the human confirms, then a milestone with its tickets, one reply and one round, and a request to start the next milestone starts it in the chat session, and a ticket canceled while its round waits in the queue never runs, and a mention written just before the human closes its ticket wakes the agent, who answers and leaves it closed, and a deploy check that fails on a merge commit wakes the author with its log while the ticket stays open, until a fix on the same ticket merges green, and a hand-back's notice waits for the pull request's required check: nothing while it runs or when it fails (the author is woken and pushes a fix), one direct message after the fix's green run, and "approved" in the thread of an earlier notice in the direct message is taken as approval of that notice's ticket, not the newer one's, and a CI fix that hands back while a round the human asked for in chat on the same pull request waits in the queue tells nothing, so the human hears once, after that round, and `ost recall` finds a ticket the agent handled and its chat about it, never the PM's private chat, and the tokens and cost of a sub-ticket and its parent are totalled by the office and written into the tracker's usage fields by the agent, and a chat edit in another item's worktree is refused naming that work and the attach command, which puts the change on its pull request, and a round adds a worktree in a second repository and pushes there, while a repository without a grant is refused, and a reply in the thread of a ticket in review whose pull request the human closed continues that ticket, though the office cannot list one repository's pull requests, back to active and into review again, and work asked for in chat while one round runs with nothing queued is placed next and acknowledged as running after that round, with no question, and runs once it ends, and a chat session asked to ping the PM asks her, replies at once, and passes her answer on in the same thread, and a human's review that asks for the architect's work makes the author file the follow-up for her, ready, link it on the pull request, and the office wake her, and a ticket that needs the architect's part makes the author file it for her, ready, blocking the ticket, with no human asked, and a human's answer on a design sub-ticket the designer closed wakes the PM who asked them there, who splits its parent, and, with coalescing on, a PM's answer that mentions the agent, with the ticket assigned back to it, is one round of the assignment's kind that opens the pull request. The office, Postgres and the agent are the real images; GitHub,
 // the tracker and the model are stand-ins (e2e/stubs, e2e/runtime-scripted); the PM, pia, runs on the same agent image.
 //
 //   node e2e/run.ts
@@ -2851,6 +2851,7 @@ async function main() {
   await startNextInChat();
   await planForLater();
   await followUpForTeammate();
+  await dependencyForTeammate();
 
   // ---- 14. every change in the tracker and the knowledge base was made by an agent (sam, or pia, the PM) or a human, as
   // themselves: the office's account only reads (decision 0019)
@@ -2959,6 +2960,70 @@ async function followUpForTeammate() {
   await agentIdle();
   step(
     `follow-up for a teammate: a human's review on #${opened.number} asked for the architect's work -> sam filed ${filed.key} for mira, ready, related to ${key}, linked it in the pull request, and mira was woken`,
+  );
+}
+
+const DEPENDENCY = "Add the order event to the protocol";
+
+/**
+ * 13i. a ticket a human assigned needs a change that is the architect's, as agreed with her: it is part of that
+ * ticket, not new work. sam files it himself, by role, blocking his ticket, ready, and goes on to open his own pull
+ * request. No human is asked and the PM is not woken; the assignment wakes mira, who runs no agent here. The pull
+ * request is closed afterwards, so it conflicts with nothing later.
+ */
+async function dependencyForTeammate() {
+  await agentIdle();
+  await officePolledTwice("the last round handed back");
+  const piaBefore = piaWakes().length;
+  const miraBefore = wakesOf("mira").length;
+  const ticketsBefore = (await state()).tickets.length;
+  const { key } = await stub("POST", "/_test/tickets", {
+    title: "Show order events on the dashboard",
+    description: `Show order events on the dashboard.\n\ndependency for architect: ${DEPENDENCY}`,
+  });
+
+  await stub("POST", `/_test/tickets/${key}/assign`, { to: "sam" });
+  const done = await until(
+    `a pull request for ${key}, and the architect's part filed by sam`,
+    (s) => {
+      const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`));
+      const filed = s.tickets.find((t: Json) => t.title === DEPENDENCY);
+      return pr && filed && ticketOf(s, key).status === "In Review" ? { pr, filed, s } : undefined;
+    },
+  );
+
+  const { pr, filed } = done;
+  assertEq(done.s.tickets.length, ticketsBefore + 2, `only ${key} and its dependency are new`);
+  assertEq(
+    `${filed.status} ${filed.assignee}`,
+    "Ready mira",
+    "the dependency is ready and assigned by role to mira, the architect",
+  );
+
+  assertEq(
+    JSON.stringify(filed.links.map((l: Json) => [l.kind, l.to])),
+    JSON.stringify([["blocks", key]]),
+    `the dependency blocks ${key}, and is linked no other way`,
+  );
+
+  assertEq(filed.parent ?? null, null, "the dependency is no sub-ticket");
+  const ticket = ticketOf(done.s, key);
+  assertEq(
+    ticket.moves.some((m: Json) => m.to === "Blocked"),
+    false,
+    `${key} was never blocked: sam went on with his part`,
+  );
+
+  assertEq(ticket.comments.length, 0, `nobody was asked anything on ${key}`);
+  assertEq(piaWakes().length, piaBefore, "the PM was not woken: no question, no unblock");
+  await until(`the office woke mira on ${filed.key}`, () =>
+    wakesOf("mira").slice(miraBefore).includes("assigned") ? true : undefined,
+  );
+
+  await stub("POST", `/_test/pulls/${pr.number}/close`);
+  await agentIdle();
+  step(
+    `dependency for a teammate: ${key} needs the architect's part -> sam filed ${filed.key} for mira, ready, blocking ${key}, and opened #${pr.number}, with no human asked and the PM not woken`,
   );
 }
 

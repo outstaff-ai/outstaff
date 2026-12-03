@@ -42,7 +42,7 @@ function questionBrief(
     "",
     `${from} is working on: ${asker.title} (work item ${asker.id}).${about}`,
     `Answer with: ost answer ${id} "<your answer>". ${from} continues with it.`,
-    "Answer, and suggest at most: a question starts no new work (no ticket, no pull request). Say what the work is and whose it is, never that a human has to file it: the asker files it when a trusted human asked for the work, and otherwise takes the suggestion to one.",
+    "Answer, and suggest at most: a question starts no new work (no ticket, no pull request). Say what the work is and whose it is, never that a human has to file it. Work the asker's approved ticket needs (a dependency, a split, a piece for another role) is part of it: the asker files it from its own round, by role, with --blocks <its ticket>. Only new scope, which no approved ticket asked for, goes to a trusted human.",
   ].join("\n");
 }
 

@@ -84,10 +84,19 @@ const onBacklog = (round: Round) => round.ticketStatus === "backlog" && round.ki
 const continuesOwnTicket = (round: Round, what: string) =>
   what === "open a pull request" && round.assignedToYou === true && round.kind !== "unblock";
 
+/** What a round another agent started does instead of the work. */
+const PROPOSE_INSTEAD =
+  "Put the proposal to a trusted human instead: comment it on the ticket (what, why, and your recommendation); then hand back.";
+
+/** What a question round does instead: the asker files what its approved ticket needs from its own round. */
+const ANSWER_INSTEAD =
+  "Say it in your answer instead. Work the asker's approved ticket needs (a dependency, a split, a piece for another role) is part of that ticket, not new work: tell the asker to file it from its own round, by role, with --blocks <its ticket> and what was agreed. Only new scope, which no approved ticket asked for, goes to a trusted human: the asker takes it to one. Then hand back.";
+
 /**
  * Only a trusted human starts new work. A round another agent started (a question, an unblock, an agent's mention)
  * may answer, comment, route existing work and hand back, but files no ticket and opens no pull request; it puts the
- * proposal to a trusted human instead. A pull request for the agent's own assigned ticket is the exception: the ticket
+ * proposal to a trusted human instead. Work an approved ticket needs is not new work, though: a question's answer
+ * tells the asker to file it from its own round on that ticket. A pull request for the agent's own assigned ticket is the exception: the ticket
  * is its to work on. A round on a ticket in backlog (a comment or a mention on it) starts nothing either: the work
  * starts when a human moves the ticket on, or asks for it in chat. Other rounds a human started, and work on an
  * assigned ticket, are not limited.
@@ -98,7 +107,7 @@ export function requireHumanStarted(env: AgentEnv, what: "file a ticket" | "open
   if (from) {
     throw new PortError(
       "forbidden",
-      `This round is ${from}, not a trusted human's request, so it does not ${what}: only a trusted human starts new work, and a teammate's question, mention or approval is not their confirmation. Put the proposal to a trusted human instead: comment it on the ticket (what, why, and your recommendation), or, answering a question, suggest it in your answer: the asker files it when a trusted human asked for the work, and otherwise takes it to one; then hand back.`,
+      `This round is ${from}, not a trusted human's request, so it does not ${what}: only a trusted human starts new work, and a teammate's question, mention or approval is not their confirmation. ${round.kind === "question" ? ANSWER_INSTEAD : PROPOSE_INSTEAD}`,
     );
   }
 

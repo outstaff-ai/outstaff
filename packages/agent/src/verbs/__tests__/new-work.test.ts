@@ -76,7 +76,12 @@ describe("only a trusted human starts new work", () => {
     const e = await refusal(f.createTicket());
     expect(e.code).toBe("forbidden");
     expect(e.message).toMatch(/does not file a ticket: only a trusted human starts new work/);
-    expect(e.message).toContain("Put the proposal to a trusted human instead");
+    expect(e.message).toContain(
+      round.kind === "question"
+        ? "tell the asker to file it from its own round, by role, with --blocks <its ticket>"
+        : "Put the proposal to a trusted human instead",
+    );
+
     expect(await f.tracker.listIssues({})).toEqual([]);
   });
 
@@ -213,7 +218,14 @@ describe("a trusted human's feedback starts the work it asks for", () => {
     const f = await followUpFor({ kind: "question", trigger: "agent" });
     const e = await refusal(f.file());
     expect(e.message).toMatch(/does not file a ticket: only a trusted human starts new work/);
-    expect(e.message).toContain("the asker files it when a trusted human asked for the work");
+    expect(e.message).toContain(
+      "Work the asker's approved ticket needs (a dependency, a split, a piece for another role) is part of that ticket, not new work",
+    );
+
+    expect(e.message).toContain(
+      "Only new scope, which no approved ticket asked for, goes to a trusted human",
+    );
+
     expect(f.office.rolesResolved).toEqual([]);
     expect(await f.tracker.listIssues({})).toEqual([]);
   });

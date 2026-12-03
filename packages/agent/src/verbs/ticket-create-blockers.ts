@@ -2,7 +2,7 @@ import { PortError, type Issue, type Tracker } from "@outstaff/core";
 
 const CLOSED = new Set(["done", "canceled"]);
 
-/** The tickets named to block the new one, read before anything is written: an unknown key refuses the call. */
+/** The tickets named to link to the new one (its blockers, or those it blocks), read before anything is written: an unknown key refuses the call. */
 export const blockerIssues = (tracker: Tracker, keys: string[] | undefined): Promise<Issue[]> =>
   Promise.all([...new Set(keys ?? [])].map((k) => tracker.getIssue(k)));
 
@@ -48,6 +48,40 @@ export async function linkBlockers(
     ...(failed.length
       ? [
           `Could not link ${failed.join(", ")} as blocking ${issue.key}: link it with ost ticket link ${issue.key} --blocked-by <key>.`,
+        ]
+      : []),
+  ];
+}
+
+/**
+ * Links the new ticket as blocking each ticket named: the work they need, filed by whoever works them. Their status
+ * does not change. A link the tracker refuses is reported rather than failing the call.
+ */
+export async function linkBlocked(
+  tracker: Tracker,
+  issue: Issue,
+  blocked: Issue[],
+): Promise<string[]> {
+  const linked: string[] = [];
+  const failed: string[] = [];
+  for (const b of blocked) {
+    try {
+      await tracker.link(issue.key, b.key, "blocks");
+      linked.push(b.key);
+    } catch (error) {
+      if (!(error instanceof PortError)) {
+        throw error;
+      }
+
+      failed.push(`${b.key} (${error.message})`);
+    }
+  }
+
+  return [
+    ...(linked.length ? [`Blocks ${linked.join(", ")}.`] : []),
+    ...(failed.length
+      ? [
+          `Could not link ${issue.key} as blocking ${failed.join(", ")}: link it with ost ticket link ${issue.key} --blocks <key>.`,
         ]
       : []),
   ];
