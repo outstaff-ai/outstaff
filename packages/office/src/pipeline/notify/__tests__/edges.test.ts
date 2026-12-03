@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { debounceSeconds } from "#/pipeline/notify/desk.js";
-import { deskHarness, notice, PR9 } from "./support.js";
+import { deskHarness, notice, PR9, TEAM } from "./support.js";
 
 describe("the notice desk at its edges", () => {
   it("keeps the book when the store fails, and sends on the next flush", async () => {
@@ -104,5 +104,20 @@ describe("debounceSeconds", () => {
     expect(debounceSeconds({ pipeline: { notify: { debounce_seconds: 5 } } } as never)).toBe(5);
     expect(debounceSeconds({} as never)).toBe(60);
     expect(debounceSeconds({ office: { poll_interval_seconds: 60 } } as never)).toBe(75);
+  });
+
+  it("links the pull requests and ticket keys the agent's message names bare", async () => {
+    const team = {
+      ...TEAM,
+      repos: [{ name: "shop", url: "github.example/acme/shop", kind: "primary" }],
+      integrations: { tracker: { adapter: "itsaplan", project: "ACME" } },
+    } as unknown as typeof TEAM;
+
+    const h = deskHarness({ team, rules: { branch: "main", requiredChecks: [] } as never });
+    await h.desk.add(notice({ prs: [PR9], text: "Same as acme/shop#8 and ACME-2." }), "e:1");
+    await h.pass(31_000);
+    expect(h.bodies()[0]![0]).toContain(
+      "U0ADA: Same as [acme/shop#8](https://github.example/acme/shop/pull/8) and [ACME-2](https://tracker.example/ACME-2).\n",
+    );
   });
 });
