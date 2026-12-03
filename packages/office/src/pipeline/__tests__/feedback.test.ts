@@ -24,6 +24,20 @@ describe("feedbackFor", () => {
     ]);
   });
 
+  it("carries the answer a decision was given in, as the work state kept it", () => {
+    const answer = {
+      actor: "ada-admin",
+      from: "human",
+      kind: "doc_comment",
+      body: "sure",
+      anchorText: "Scope?",
+    };
+
+    const decided = event("ticket.decision_given", { data: { tickets: [], answer } });
+    expect(feedbackFor(decided)).toEqual([answer]);
+    expect(feedbackFor(event("ticket.decision_given"))).toEqual([]);
+  });
+
   it("carries reviews and comments, and nothing for other events", () => {
     expect(
       feedbackFor(event("ticket.commented", { data: { body: "Please add a test." } })),

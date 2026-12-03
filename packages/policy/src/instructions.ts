@@ -42,6 +42,7 @@ export const INSTRUCTION_VARIABLES = [
   "recovered",
   "why",
   "stale",
+  "decided",
   "by",
   "note",
 ] as const;
@@ -106,6 +107,29 @@ function staleOf(tickets: unknown): string {
     .map((t) => {
       const who = typeof t.assignee === "string" ? `, with ${t.assignee}` : "";
       return `- ${String(t.ticket)} (${stringOf(t.status)}${who}): ${stringOf(t.facts)}`;
+    })
+    .join("\n");
+}
+
+/**
+ * The tickets a `ticket.decision_given` lists, one line each: `- ACME-1 (with dana, sam worked on it): named in the
+ * answer`.
+ */
+function decidedOf(tickets: unknown): string {
+  const list = Array.isArray(tickets)
+    ? (tickets as { ticket?: unknown; holder?: unknown; agent?: unknown; why?: unknown }[])
+    : [];
+
+  return list
+    .filter((t) => typeof t?.ticket === "string")
+    .map((t) => {
+      const who = [
+        ...(typeof t.holder === "string" ? [`with ${t.holder}`] : []),
+        ...(typeof t.agent === "string" ? [`${t.agent} worked on it`] : []),
+      ];
+
+      const facts = who.length > 0 ? ` (${who.join(", ")})` : "";
+      return `- ${String(t.ticket)}${facts}: ${stringOf(t.why)}`;
     })
     .join("\n");
 }
@@ -194,6 +218,7 @@ export function instructionVariables(
     recovered: recoveredOf(event),
     why: stringOf(event.data["why"]),
     stale: staleOf(event.data["tickets"]),
+    decided: event.type === "ticket.decision_given" ? decidedOf(event.data["tickets"]) : "",
     by: stringOf(event.data["by"]),
     note: quoted(stringOf(event.data["note"])),
   };

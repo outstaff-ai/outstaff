@@ -2837,6 +2837,7 @@ async function main() {
   await deployStillFails();
   await staleBlockResolves();
   await alignedWithPlan();
+  await sharedDecision();
   await recallHistory();
   await usagePerTicket();
   await handedToHumanWithoutChat();
@@ -5785,6 +5786,113 @@ async function alignedWithPlan() {
 
   step(
     `aligned with the plan: ${key} blocked as contradicting the approved plan -> pia edited it to the plan, commented the decision with the links and gave it back to sam, asking no human -> sam opened #${done.pr.number}`,
+  );
+}
+
+/**
+ * 10, one decision for two tickets (decision 0034): sam blocks two tickets on the same question. Pia asks the human on
+ * the first; on the second she asks nothing again: she links it as waiting on the first and keeps it. The human answers
+ * once, in a comment on a third ticket that names both. The office wakes pia once with both tickets and the answer; she
+ * records the decision on each, linking the answer, and gives each back to sam, who resumes both.
+ */
+async function sharedDecision() {
+  await agentIdle();
+  const question = "the export's scope: option 1, 2 or 3";
+  const withHuman = async (key: string, what: string, check: (t: Json) => boolean) =>
+    until(`${key}: ${what}`, (s) => (check(ticketOf(s, key)) ? ticketOf(s, key) : undefined));
+
+  const { key: first } = await stub("POST", "/_test/tickets", {
+    title: "Export the orders",
+    description: `blocked: ${question}`,
+    assignee: "sam",
+  });
+
+  await withHuman(first, "asked of the human by the PM", (t) => t.assignee === "ada.admin");
+  const { key: second } = await stub("POST", "/_test/tickets", {
+    title: "Export the refunds",
+    description: `blocked: ${question}\npm waits on: ${first}`,
+    assignee: "sam",
+  });
+
+  await withHuman(second, `kept by the PM, waiting on ${first}`, (t) =>
+    t.comments.some((c: Json) => c.author === "pia" && c.body.startsWith("Waits on the decision")),
+  );
+
+  const linked = await state();
+  assertEq(
+    ticketOf(linked, first).links.some((l: Json) => l.to === second && l.kind === "blocks"),
+    true,
+    `pia linked ${second} as waiting on ${first}`,
+  );
+
+  assertEq(ticketOf(linked, second).assignee, "pia", `${second} stays with pia, not the human`);
+
+  await agentIdle();
+  await officePolledTwice(`${second} waits on ${first}`);
+  const [piaBefore, samBefore] = [piaWakes().length, wakesOf("sam").length];
+  const { key: notes } = await stub("POST", "/_test/tickets", {
+    title: "Export planning notes",
+    status: "Backlog",
+  });
+
+  const answer = `Option 1 for ${first} and ${second}: the dashboard side only.`;
+  await stub("POST", `/_test/tickets/${notes}/comment`, { body: answer });
+  const done = await until(`${first} and ${second} resumed by sam with the decision`, (s) => {
+    const both = [ticketOf(s, first), ticketOf(s, second)];
+    return both.every((t: Json) =>
+      t.comments.some((c: Json) => c.body.startsWith("Resumed with: Decision:")),
+    )
+      ? both
+      : undefined;
+  });
+
+  for (const t of done) {
+    const decisions = t.comments.filter(
+      (c: Json) => c.author === "pia" && c.body.startsWith("Decision: "),
+    );
+
+    assertEq(decisions.length, 1, `${t.key}: pia recorded the decision once`);
+    // The answer reaches the PM with its ticket keys linked, so only its words are compared.
+    assertEq(
+      decisions[0].body.includes("the dashboard side only."),
+      true,
+      `${t.key}: the decision quotes the answer (${decisions[0].body})`,
+    );
+
+    assertEq(
+      t.assignments.filter((a: Json) => a.by === "pia").at(-1)?.to,
+      "sam",
+      `${t.key}: pia gave it back to sam`,
+    );
+  }
+
+  const between = done
+    .flatMap((t: Json) => t.links)
+    .filter((l: Json) => [first, second].includes(l.from) && [first, second].includes(l.to));
+
+  assertEq(between.length, 0, `pia removed the link that held ${second} on ${first}'s question`);
+
+  const asked = done.flatMap((t: Json) =>
+    t.comments.filter((c: Json) => c.author === "pia" && c.body.startsWith("Needs a human:")),
+  );
+
+  assertEq(asked.length, 1, "the human was asked once, for both tickets");
+  await agentIdle();
+  await officePolledTwice("both tickets resumed");
+  assertEq(
+    JSON.stringify(piaWakes().slice(piaBefore)),
+    JSON.stringify(["unblock"]),
+    "pia was woken once for the answer, with both tickets",
+  );
+
+  assertEq(
+    JSON.stringify(wakesOf("sam").slice(samBefore)),
+    JSON.stringify(["assigned", "assigned"]),
+    "sam ran each ticket once more, when pia gave it back",
+  );
+
+  step(
+    `shared decision: ${first} and ${second} blocked on one question, asked once -> the human answered on ${notes}, naming both -> pia was woken once, recorded the decision on each and gave both back to sam`,
   );
 }
 

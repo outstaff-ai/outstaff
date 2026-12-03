@@ -2099,6 +2099,67 @@ async function* alignWithPlan(
   return `Aligned ${key} with the approved plan: ${scope}. Back with ${blocked}.`;
 }
 
+/** A ticket the office lists as settled by a human's answer: `- SHOP-1 (with ada.admin, sam worked on it): why`. */
+const DECIDED =
+  /^- ([A-Z][A-Z0-9]*-\d+)(?: \(([^)]*)\))?: (named in the answer|blocked by (\S+)|parent of \S+)$/gm;
+
+/**
+ * A human answered what blocked tickets wait on (decision 0034): for each ticket the office lists, the PM takes it,
+ * removes the link that held it on another ticket's question, comments the decision quoting the answer and its link,
+ * and gives it back to the agent who worked on it. Undefined when the wake is not one.
+ */
+async function* applyDecision(
+  ctx: ItemContext,
+): AsyncGenerator<Action, string | undefined, string> {
+  if (!/answered what these blocked tickets wait on/.test(ctx.journal)) {
+    return undefined;
+  }
+
+  const answer = need(ctx.feedback[0], "the answer");
+  const where = answer.url ? ` Answered in: ${answer.url}.` : "";
+  const settled = [...ctx.journal.matchAll(DECIDED)].map((m) => ({
+    key: m[1]!,
+    agent: /(\S+) worked on it/.exec(m[2] ?? "")?.[1] ?? "role:developer",
+    on: m[4],
+  }));
+
+  for (const t of settled) {
+    yield { type: "tool", tool: "ticket_assign", input: { key: t.key, to: "me" } };
+    if (t.on) {
+      yield {
+        type: "tool",
+        tool: "ticket_link",
+        input: { key: t.key, blockedBy: t.on, remove: true },
+      };
+    }
+
+    const body = `Decision: ${answer.body}${where}`;
+    yield { type: "tool", tool: "ticket_comment", input: { key: t.key, body } };
+    yield { type: "tool", tool: "ticket_assign", input: { key: t.key, to: t.agent } };
+  }
+
+  return `Applied the decision to ${settled.map((t) => t.key).join(", ")} and gave each back.`;
+}
+
+/**
+ * A ticket whose question another ticket already asks the human (`pm waits on: <key>`): the PM asks nothing again.
+ * She links it as waiting on that ticket, says so, and keeps it. Undefined when the ticket says no such thing.
+ */
+async function* waitOnQuestion(
+  key: string,
+  shown: string,
+): AsyncGenerator<Action, string | undefined, string> {
+  const other = /^pm waits on: (\S+)$/m.exec(shown)?.[1];
+  if (!other) {
+    return undefined;
+  }
+
+  yield { type: "tool", tool: "ticket_link", input: { key, blockedBy: other } };
+  const body = `Waits on the decision asked on ${other}; not asking it again.`;
+  yield { type: "tool", tool: "ticket_comment", input: { key, body } };
+  return `${key} waits on the decision asked on ${other}; kept it.`;
+}
+
 /**
  * The PM unblocks a ticket an agent handed back as blocked. A ticket that contradicts the approved plan is aligned
  * with it (`alignWithPlan`). A ticket that says `pm knows: <answer>` is answered on the ticket, in a comment that
@@ -2107,6 +2168,11 @@ async function* alignWithPlan(
  * filed (`pm would file: <title>`) as a proposal.
  */
 export async function* unblock(ctx: ItemContext): Script {
+  const decided = yield* applyDecision(ctx);
+  if (decided !== undefined) {
+    return decided;
+  }
+
   const key = need(ctx.ticket, "the ticket");
   const blocked = need(
     ctx.feedback.find((f) => f.kind === "blocked")?.actor,
@@ -2114,7 +2180,9 @@ export async function* unblock(ctx: ItemContext): Script {
   );
 
   const shown = yield { type: "tool", tool: "ticket_show", input: { key } };
-  const aligned = yield* alignWithPlan(key, blocked, shown);
+  const aligned =
+    (yield* alignWithPlan(key, blocked, shown)) ?? (yield* waitOnQuestion(key, shown));
+
   if (aligned !== undefined) {
     return aligned;
   }

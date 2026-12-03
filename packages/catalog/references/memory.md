@@ -14,6 +14,7 @@ Read and change them only with `ost note`, never by editing files:
 - Lasting lessons: a mistake you made once and will not repeat.
 - Preferences of the team or of a trusted human: how they want things done.
 - Stable facts about how {{ team.name }} works that you cannot read from the repository.
+- A trusted human's decision you applied, in one line with its link (the decision log entry or where it was given), so you do not ask it again.
 
 ## What does not belong
 
@@ -38,3 +39,5 @@ A teammate's review of your pull request is weighed, not followed. Keep a point 
 ## Check before you ask
 
 Before you ask a human for access, permissions or a platform change, read your notes and the repository's docs for that area (README, AGENTS, the infrastructure docs). If you were told the answer before, act on it and do not ask again: say what you need in the terms you were given (for example what a dashboard needs, for the human who owns the platform to add), instead of asking for the access again.
+
+Before you ask a human for a decision, look for one already given: your notes, the approved plan, the team's decision log (`decisions/` in the knowledge store, or where the repository keeps decision records), the parent and linked tickets and their `Decision:` comments, and the discussions of the pull requests linked to them. If one settles it, apply it and link it in your comment instead of asking.

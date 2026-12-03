@@ -16,7 +16,6 @@ import type { WorkState } from "#/workstate/types.js";
 
 const silent = { debug() {}, info() {}, warn() {}, error() {} };
 const DANA = { kind: "human" as const, id: "dana" };
-const HOUR = 60 * 60 * 1000;
 
 describe("work state: something a blocked ticket may wait on happened", () => {
   let clock: ManualClock;
@@ -66,22 +65,10 @@ describe("work state: something a blocked ticket may wait on happened", () => {
     return key;
   };
 
-  const comment = (on: string, body: string, actor: WorkflowEvent["actor"] = DANA, data = {}) =>
-    apply({ type: "ticket.commented", subject: { ticket: on }, actor, data: { body, ...data } });
-
   const nudges = () =>
     seen
       .filter((e) => e.type === "ticket.block_maybe_resolved")
       .map((e) => ({ ticket: e.subject.ticket, ...e.data, at: undefined }));
-
-  /** A blocked ticket held by dana. */
-  const blockedWithDana = async () => {
-    const dana = await tracker.seed.member({ name: "Dana", username: "dana" });
-    const key = await ticket("Ship", "blocked");
-    await tracker.assign(key, dana.id);
-    await moved(key);
-    return key;
-  };
 
   it("raises it when one of several blockers closes, and leaves the last one to ticket.unblocked", async () => {
     const [a, b] = [await ticket("One", "active"), await ticket("Two", "active")];
@@ -106,43 +93,6 @@ describe("work state: something a blocked ticket may wait on happened", () => {
     await moved(b, { to: "done" });
     expect(nudges()).toHaveLength(1);
     expect(seen.filter((e) => e.type === "ticket.unblocked")).toHaveLength(1);
-  });
-
-  it("raises it when the human holding it writes about it elsewhere, at most once a day", async () => {
-    const key = await blockedWithDana();
-    const other = await ticket("Elsewhere", "active");
-    await comment(other, `The deploy is fixed, so ${key.toLowerCase()} can go on.`);
-    await comment(other, `Again: ${key}.`);
-    expect(nudges()).toEqual([
-      {
-        ticket: key,
-        cause: "comment",
-        ref: other,
-        why: `dana, who holds it, wrote about it on ${other}`,
-        at: undefined,
-      },
-    ]);
-
-    clock.advance(23 * HOUR);
-    await comment(other, `Still ${key}.`);
-    expect(nudges()).toHaveLength(1);
-
-    clock.advance(HOUR);
-    await comment(other, `And ${key}.`);
-    expect(nudges()).toHaveLength(2);
-  });
-
-  it("raises nothing for a comment on the ticket itself, by someone else, untrusted, or on a ticket not blocked", async () => {
-    const key = await blockedWithDana();
-    const other = await ticket("Elsewhere", "active");
-    const open = await ticket("Open", "active");
-    await comment(key, `About ${key}.`);
-    await comment(other, `About ${key}.`, { kind: "human", id: "rae" });
-    await comment(other, `About ${key}.`, DANA, { untrusted: true });
-    await comment(other, `About ${key}.`, { kind: "agent", id: "sam" });
-    await comment(other, `About ${open}.`);
-    await apply({ type: "ticket.commented", subject: { ticket: other }, data: {} });
-    expect(nudges()).toEqual([]);
   });
 
   it("raises it when a failed merge of a ticket whose work goes on passes later", async () => {

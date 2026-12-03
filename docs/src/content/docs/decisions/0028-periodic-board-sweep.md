@@ -5,7 +5,7 @@ sidebar:
   order: 28
 ---
 
-**Status:** accepted. Builds on [0027](/decisions/0027-stale-blocks-resolve-themselves/), which reacts to events; this adds a periodic check for what no event reached.
+**Status:** accepted. Builds on [0027](/decisions/0027-stale-blocks-resolve-themselves/), which reacts to events; this adds a periodic check for what no event reached. Extended by [0034](/decisions/0034-one-decision-unblocks-every-ticket/): a blocked ticket still with a human after a decision was given for it is listed too.
 
 ## Context
 

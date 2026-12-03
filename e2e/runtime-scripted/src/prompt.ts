@@ -278,10 +278,14 @@ export function latestChatMessage(prompt: string): string | undefined {
 }
 
 // The wake's context quotes each of the ticket's latest comments under its author, indented as `    > <line>`; the PM's
-// answer may mention the agent first (`@sam Unblocked: ...`).
+// answer may mention the agent first (`@sam Unblocked: ...`), or record a human's decision (`Decision: ...`).
 function parseUnblocked(prompt: string): Pick<ItemContext, "unblocked"> {
-  const answer = /^ {4}> (?:@\S+ )?Unblocked: (.+)$/m.exec(prompt)?.[1];
-  return answer ? { unblocked: answer } : {};
+  const answer = /^ {4}> (?:@\S+ )?(Unblocked: |Decision: )(.+)$/m.exec(prompt);
+  if (!answer) {
+    return {};
+  }
+
+  return { unblocked: answer[1] === "Decision: " ? `Decision: ${answer[2]!}` : answer[2]! };
 }
 
 // The wake context names each pull request as "Pull request <ref>: <title>", with " (yours)" after the ref when it is

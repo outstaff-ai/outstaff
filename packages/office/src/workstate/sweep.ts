@@ -1,9 +1,12 @@
 import type { WorkflowEvent } from "@outstaff/core";
 import type { RefreshCtx, WorkstateCore } from "./core.types.js";
+import { TICKET_DECISION, waitsOnHuman } from "./decisions.js";
+import type { TicketDecision } from "./decisions.types.js";
 import { closeMootBlocked } from "./moot-blocked.js";
 import { findStale } from "./stale.js";
 import type { StaleTicket } from "./stale.types.js";
 import { recordSynthetic, WORKSTATE_ACTOR } from "./synthetic.js";
+import type { TicketRecord } from "./types.js";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -15,6 +18,42 @@ const SEEN = "reconcile_seen";
 export function everyMs(every: string): number | undefined {
   const m = /^(\d+(?:\.\d+)?)([mh])$/.exec(every);
   return m ? Number(m[1]) * (m[2] === "h" ? HOUR : MINUTE) : undefined;
+}
+
+/** The ticket, listed for the decision given since it was blocked; nothing when none was. */
+function decidedEntry(t: TicketRecord, d: TicketDecision | undefined): StaleTicket | undefined {
+  if (!d || Date.parse(d.at) < Date.parse(t.statusSince ?? t.updatedAt)) {
+    return undefined;
+  }
+
+  const who = t.assignee?.id ?? "nobody";
+  return {
+    ticket: t.key,
+    status: "blocked",
+    assignee: who,
+    reason: "decided",
+    facts: `a decision for it was given since it was blocked, and it is still with ${who}${d.url ? `: ${d.url}` : ""}`,
+  };
+}
+
+/**
+ * The blocked tickets waiting on a human for which a decision was given since they were blocked: a trusted human's answer
+ * that named them, or a `Decision:` comment on them. Read from the store for those tickets only.
+ */
+async function decided(core: WorkstateCore): Promise<StaleTicket[]> {
+  const out: StaleTicket[] = [];
+  for (const t of [...core.tickets.values()].filter((x) => waitsOnHuman(core, x))) {
+    const d = (await core.store.getSubject(TICKET_DECISION, t.key))?.data as
+      | TicketDecision
+      | undefined;
+
+    const entry = decidedEntry(t, d);
+    if (entry) {
+      out.push(entry);
+    }
+  }
+
+  return out;
 }
 
 /**
@@ -64,7 +103,11 @@ export function createSweep(core: WorkstateCore) {
       }
 
       await closeMootBlocked(core, { found: "The board sweep found it." });
-      const found = await fresh(findStale(core, now, staleMs), now);
+      // A ticket listed for a decision is not listed for another reason in the same sweep.
+      const settled = await fresh(await decided(core), now);
+      const keys = new Set(settled.map((t) => t.ticket));
+      const others = findStale(core, now, staleMs).filter((t) => !keys.has(t.ticket));
+      const found = [...(await fresh(others, now)), ...settled];
       logger.info(`workstate: the board sweep found ${found.length} ticket(s) out of step`);
       // Raised when it finds nothing too, so every sweep is traced; the policy wakes no one then.
       const event: WorkflowEvent = {

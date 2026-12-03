@@ -167,6 +167,31 @@ describe("work state: the board sweep", () => {
     expect(listed.find((t) => t.ticket === idle)?.facts).toContain("with no change for 48 hours");
   });
 
+  it("lists a ticket still with a human after a decision was given for it, instead of any other reason", async () => {
+    const dana = await tracker.seed.member({ name: "Dana", username: "dana" });
+    const decided = await ticket("Scope", "blocked", dana.id);
+    const waiting = await ticket("Still open", "blocked", dana.id);
+    const other = await ticket("Elsewhere", "active");
+    await ws.followMerges();
+    clock.advance(48 * HOUR);
+    await apply({
+      type: "ticket.commented",
+      subject: { ticket: other },
+      data: { body: `${decided}: option 1.`, url: "https://acme.example/answer" },
+    });
+
+    await ws.followMerges();
+    const listed = swept()[0]!.tickets as { ticket: string; reason: string; facts: string }[];
+    expect(Object.fromEntries(listed.map((t) => [t.ticket, t.reason]))).toEqual({
+      [decided]: "decided",
+      [waiting]: "idle_with_human",
+    });
+
+    expect(listed.find((t) => t.ticket === decided)?.facts).toBe(
+      "a decision for it was given since it was blocked, and it is still with dana: https://acme.example/answer",
+    );
+  });
+
   it("closes the blocked work items on a closed ticket, waking no one, and lists nothing for them", async () => {
     const closed = await ticket("Shipped", "done");
     const open = await ticket("Still going", "active");
