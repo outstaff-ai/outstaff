@@ -26,10 +26,31 @@ type Store = Pick<LinkStore, "getSubject">;
 const recordOf = async <T>(store: Store, type: string, ref: string) =>
   (await store.getSubject(type, ref))?.data as T | undefined;
 
-/** A pull request's ref and ticket from the work state; nothing for one the office has no record of. */
+const PR_REF = /^(?<host>[^/#]+)\/(?<owner>[^/#]+)\/(?<name>[^/#]+)#(?<number>\d+)$/;
+
+/** A pull request item's ref, `<host>/<owner>/<name>#<number>`; undefined for any other shape. */
+export function parsePrRef(ref: string): PrRef | undefined {
+  const groups = PR_REF.exec(ref)?.groups;
+
+  if (!groups?.host || !groups.owner || !groups.name || !groups.number) {
+    return undefined;
+  }
+
+  return {
+    repo: { host: groups.host, owner: groups.owner, name: groups.name },
+    number: Number(groups.number),
+  };
+}
+
+/** A pull request's ref and ticket from the work state; the ref from the item alone when the office has no record yet. */
 async function ofPr(store: Store, ref: string) {
   const pr = await recordOf<PrRecord>(store, "pr", ref);
-  return pr ? { pr: pr.ref, ...(pr.ticket ? { ticket: pr.ticket } : {}) } : {};
+  if (pr) {
+    return { pr: pr.ref, ...(pr.ticket ? { ticket: pr.ticket } : {}) };
+  }
+
+  const parsed = parsePrRef(ref);
+  return parsed ? { pr: parsed } : {};
 }
 
 /** A document and the ticket it was written for, when the work state knows it. */

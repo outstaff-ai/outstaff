@@ -50,7 +50,9 @@ describe("itemUrls", () => {
 
     expect(
       await itemUrls(store, LINKS, { type: "pr", ref: "github.com/acme-example/shop#11" }),
-    ).toEqual({});
+    ).toEqual({ pr: "https://github.com/acme-example/shop/pull/11" });
+
+    expect(await itemUrls(store, LINKS, { type: "pr", ref: "not-a-pr-ref" })).toEqual({});
   });
 
   it("links a document item to the document and the ticket it was written for", async () => {
