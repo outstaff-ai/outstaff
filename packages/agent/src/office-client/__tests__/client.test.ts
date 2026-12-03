@@ -532,9 +532,9 @@ describe("office connection", () => {
     it("takes or gives back an offer only while connected", async () => {
       await connectUp();
       current().drop();
-      await expect(conn.accept("w1", { runtime: "claude", level: "senior", model: "opus" })).rejects.toThrow(
-        /Not connected/,
-      );
+      await expect(
+        conn.accept("w1", { runtime: "claude", level: "senior", model: "opus" }),
+      ).rejects.toThrow(/Not connected/);
 
       await expect(conn.decline("w1", "busy")).rejects.toThrow(/Not connected/);
     });

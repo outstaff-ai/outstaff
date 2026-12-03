@@ -368,7 +368,13 @@ describe("protocol server", () => {
       await settle();
       expect(a.inbox.filter((m) => m.type === "offer")).toEqual([]);
 
-      const accept = a.send("accept", { workItemId: "w1", runtime: "claude", level: "mid", model: "sonnet" });
+      const accept = a.send("accept", {
+        workItemId: "w1",
+        runtime: "claude",
+        level: "mid",
+        model: "sonnet",
+      });
+
       expect(await a.next("ack")).toMatchObject({ replyTo: accept });
       a.send("heartbeat", { workItemId: "w1" });
       await a.next("ack");
@@ -412,7 +418,13 @@ describe("protocol server", () => {
         await accept(...args);
       };
 
-      const accepting = a.send("accept", { workItemId: "w1", runtime: "claude", level: "mid", model: "sonnet" });
+      const accepting = a.send("accept", {
+        workItemId: "w1",
+        runtime: "claude",
+        level: "mid",
+        model: "sonnet",
+      });
+
       const beat = a.send("heartbeat", { workItemId: "w1" });
       expect(await a.next("ack")).toMatchObject({ replyTo: beat });
       expect(a.inbox).toEqual([]);

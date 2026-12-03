@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { WAKE_SUBJECT } from "#/pipeline/live/wake.js";
 import { openStore, type Store } from "#/store/index.js";
-import { listPeople } from "#/link/people.js";
+import { listPeople, peopleSnapshot } from "#/link/people.js";
 
 describe("listPeople", () => {
   let store: Store;
@@ -39,7 +39,8 @@ describe("listPeople", () => {
 
     await store.activateItem(active.id);
     const run = await store.startRun(active.id);
-    await store.tagRun(active.id, { runtime: "claude", model: "opus" });
+    // Sam was promoted while working: the run goes on at the level it started on.
+    await store.tagRun(active.id, { runtime: "claude", level: "mid", model: "opus" });
     const later = await store.enqueue({
       person: "sam",
       kind: "review_feedback",
@@ -131,6 +132,7 @@ describe("listPeople", () => {
           subject: { type: "ticket", ref: "ACME-1" },
           startedAt: run.startedAt,
           runtime: "claude",
+          level: "mid",
           model: "opus",
           lastHeartbeat: expect.any(String),
         },
@@ -162,6 +164,7 @@ describe("listPeople", () => {
         current: item(busy, {
           startedAt: null,
           runtime: null,
+          level: null,
           model: null,
           lastHeartbeat: expect.any(String),
         }),
@@ -180,5 +183,20 @@ describe("listPeople", () => {
         queue: [],
       },
     ]);
+  });
+
+  it("gives every catalog role with its levels next to the people, and none without a catalog", async () => {
+    const team = { integrations: { runtime: { adapter: "claude" } }, people: [] } as never;
+    const roles = [{ role: "developer", title: "Developer", levels: ["mid", "senior"] }];
+
+    expect(await peopleSnapshot({ team, store, connected: () => [], roles })).toEqual({
+      people: [],
+      roles,
+    });
+
+    expect(await peopleSnapshot({ team, store, connected: () => [] })).toEqual({
+      people: [],
+      roles: [],
+    });
   });
 });

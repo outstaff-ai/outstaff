@@ -94,7 +94,7 @@ export const linkRoleSchema = z.strictObject({
   levels: z
     .array(z.string())
     .describe(
-      "The levels the role offers, lowest first, for example `[\"mid\", \"senior\"]`. Each adds its own skill text on top of the levels below it. Empty for a role without levels, which takes any level and adds no level skill.",
+      'The levels the role offers, lowest first, for example `["mid", "senior"]`. Each adds its own skill text on top of the levels below it. Empty for a role without levels, which takes any level and adds no level skill.',
     ),
 });
 

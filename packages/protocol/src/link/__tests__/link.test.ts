@@ -401,10 +401,12 @@ describe("the office link messages", () => {
     expect(
       decodeLinkMessage(frame({ ...person, current: { ...current, level: null } }, roles)),
     ).toMatchObject({ ok: true });
+
     const { level: _level, ...withoutLevel } = current;
     expect(decodeLinkMessage(frame({ ...person, current: withoutLevel }, roles))).toMatchObject({
       ok: false,
     });
+
     expect(decodeLinkMessage(frame(person, undefined))).toMatchObject({ ok: false });
     expect(
       decodeLinkMessage(frame(person, [{ role: "developer", levels: ["mid"] }])),
