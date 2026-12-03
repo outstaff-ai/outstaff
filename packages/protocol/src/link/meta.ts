@@ -44,7 +44,7 @@ export const LINK_MESSAGE_META: Record<LinkMessageType, LinkMessageMeta> = {
 
 export const LINK_METHOD_META: Record<LinkMethod, string> = {
   people:
-    "The people snapshot: each person, connected or not, with the item it works on and its queue in run order, each with why it is queued.",
+    "The people snapshot: each person, connected or not, with their level, the item it works on and its queue in run order, each with why it is queued; and every catalog role with its title and the levels it offers, lowest first.",
   events:
     "Traces of the events the pipeline judged, newest first, filtered on the office, with the `total` that match. Page with `before` = `nextBefore`.",
   event: "One event's trace, by event id. `not_found` when the office has none.",

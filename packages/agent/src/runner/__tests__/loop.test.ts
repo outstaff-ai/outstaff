@@ -299,6 +299,7 @@ describe("work loop", () => {
       builtinTools: ["read", "ost"],
       workdir: "/home/sam/work",
       addDirs: ["/home/sam/repos"],
+      level: "mid",
       model: "sonnet",
       now: () => clock.now().getTime(),
       ...rest,
@@ -594,6 +595,7 @@ describe("work loop", () => {
     expect(sentOf("accept")[0]?.payload).toEqual({
       workItemId: "w1",
       runtime: "claude",
+      level: "mid",
       model: "sonnet",
     });
 

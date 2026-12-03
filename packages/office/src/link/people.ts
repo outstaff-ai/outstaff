@@ -2,7 +2,7 @@ import { WAKE_SUBJECT } from "#/pipeline/live/wake.js";
 import type { WakeReason } from "#/pipeline/live/live.types.js";
 import type { WorkItem } from "#/store/types.js";
 import { runtimeOf } from "@outstaff/core";
-import type { LinkPerson, ScheduledBy } from "@outstaff/protocol";
+import type { LinkPerson, LinkRole, ScheduledBy } from "@outstaff/protocol";
 import type { OfficeLinkOptions } from "./link.types.js";
 
 type Deps = Pick<OfficeLinkOptions, "team" | "connected"> & {
@@ -44,6 +44,7 @@ async function currentOf(deps: Deps, active: WorkItem | undefined): Promise<Link
     ...view(active),
     startedAt: run?.startedAt ?? null,
     runtime: run?.runtime ?? null,
+    level: run?.level ?? null,
     model: run?.model ?? null,
     // A heartbeat touches the item, so its last change is the latest sign of life.
     lastHeartbeat: active.updatedAt,
@@ -91,4 +92,11 @@ export async function listPeople(deps: Deps): Promise<LinkPerson[]> {
       };
     }),
   );
+}
+
+/** The people snapshot the `people` method and notification carry: every person, and every catalog role. */
+export async function peopleSnapshot(
+  deps: Deps & Pick<OfficeLinkOptions, "roles">,
+): Promise<{ people: LinkPerson[]; roles: LinkRole[] }> {
+  return { people: await listPeople(deps), roles: [...(deps.roles ?? [])] };
 }

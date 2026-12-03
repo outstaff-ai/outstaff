@@ -179,7 +179,7 @@ describe("createOffice", () => {
     expect(offer.context.subjects[0]).toMatchObject({ type: "ticket", title: "Search page" });
     expect(offer.context.links[0]!.url).toContain(issue.key);
 
-    await sam.accept(offer.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(offer.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await sam.handBack(offer.workItem.id, {
       summary: "Built the search page.",
       links: [{ url: "https://git.acme.example/acme/app/pull/1", title: "PR" }],
@@ -227,7 +227,7 @@ describe("createOffice", () => {
 
     await office.parts.intake.pollOnce();
     const offer = await next(sam);
-    await sam.accept(offer.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(offer.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await vi.waitFor(async () =>
       expect((await tracker.getIssue(issue.key)).status.canonical).toBe("active"),
     );
@@ -255,7 +255,7 @@ describe("createOffice", () => {
 
     await office.parts.intake.pollOnce();
     const first = await next(sam);
-    await sam.accept(first.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(first.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await sam.handBack(first.workItem.id, {
       summary: "Built it.",
       status: "done",
@@ -279,7 +279,7 @@ describe("createOffice", () => {
     });
 
     const round = await next(sam);
-    await sam.accept(round.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(round.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     const self = tracker.as({ id: "u-2", name: "Sam", kind: "agent" });
     await self.assign(issue.key, "u-2");
     await self.transition(issue.key, "active");
@@ -308,7 +308,7 @@ describe("createOffice", () => {
 
     await office.parts.intake.pollOnce();
     const first = await next(sam);
-    await sam.accept(first.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(first.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await sam.handBack(first.workItem.id, {
       summary: "Built it.",
       status: "done",
@@ -330,7 +330,7 @@ describe("createOffice", () => {
     });
 
     const round = await next(sam);
-    await sam.accept(round.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(round.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await vi.waitFor(async () => {
       const now = await tracker.getIssue(issue.key);
       expect([now.status.canonical, now.assignee?.id]).toEqual(["active", "u-2"]);
@@ -366,7 +366,7 @@ describe("createOffice", () => {
       subject: { type: "ticket", ref: first.key },
     });
 
-    await sam.accept(offer.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(offer.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await sam.handBack(offer.workItem.id, { summary: "Done.", status: "done" });
     const after = await next(sam);
     expect(after.workItem.subject).toEqual({ type: "ticket", ref: second.key });
@@ -456,7 +456,7 @@ describe("createOffice", () => {
     });
 
     const own = await next(sam);
-    await sam.accept(own.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(own.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     const asked = await runVerb(
       findVerb("ask")!,
       envOf(sam, "sam"),
@@ -474,7 +474,7 @@ describe("createOffice", () => {
     expect(question.workItem).toMatchObject({ kind: "question", parentId: own.workItem.id });
     const text = question.context.journal.map((j) => j.text).join("\n");
     const id = /ost answer (\S+) "/.exec(text)![1]!;
-    await mira.accept(question.workItem.id, { runtime: "claude", model: "sonnet" });
+    await mira.accept(question.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await runVerb(
       findVerb("question.answer")!,
       envOf(mira, "mira"),
@@ -556,7 +556,7 @@ describe("createOffice", () => {
 
     const offer = await next(sam);
     expect(offer.workItem).toMatchObject({ kind: "chat", trigger: "human" });
-    await sam.accept(offer.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(offer.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await sam.handBack(offer.workItem.id, { summary: "Answered.", status: "done" });
 
     // The automatic item is still held, and says why.
@@ -607,8 +607,8 @@ describe("createOffice", () => {
     // Nothing started: the ticket was not moved to active for the offer nobody took.
     expect((await tracker.events()).events.filter((e) => e.type === "moved")).toEqual([]);
 
-    await again.accept(id, { runtime: "claude", model: "sonnet" });
-    await again.accept(id, { runtime: "claude", model: "sonnet" });
+    await again.accept(id, { runtime: "claude", level: "mid", model: "sonnet" });
+    await again.accept(id, { runtime: "claude", level: "mid", model: "sonnet" });
     expect(await store.listRuns(id)).toMatchObject([{ finishedAt: null, runtime: "claude" }]);
     await vi.waitFor(async () =>
       expect((await tracker.getIssue(issue.key)).status.canonical).toBe("active"),
@@ -627,7 +627,7 @@ describe("createOffice", () => {
 
     const offer = await next(sam);
     const id = offer.workItem.id;
-    await sam.accept(id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(id, { runtime: "claude", level: "mid", model: "sonnet" });
     await sam.session(id, "sess-1");
     await sam.stop();
 
@@ -654,7 +654,7 @@ describe("createOffice", () => {
     });
 
     const offer = await next(sam);
-    await sam.accept(offer.workItem.id, { runtime: "claude", model: "sonnet" });
+    await sam.accept(offer.workItem.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await sam.session(offer.workItem.id, "sess-1");
     const before = await office.parts.scheduler.next("sam");
     expect(before).toBeNull();

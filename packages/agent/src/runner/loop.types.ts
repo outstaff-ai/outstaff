@@ -43,6 +43,9 @@ export interface WorkLoopOptions {
   /** The repositories the person has a grant on, listed in the work prompt with their access. */
   repos?: ClonedRepo[];
 
+  /** The person's level, as the team file said when the agent started; the office records it on each run. */
+  level: string;
+
   /** The model the person's level maps to in their runtime adapter; every run uses it. */
   model: string;
   maxTurns?: number;

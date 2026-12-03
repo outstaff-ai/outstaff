@@ -29,6 +29,7 @@ export function createWorkLoop(opts: WorkLoopOptions): WorkLoop {
     try {
       await opts.office.accept(id, {
         runtime: opts.runtimeName,
+        level: opts.level,
         model: opts.model,
       });
 

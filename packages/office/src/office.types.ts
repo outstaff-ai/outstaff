@@ -1,4 +1,4 @@
-import type { AdapterRegistry, Logger, SecretSource, TeamConfig } from "@outstaff/core";
+import type { AdapterRegistry, Level, Logger, SecretSource, TeamConfig } from "@outstaff/core";
 import type { ConfiguredPolicy } from "@outstaff/policy";
 import type { OfficeDoctor } from "./doctor/index.js";
 import type { Intake } from "./intake/index.js";
@@ -58,8 +58,10 @@ export interface CreateOfficeInput {
   /** What the doctor's adapter checks call the providers with. Default the global fetch (tests only). */
   fetch?: typeof fetch;
 
-  /** The merged catalog (stock plus ejected); only the role titles and summaries are read. */
-  catalog?: { roles: Record<string, { title: string; summary: string }> };
+  /** The merged catalog (stock plus ejected); only the role titles, summaries and offered levels are read. */
+  catalog?: {
+    roles: Record<string, { title: string; summary: string; levels?: readonly Level[] }>;
+  };
 
   /** The team's custom policies (`policies.custom`), loaded and checked; they run after the built-in ones. */
   policies?: readonly ConfiguredPolicy[];

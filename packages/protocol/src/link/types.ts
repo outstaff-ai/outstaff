@@ -1,5 +1,11 @@
 import type { z } from "zod";
-import type { itemSchema, itemSummarySchema, personSchema, scheduledBySchema } from "./entities.js";
+import type {
+  itemSchema,
+  itemSummarySchema,
+  linkRoleSchema,
+  personSchema,
+  scheduledBySchema,
+} from "./entities.js";
 import type { traceSchema } from "./trace.js";
 import type { PERIOD_GROUPS, periodTotalsSchema } from "./usage.js";
 import type { healthCheckSchema, healthSchema } from "./health.js";
@@ -20,6 +26,7 @@ export type LinkResponse = z.infer<typeof responseSchema>;
 export type LinkResultOf<M extends LinkMethod> = z.infer<(typeof RESULT_SCHEMAS)[M]>;
 export type LinkErrorCode = (typeof LINK_ERROR_CODES)[number];
 export type LinkPerson = z.infer<typeof personSchema>;
+export type LinkRole = z.infer<typeof linkRoleSchema>;
 export type LinkTrace = z.infer<typeof traceSchema>;
 export type LinkItem = z.infer<typeof itemSchema>;
 export type ScheduledBy = z.infer<typeof scheduledBySchema>;

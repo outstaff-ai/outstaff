@@ -1,5 +1,5 @@
 import type { Logger, PrRef, TeamConfig, WorkflowEvent } from "@outstaff/core";
-import type { LinkPayloadOf, TicketUsage } from "@outstaff/protocol";
+import type { LinkPayloadOf, LinkRole, TicketUsage } from "@outstaff/protocol";
 import type { OfficeDoctor } from "#/doctor/index.js";
 import type { WorkState } from "#/workstate/index.js";
 import type { Store, WorkItemStatus } from "#/store/types.js";
@@ -52,6 +52,9 @@ export interface OfficeLinkOptions {
 
   /** The doctor checks, for the `health` method and notification. */
   doctor: Pick<OfficeDoctor, "run" | "health">;
+
+  /** Every catalog role with its title and the levels it offers, for the `people` feed; empty when the catalog could not be read. */
+  roles?: readonly LinkRole[];
 
   /** Handles of the people whose agent is connected now. */
   connected(): string[];

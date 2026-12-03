@@ -32,12 +32,13 @@ export function recordCases(ctx: ContractContext): void {
     expect(await ctx.store.listRuns(item.id)).toEqual([]);
 
     const run = await ctx.store.startRun(item.id);
-    expect(run).toMatchObject({ runtime: null, model: null });
-    await ctx.store.tagRun(item.id, { runtime: "claude", model: "opus" });
+    expect(run).toMatchObject({ runtime: null, level: null, model: null });
+    await ctx.store.tagRun(item.id, { runtime: "claude", level: "senior", model: "opus" });
     await ctx.store.tagRun(item.id, { model: "opus-4" });
     await ctx.store.tagRun(item.id, {});
     expect((await ctx.store.listRuns(item.id))[0]).toMatchObject({
       runtime: "claude",
+      level: "senior",
       model: "opus-4",
     });
 

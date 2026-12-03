@@ -145,5 +145,6 @@ export interface LoopParts extends StartedChat {
 
   /** Directories besides the working directory the runtime may use. */
   addDirs: string[];
+  level: string;
   model: string;
 }

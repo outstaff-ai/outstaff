@@ -57,6 +57,7 @@ describe("the agent work loop against the real protocol server", () => {
       office: conn,
       runtime,
       runtimeName: "claude",
+      level: "mid",
       model: "sonnet",
       env: { ...env, office: conn },
       systemPrompt: "x",
@@ -111,7 +112,7 @@ describe("the agent work loop against the real protocol server", () => {
     const team = { people: [{ handle: "sam", repos: {} }], repos: [] } as unknown as TeamConfig;
     source.enqueue("sam", "w3", "Half done");
     await source.next("sam");
-    await source.accept("sam", "w3", { runtime: "claude", model: "sonnet" });
+    await source.accept("sam", "w3", { runtime: "claude", level: "mid", model: "sonnet" });
     source.calls.length = 0;
 
     const conn = createOfficeConnection({
@@ -125,6 +126,7 @@ describe("the agent work loop against the real protocol server", () => {
       office: conn,
       runtime: createFakeRuntime(),
       runtimeName: "claude",
+      level: "mid",
       model: "sonnet",
       env: { person: "sam", team } as AgentEnv,
       systemPrompt: "x",

@@ -1,7 +1,7 @@
 import type { LinkMessage } from "@outstaff/protocol";
 import { nextTraces } from "./cursor.js";
 import type { Notifier, OfficeLinkOptions, TraceCursor } from "./link.types.js";
-import { listPeople } from "./people.js";
+import { peopleSnapshot } from "./people.js";
 import { present } from "./present.js";
 
 const BATCH = 100;
@@ -19,11 +19,11 @@ export function createNotifier(opts: OfficeLinkOptions, send: (m: LinkMessage) =
   let items = new Map<string, string>();
 
   const sendPeople = async (always: boolean) => {
-    const list = await listPeople(opts);
-    const json = JSON.stringify(list);
+    const snapshot = await peopleSnapshot(opts);
+    const json = JSON.stringify(snapshot);
     if (always || json !== people) {
       people = json;
-      send({ type: "people", payload: { at: clock.now().toISOString(), people: list } });
+      send({ type: "people", payload: { at: clock.now().toISOString(), ...snapshot } });
     }
   };
 

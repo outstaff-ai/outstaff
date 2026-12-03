@@ -176,7 +176,7 @@ describe("the office with the event pipeline live", () => {
 
     // Accepting the item starts the work: sam's process makes the ticket active for it, and the office's state follows
     // from the act's answer.
-    await conn.accept(item.id, { runtime: "claude", model: "sonnet" });
+    await conn.accept(item.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await until(async () => office!.parts.workState.ticketStatus(issue.key) === "active");
     expect((await tracker.getIssue(issue.key)).status.canonical).toBe("active");
 
@@ -243,7 +243,7 @@ describe("the office with the event pipeline live", () => {
     await tracker.as(ada).assign(issue.key, sam.id);
     await office!.parts.intake.pollOnce();
     const item = (await conn.offers()[Symbol.asyncIterator]().next()).value!.workItem;
-    await conn.accept(item.id, { runtime: "claude", model: "sonnet" });
+    await conn.accept(item.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await until(async () => office!.parts.workState.ticketStatus(issue.key) === "active");
 
     // Sam splits the work: a part already in review, a part whose pull request it just opened, and one for later.
@@ -317,7 +317,7 @@ describe("the office with the event pipeline live", () => {
     await office!.parts.intake.pollOnce();
     const offer = await conn.offers()[Symbol.asyncIterator]().next();
     const item = offer.value!.workItem;
-    await conn.accept(item.id, { runtime: "claude", model: "sonnet" });
+    await conn.accept(item.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await until(async () => office!.parts.workState.ticketStatus(issue.key) === "active");
     await conn.handBack(item.id, {
       summary: "I added the greeting and handed the item back as done.",
@@ -384,7 +384,7 @@ describe("the office with the event pipeline live", () => {
     await office!.parts.intake.pollOnce();
     const offer = await conn.offers()[Symbol.asyncIterator]().next();
     const item = offer.value!.workItem;
-    await conn.accept(item.id, { runtime: "claude", model: "sonnet" });
+    await conn.accept(item.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await until(async () => office!.parts.workState.ticketStatus(issue.key) === "active");
     await conn.handBack(item.id, {
       summary: "The staging credentials are missing.",
@@ -453,7 +453,7 @@ describe("the office with the event pipeline live", () => {
     await tracker.as(ada).assign(issue.key, ada.id);
     await office!.parts.intake.pollOnce();
     const item = (await conn.offers()[Symbol.asyncIterator]().next()).value!.workItem;
-    await conn.accept(item.id, { runtime: "claude", model: "sonnet" });
+    await conn.accept(item.id, { runtime: "claude", level: "mid", model: "sonnet" });
     await until(async () => office!.parts.workState.assignee(issue.key)?.id === "sam");
 
     // Sam is blocked at once. The tracker's feed has not been read since the round started.

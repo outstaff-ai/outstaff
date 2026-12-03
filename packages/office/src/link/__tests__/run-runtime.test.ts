@@ -25,7 +25,7 @@ describe("which runtime and model ran an item", () => {
     await store.close();
   });
 
-  async function finished(person: string, on: { runtime: string; model: string }, seen?: string) {
+  async function finished(person: string, on: { runtime: string; level: string; model: string }, seen?: string) {
     const scheduler = createScheduler({ store, team, clock: manualClock() });
     const source = schedulerWorkSource({ scheduler, store, team });
     const queued = await scheduler.enqueue({ person, kind: "task", title: "t", trigger: "human" });
@@ -38,8 +38,8 @@ describe("which runtime and model ran an item", () => {
   }
 
   it("tells Kofi on one runtime and model from Sam on another runtime and model", async () => {
-    const kofi = await finished("kofi", { runtime: "claude", model: "opus" }, "claude-opus-4-1");
-    const sam = await finished("sam", { runtime: "scripted", model: "sonnet" });
+    const kofi = await finished("kofi", { runtime: "claude", level: "senior", model: "opus" }, "claude-opus-4-1");
+    const sam = await finished("sam", { runtime: "scripted", level: "mid", model: "sonnet" });
 
     expect(kofi).toEqual([
       expect.objectContaining({ outcome: "ok", runtime: "claude", model: "claude-opus-4-1" }),
@@ -51,8 +51,8 @@ describe("which runtime and model ran an item", () => {
   });
 
   it("keeps the configured model when the runtime does not name one", async () => {
-    const runs = await finished("kofi", { runtime: "claude", model: "opus" });
-    expect(runs[0]).toMatchObject({ runtime: "claude", model: "opus" });
+    const runs = await finished("kofi", { runtime: "claude", level: "senior", model: "opus" });
+    expect(runs[0]).toMatchObject({ runtime: "claude", level: "senior", model: "opus" });
   });
 
   it("starts no run for an offer that was never accepted", async () => {

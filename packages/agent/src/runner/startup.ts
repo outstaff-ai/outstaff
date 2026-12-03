@@ -118,6 +118,7 @@ export async function prepareAgent(opts: StartupOptions): Promise<PreparedAgent>
     repos,
     workspaces,
     addDirs,
+    level: me.level,
     model,
   });
 

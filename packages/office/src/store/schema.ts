@@ -55,6 +55,7 @@ export interface RunsTable {
   outcome: string | null;
   error: string | null;
   runtime: string | null;
+  level: string | null;
   model: string | null;
 }
 

@@ -10,8 +10,11 @@ import { slackChat } from "@outstaff/integration.chat.slack";
 import { loadCustomPolicies } from "@outstaff/policy";
 import {
   AdapterRegistry,
+  type CatalogRole,
   envSecretSource,
   formatIssue,
+  LEVELS,
+  type Level,
   loadCatalog,
   loadTeamConfig,
   type Logger,
@@ -100,6 +103,9 @@ export function pollInterval(env: Env): { pollIntervalMs?: number } {
   return { pollIntervalMs: ms };
 }
 
+/** The levels a catalog role offers, lowest first. */
+const offered = (role: CatalogRole): Level[] => LEVELS.filter((l) => role.levels?.[l]);
+
 /** Roles of the stock catalog with the team's ejected ones over them. A missing catalog only costs the role titles. */
 function loadRoles(
   config: { catalog: { path: string; version: string } },
@@ -107,14 +113,14 @@ function loadRoles(
   log: Logger,
   stockDir: string | undefined,
 ): NonNullable<CreateOfficeInput["catalog"]> {
-  const roles: Record<string, { title: string; summary: string }> = {};
+  const roles: NonNullable<CreateOfficeInput["catalog"]>["roles"] = {};
   const add = (dir: string, version?: string) => {
     if (!existsSync(dir) || !statSync(dir).isDirectory()) {
       return;
     }
 
     for (const role of Object.values(loadCatalog(dir, version ? { version } : {}).roles)) {
-      roles[role.name] = { title: role.title, summary: role.summary };
+      roles[role.name] = { title: role.title, summary: role.summary, levels: offered(role) };
     }
   };
 
