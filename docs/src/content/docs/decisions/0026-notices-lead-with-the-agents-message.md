@@ -5,7 +5,7 @@ sidebar:
   order: 26
 ---
 
-**Status:** accepted. Replaces the guard of the agent's words in [0025](/decisions/0025-agents-tell-humans-work-landed/).
+**Status:** accepted. Replaces the guard of the agent's words in [0025](/decisions/0025-agents-tell-humans-work-landed/). Amended by [0033](/decisions/0033-notices-link-the-agents-references/): the office also links the ticket keys and pull request references in the agent's words.
 
 ## Context
 
