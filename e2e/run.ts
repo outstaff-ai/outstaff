@@ -3014,7 +3014,15 @@ async function dependencyForTeammate() {
     `${key} was never blocked: sam went on with his part`,
   );
 
-  assertEq(ticket.comments.length, 0, `nobody was asked anything on ${key}`);
+  // sam may note his own progress there; nobody else comments, and nobody is mentioned or asked.
+  const asking = ticket.comments.filter((c: Json) => c.author !== "sam" || /@|\?/.test(c.body));
+
+  assertEq(
+    JSON.stringify(asking),
+    "[]",
+    `nobody was asked anything on ${key} (its comments: ${JSON.stringify(ticket.comments)})`,
+  );
+
   assertEq(piaWakes().length, piaBefore, "the PM was not woken: no question, no unblock");
   await until(`the office woke mira on ${filed.key}`, () =>
     wakesOf("mira").slice(miraBefore).includes("assigned") ? true : undefined,
