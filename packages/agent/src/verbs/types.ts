@@ -52,6 +52,14 @@ export interface HandBackTarget {
 
   /** The round's lesson check, which may refuse the hand-back once. */
   lessons: Lessons;
+
+  /** The round's check that a ticket it resumes after a block is not left blocked on a human; it may refuse once. */
+  ticket: TicketCheck;
+}
+
+/** At `ost handback`: the refusal to give, once, or undefined to take the hand-back with this status. */
+export interface TicketCheck {
+  check(status: DeclaredHandBack): Promise<string | undefined>;
 }
 
 /**

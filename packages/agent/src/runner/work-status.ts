@@ -33,10 +33,22 @@ const untouchedBlocked = (
 const ON_BLOCKED_WORK = new Set(["unblock", "reconcile"]);
 
 /**
+ * A silent hand-back of a ticket the round found blocked, which its start left alone (a comment that asks nothing on
+ * a ticket blocked on the human, say): it stays silent, leaving the ticket blocked with whom it is.
+ */
+const silentOnBlocked = (offer: Offer, item: ItemRun["item"]) =>
+  item.declared() === "silent" && offer.workItem.ticketStatus === "blocked";
+
+/** Whether a ticket blocked in the tracker that the agent did not move makes the hand-back blocked. */
+const untouchedCounts = (offer: Offer, item: ItemRun["item"]) =>
+  !ON_BLOCKED_WORK.has(offer.workItem.kind) && !silentOnBlocked(offer, item);
+
+/**
  * What a finished run is handed back as. An open question makes it wait, except in a chat session: its reply goes to
  * the requester now, and the answer comes back in a follow-up chat round in the same thread. A ticket the agent left blocked, or a ticket
  * that is blocked in the tracker at the end of a run that moved nothing, was not got past: a blocked hand-back,
- * whatever the final message says. A round to unblock a teammate's ticket counts only the agent's own move.
+ * whatever the final message says, unless it was said silent on a ticket the round found blocked. A round to unblock a
+ * teammate's ticket counts only the agent's own move.
  */
 export async function handBackStatus(
   { opts, log }: WorkerContext,
@@ -60,7 +72,7 @@ export async function handBackStatus(
 
   if (
     last === undefined &&
-    !ON_BLOCKED_WORK.has(offer.workItem.kind) &&
+    untouchedCounts(offer, item) &&
     (await untouchedBlocked(opts.env.tracker, offered, item.moved))
   ) {
     log.warn("the agent left its blocked ticket blocked; handing back as blocked", { workItemId });

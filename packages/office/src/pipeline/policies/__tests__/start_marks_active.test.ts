@@ -23,13 +23,23 @@ describe("start_marks_active", () => {
       "act for sam: move ACME-1 to active",
     ]);
 
-    expect(
-      judge("start_marks_active", started("ticket_comment"), world("blocked", "ada.admin")),
-    ).toEqual(["act for sam: assign ACME-1 to agent sam, move ACME-1 to active"]);
+    expect(judge("start_marks_active", started("assigned"), world("blocked", "ada.admin"))).toEqual(
+      ["act for sam: assign ACME-1 to agent sam, move ACME-1 to active"],
+    );
 
     expect(judge("start_marks_active", started("assigned"), world("active", "sam"))).toEqual([
       "drop: nothing to change: assign: ACME-1 is already assigned to sam; move: ACME-1 is already active",
     ]);
+  });
+
+  it("leaves a blocked ticket alone in a comment's round: the agent takes it if the comment unblocks the work", () => {
+    expect(
+      judge("start_marks_active", started("ticket_comment"), world("blocked", "ada.admin")),
+    ).toMatchObject({ failed: { not: {} } });
+
+    expect(
+      judge("start_marks_active", started("ticket_comment"), world("review", "ada.admin")),
+    ).toEqual(["act for sam: assign ACME-1 to agent sam, move ACME-1 to active"]);
   });
 
   it("acts on the ticket of a pull request's round", () => {

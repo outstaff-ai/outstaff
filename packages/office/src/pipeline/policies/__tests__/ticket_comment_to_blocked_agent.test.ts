@@ -42,7 +42,7 @@ describe("ticket_comment_to_blocked_agent", () => {
         type: "wake",
         kind: "ticket_comment",
         instruction:
-          "mira commented on ACME-1, which you handed back as blocked. Read the comment. If it unblocks the work, assign the ticket to yourself, move it to active and continue. Otherwise answer on the ticket what is still missing.",
+          "mira commented on ACME-1, which you handed back as blocked. It is still blocked, with whom it is. Read the comment. If it unblocks the work, assign the ticket to yourself and move it to active before you continue, also when the work goes on in sub-tickets: the ticket is then their active parent, and yours. Otherwise answer on the ticket what is still missing and hand back blocked. A done or silent hand-back is refused once while the ticket is still blocked or with a human.",
       },
     ]);
   });

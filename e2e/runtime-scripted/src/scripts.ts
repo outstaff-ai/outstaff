@@ -1162,6 +1162,7 @@ export async function* ticketComment(ctx: ItemContext): Script {
     return `Nothing for me in the comment on ${key}.`;
   }
 
+  yield* takeIfStillBlocked(ctx.kind, key);
   const ask = /^ask ([^\s,]+)(?:, cc (\S+))?: (.+)$/m.exec(feedback.body);
   yield {
     type: "tool",
@@ -1178,6 +1179,40 @@ export async function* ticketComment(ctx: ItemContext): Script {
   }
 
   return ask ? `Asked ${ask[1]} on ${key}.` : `Answered the comment on ${key}.`;
+}
+
+/** `ost handback` refuses a done or silent hand-back once while the ticket a round resumes is still blocked or with a human. */
+const STILL_BLOCKED = /Not handed back yet: \S+ is still (blocked|assigned to)/;
+
+/**
+ * A comment on a ticket the agent blocked: the round's start left it blocked, with the human or the PM. The agent
+ * first hands back done as if it had carried on with nothing to do on the ticket; that is refused while the ticket is
+ * still blocked, and only then does it take the ticket (itself, active) and go on. Taking it only on the refusal shows
+ * the refusal in the ticket's history. Nothing for a ticket that is not blocked, nor in a round of another kind.
+ */
+async function* takeIfStillBlocked(
+  kind: string,
+  key: string,
+): AsyncGenerator<Action, void, string> {
+  if (kind !== "ticket_comment") {
+    return;
+  }
+
+  const shown = yield { type: "tool", tool: "ticket_show", input: { key } };
+  if (!/^Status: .*\(blocked\)$/m.test(shown)) {
+    return;
+  }
+
+  try {
+    yield { type: "tool", tool: "handback", input: { status: "done" } };
+  } catch (e) {
+    if (!STILL_BLOCKED.test(String(e))) {
+      throw e;
+    }
+
+    yield { type: "tool", tool: "ticket_assign", input: { key, to: "me" } };
+    yield { type: "tool", tool: "ticket_move", input: { key, to: "active" } };
+  }
 }
 
 /** A comment on a ticket in backlog, or a human's answer to what the agent asked them: a round of its own. */
@@ -1216,15 +1251,26 @@ async function* answerOnBacklog(key: string, body: string): AsyncGenerator<Actio
 }
 
 /**
- * A comment that says `decide: <question>` needs a human's decision: the agent asks on the ticket and says it is done,
- * with nothing to review. The runner refuses that, and the agent's answer to the refusal is handed back as blocked.
+ * A comment that says `decide: <question>` needs a human's decision: the agent asks on the ticket and says it is done.
+ * On a ticket it blocked, still blocked with the human, `ost handback` refuses that once and the agent hands back
+ * blocked instead. On any other the round has nothing to review: the runner refuses it, and the agent's answer to the
+ * refusal is handed back as blocked.
  */
 async function* askForDecision(
   key: string,
   question: string,
 ): AsyncGenerator<Action, string, string> {
   yield { type: "tool", tool: "ticket_comment", input: { key, body: `Question: ${question}` } };
-  yield* handBack({ status: "done" });
+  try {
+    yield* handBack({ status: "done" });
+  } catch (e) {
+    if (!STILL_BLOCKED.test(String(e))) {
+      throw e;
+    }
+
+    yield* handBack({ status: "blocked" });
+  }
+
   return `Asked: ${question}`;
 }
 

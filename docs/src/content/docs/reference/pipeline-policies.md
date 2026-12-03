@@ -408,7 +408,7 @@ When:
 Instruction:
 
 ```text
-{{actor.id}} commented on {{ticket}}, which you handed back as blocked. Read the comment. If it unblocks the work, assign the ticket to yourself, move it to active and continue. Otherwise answer on the ticket what is still missing.
+{{actor.id}} commented on {{ticket}}, which you handed back as blocked. It is still blocked, with whom it is. Read the comment. If it unblocks the work, assign the ticket to yourself and move it to active before you continue, also when the work goes on in sub-tickets: the ticket is then their active parent, and yours. Otherwise answer on the ticket what is still missing and hand back blocked. A done or silent hand-back is refused once while the ticket is still blocked or with a human.
 ```
 
 ### ticket_comment_to_last_worker
@@ -761,7 +761,7 @@ Note posted with the change: none, since the ticket shows the change. A team can
 
 ### start_marks_active
 
-A round of work starting on a ticket assigns the ticket to the agent and moves it to active, for the agent. A round on a ticket in backlog (a comment or a mention on it) leaves its status and assignee alone: backlog is work for later, and only a human starts it, by moving the ticket on or by asking for the work in chat (a round from a chat request does start it).
+A round of work starting on a ticket assigns the ticket to the agent and moves it to active, for the agent. A round on a ticket in backlog (a comment or a mention on it) leaves its status and assignee alone: backlog is work for later, and only a human starts it, by moving the ticket on or by asking for the work in chat (a round from a chat request does start it). A comment's round on a blocked ticket leaves it alone too: the agent judges whether the comment unblocks the work, and if so takes the ticket and moves it to active itself.
 
 Listens to `agent.started`. Decides: act for `actor`: assign it to the agent acted for, move the ticket to `active`.
 
@@ -775,6 +775,10 @@ When:
     - not:
       - `ticket_status: backlog`
     - `work_from_chat: true`
+  - not:
+    - all of:
+      - `work_kind: ticket_comment`
+      - `ticket_status: blocked`
 
 Note posted with the change: none, since the ticket shows the change. A team can add one with `pipeline.policies.start_marks_active.instruction`.
 
@@ -799,7 +803,7 @@ Note posted with the change: none, since the ticket shows the change. A team can
 
 ### hand_back_silent_restores
 
-A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review and to the requester too. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again. A peer's review round restores nothing: the ticket is the author's.
+A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A comment's round on a blocked ticket restores nothing: its start left the ticket alone, so what the agent did (taking the ticket, say) stays. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review and to the requester too. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again. A peer's review round restores nothing: the ticket is the author's.
 
 Listens to `agent.handed_back`. Decides: act for the agent: move the ticket back to the status it had before the round, and assign it back to whom it had, for each of the two still as the round's start set it; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and go to the requester.
 

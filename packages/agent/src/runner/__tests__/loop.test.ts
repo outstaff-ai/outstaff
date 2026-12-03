@@ -444,6 +444,28 @@ describe("work loop", () => {
       expect((await retry("Still blocked on review.", undefined, "active")).status).toBe("done");
     });
 
+    it("stays silent when said so in a comment's round on it: the ticket stays blocked with whom it is", async () => {
+      await connect();
+      const runtime: Runtime = {
+        async *run(req) {
+          const tool = req.tools.find((t) => t.name === "handback")!;
+          await tool.handler({ status: "silent" }, { workItemId: "w1" });
+          yield { type: "finished", ok: true, text: "Nothing for me." };
+        },
+      };
+
+      start(runtime);
+      await fake.tracker.createIssue({
+        title: "Checkout",
+        body: "",
+        status: "blocked",
+        labels: [],
+      });
+      socket.offerWith("w1", { kind: "ticket_comment", ticketStatus: "blocked" });
+      await until(() => sentOf("handback").length === 1);
+      expect((sentOf("handback")[0]!.payload as { status: string }).status).toBe("silent");
+    });
+
     it("is done for a PM's round to unblock it, which leaves the ticket blocked for its agent", async () => {
       const unblocked = "Answered on the ticket and gave it back to sam.";
       expect((await retry(unblocked, undefined, "blocked", "unblock")).status).toBe("done");

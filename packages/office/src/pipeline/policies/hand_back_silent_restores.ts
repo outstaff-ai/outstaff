@@ -5,7 +5,7 @@ import {
   type PolicyContext,
   type Proposal,
 } from "@outstaff/policy";
-import { NOT_CLOSED, NOT_PEER_REVIEW } from "./conditions.js";
+import { NOT_CLOSED, NOT_PEER_REVIEW, startLeftAlone } from "./conditions.js";
 import { HANDED_IN, withHandedIn } from "./hand-in.js";
 import { requesterOf } from "./handover.js";
 
@@ -71,6 +71,19 @@ const nothingLeft = (
 const staysActive = (event: PipelineEvent, before: Before, now: string | undefined) =>
   inFlightOf(event).length > 0 && before.status === "ready" && now === STARTED_AS;
 
+/** A comment's round on a blocked ticket: its start left the ticket alone, so there is nothing to put back. */
+function leftAlone(event: PipelineEvent, ctx: PolicyContext): Proposal[] | undefined {
+  const before = beforeOf(event);
+  return ctx.ticket && startLeftAlone(event.data["kind"], before?.status)
+    ? [
+        {
+          type: "drop",
+          reason: `the round found ${ctx.ticket} blocked and its start left it alone: nothing to restore, and what the agent changed stays`,
+        },
+      ]
+    : undefined;
+}
+
 /** What puts the item's ticket back as the round found it, or a drop that says why nothing does. */
 function restore(event: PipelineEvent, ctx: PolicyContext): Proposal[] {
   const ticket = ctx.ticket;
@@ -102,9 +115,10 @@ function restore(event: PipelineEvent, ctx: PolicyContext): Proposal[] {
 export const policy = definePolicy({
   id: "hand_back_silent_restores",
   summary:
-    "A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review and to the requester too. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again. A peer's review round restores nothing: the ticket is the author's.",
+    "A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A comment's round on a blocked ticket restores nothing: its start left the ticket alone, so what the agent did (taking the ticket, say) stays. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review and to the requester too. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again. A peer's review round restores nothing: the ticket is the author's.",
   on: ["agent.handed_back"],
   when: { all: [{ hand_back_status: ["silent"] }, NOT_CLOSED, NOT_PEER_REVIEW] },
   decides: `act for the agent: move the ticket back to the status it had before the round, and assign it back to whom it had, for each of the two still as the round's start set it; ${HANDED_IN}`,
-  decide: (event, ctx): Proposal[] => withHandedIn(ctx, restore(event, ctx), requesterOf(ctx)),
+  decide: (event, ctx): Proposal[] =>
+    withHandedIn(ctx, leftAlone(event, ctx) ?? restore(event, ctx), requesterOf(ctx)),
 });
