@@ -3,6 +3,7 @@ import { nextTraces } from "./cursor.js";
 import type { Notifier, OfficeLinkOptions, TraceCursor } from "./link.types.js";
 import { peopleSnapshot } from "./people.js";
 import { present } from "./present.js";
+import { itemUrls } from "./urls.js";
 
 const BATCH = 100;
 
@@ -79,6 +80,7 @@ export function createNotifier(opts: OfficeLinkOptions, send: (m: LinkMessage) =
               kind: i.kind,
               title: i.title,
               subject: i.subject,
+              urls: await itemUrls(store, opts.links, i.subject),
               status: i.status,
               updatedAt: i.updatedAt,
             },

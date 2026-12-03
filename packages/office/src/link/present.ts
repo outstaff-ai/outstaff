@@ -3,6 +3,7 @@ import { traceSchema } from "@outstaff/protocol";
 import type { LinkSource, LinkTrace } from "@outstaff/protocol";
 import type { Trace } from "#/pipeline/trace.types.js";
 import type { OfficeLinkOptions, SubjectLinks } from "./link.types.js";
+import { subjectUrls } from "./urls.js";
 
 const SOURCES: Record<string, LinkSource> = {
   vcs: "vcs",
@@ -14,9 +15,6 @@ const SOURCES: Record<string, LinkSource> = {
 /** Where an event came from, by its id's prefix; the office's own events (work state, merges, hand-backs) are `office`. */
 export const sourceOf = (id: string): LinkSource => SOURCES[id.split(":")[0]!] ?? "office";
 
-const link = <T>(make: ((value: T) => string) | undefined, value: T | undefined) =>
-  make && value !== undefined ? make(value) : undefined;
-
 /** Links to an event's subject: the ticket, pull request and document from the adapters, a chat message's own link. */
 function urlsOf(trace: Trace, links: SubjectLinks): LinkTrace["urls"] {
   const { subject, data } = trace.event;
@@ -25,14 +23,7 @@ function urlsOf(trace: Trace, links: SubjectLinks): LinkTrace["urls"] {
       ? data["url"]
       : undefined;
 
-  const urls = {
-    ticket: link(links.ticket, subject.ticket),
-    pr: link(links.pr, subject.pr),
-    doc: link(links.doc, subject.doc),
-    chat,
-  };
-
-  return Object.fromEntries(Object.entries(urls).filter(([, url]) => url !== undefined));
+  return { ...subjectUrls(links, subject), ...(chat === undefined ? {} : { chat }) };
 }
 
 type Loose = Record<string, unknown>;

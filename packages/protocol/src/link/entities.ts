@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { itemSubjectSchema, time } from "./fields.js";
+import { itemSubjectSchema, itemUrlsSchema, time } from "./fields.js";
 import { itemUsageSchema, runUsageSchema } from "./usage.js";
 
 const runtimeField = z
@@ -107,6 +107,7 @@ const chatLinkField = z
 /** One work item in full: what it is, its runs, and the end of its journal. */
 export const itemSchema = z.strictObject({
   ...itemFields,
+  urls: itemUrlsSchema.optional(),
   person: z.string(),
   status: z.enum(["queued", "active", "waiting", "done", "blocked", "canceled"]),
   priority: z.number().int(),
