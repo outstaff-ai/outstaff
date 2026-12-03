@@ -6,6 +6,10 @@ const usernameOf = (s: ItsaplanStore, id: string | null) => (id ? memberOf(s, id
 const valueOf = (a: StoredActivity, side: "from" | "to") =>
   (a.payload[side] as { value?: string } | undefined)?.value;
 
+/** The username of an assignee the feed shows by display name; null for nobody. */
+const assigneeOf = (s: ItsaplanStore, a: StoredActivity, side: "from" | "to") =>
+  s.members.find((m) => m.name === valueOf(a, side))?.username ?? null;
+
 /** One ticket as the test driver reads it. */
 function ticketState(s: ItsaplanStore, i: StoredIssue) {
   const rows = s.activity.filter((a) => a.issueId === i.id);
@@ -56,6 +60,13 @@ function ticketState(s: ItsaplanStore, i: StoredIssue) {
         by: usernameOf(s, a.actorUserId),
         from: valueOf(a, "from"),
         to: valueOf(a, "to"),
+      })),
+    assignments: rows
+      .filter((a) => a.action === "assignee")
+      .map((a) => ({
+        by: usernameOf(s, a.actorUserId),
+        from: assigneeOf(s, a, "from"),
+        to: assigneeOf(s, a, "to"),
       })),
   };
 }

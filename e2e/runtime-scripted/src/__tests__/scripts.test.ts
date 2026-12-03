@@ -373,6 +373,48 @@ describe("unblock", () => {
     ]);
   });
 
+  it("aligns a ticket that contradicts the approved plan and gives it back, with no human asked", async () => {
+    const shown = [
+      "SHOP-1 Totals",
+      "blocked: SHOP-1 contradicts the approved plan; rescope it (recommended), keep it, or cancel it",
+      "pm aligns: Show the totals on the dashboard side",
+      "plan: https://plan.acme.example/plan",
+      "Comments (1):",
+      "- Sam Duarte: Blocked: SHOP-1 contradicts the approved plan (https://plan.acme.example/c/1)",
+    ].join("\n");
+
+    const aligned = await play(unblock(pm), () => shown);
+    expect(tools(aligned.seen)).toEqual([
+      ["ticket_show", { key: "SHOP-1" }],
+      [
+        "ticket_edit",
+        {
+          key: "SHOP-1",
+          description:
+            "Show the totals on the dashboard side\n\nAs the approved plan says: https://plan.acme.example/plan",
+        },
+      ],
+      [
+        "ticket_comment",
+        {
+          key: "SHOP-1",
+          body: "Decision: SHOP-1 follows the approved plan: Show the totals on the dashboard side. Plan: https://plan.acme.example/plan. Raised in: https://plan.acme.example/c/1.",
+        },
+      ],
+      ["ticket_assign", { key: "SHOP-1", to: "sam" }],
+    ]);
+
+    expect(aligned.text).toBe(
+      "Aligned SHOP-1 with the approved plan: Show the totals on the dashboard side. Back with sam.",
+    );
+
+    const noPlan = await play(unblock(pm), () => shown.replace(/^plan: .+$/m, ""));
+    expect(tools(noPlan.seen).at(-1)).toEqual([
+      "ticket_assign",
+      { key: "SHOP-1", to: "ada.admin" },
+    ]);
+  });
+
   it("needs the blocked agent and the requester", async () => {
     await expect(play(unblock({ ...pm, feedback: [] }), () => "")).rejects.toThrow(
       "the agent who is blocked",

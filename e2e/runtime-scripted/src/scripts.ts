@@ -2040,10 +2040,49 @@ async function* toRequester(
 }
 
 /**
- * The PM unblocks a ticket an agent handed back as blocked. A ticket that says `pm knows: <answer>` is answered on the
- * ticket, in a comment that mentions the blocked agent when it says `pm mentions: yes`, and given back to the blocked
- * agent; any other needs a human, so it goes to the requester the office named,
- * with what is needed, and with the workaround she would have filed (`pm would file: <title>`) as a proposal.
+ * A ticket that contradicts the approved plan (`pm aligns: <scope>`, with the plan at `plan: <link>`) is brought back
+ * in line by the PM, with no human asked: its description says the plan's scope, a `Decision:` comment links the plan
+ * and the blocked agent's comment (without repeating its options), and the ticket goes back to the agent. Undefined
+ * when the ticket says neither.
+ */
+async function* alignWithPlan(
+  key: string,
+  blocked: string,
+  shown: string,
+): AsyncGenerator<Action, string | undefined, string> {
+  const scope = /^pm aligns: (.+)$/m.exec(shown)?.[1];
+  const plan = /^plan: (\S+)$/m.exec(shown)?.[1];
+  if (!scope || !plan) {
+    return undefined;
+  }
+
+  // `ost ticket show` lists each comment with its link: the agent's, which says why it is blocked.
+  const raised = need(/^- [^:]+: Blocked: .+ \((\S+)\)$/m.exec(shown)?.[1], "the agent's comment");
+  yield {
+    type: "tool",
+    tool: "ticket_edit",
+    input: { key, description: `${scope}\n\nAs the approved plan says: ${plan}` },
+  };
+
+  yield {
+    type: "tool",
+    tool: "ticket_comment",
+    input: {
+      key,
+      body: `Decision: ${key} follows the approved plan: ${scope}. Plan: ${plan}. Raised in: ${raised}.`,
+    },
+  };
+
+  yield { type: "tool", tool: "ticket_assign", input: { key, to: blocked } };
+  return `Aligned ${key} with the approved plan: ${scope}. Back with ${blocked}.`;
+}
+
+/**
+ * The PM unblocks a ticket an agent handed back as blocked. A ticket that contradicts the approved plan is aligned
+ * with it (`alignWithPlan`). A ticket that says `pm knows: <answer>` is answered on the ticket, in a comment that
+ * mentions the blocked agent when it says `pm mentions: yes`, and given back to the blocked agent; any other needs a
+ * human, so it goes to the requester the office named, with what is needed, and with the workaround she would have
+ * filed (`pm would file: <title>`) as a proposal.
  */
 export async function* unblock(ctx: ItemContext): Script {
   const key = need(ctx.ticket, "the ticket");
@@ -2053,6 +2092,11 @@ export async function* unblock(ctx: ItemContext): Script {
   );
 
   const shown = yield { type: "tool", tool: "ticket_show", input: { key } };
+  const aligned = yield* alignWithPlan(key, blocked, shown);
+  if (aligned !== undefined) {
+    return aligned;
+  }
+
   const answer = /^pm knows: (.+)$/m.exec(shown)?.[1];
   if (answer) {
     const to = /^pm mentions: yes$/m.test(shown) ? `@${blocked} ` : "";
