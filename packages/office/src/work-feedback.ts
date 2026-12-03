@@ -93,6 +93,21 @@ export function feedbackOf(event: ConditionEvent): Feedback | undefined {
   return undefined;
 }
 
+/** A trusted human's chat message as feedback: its text, and its link when the chat has one. */
+export function chatFeedbackOf(event: ConditionEvent): Feedback {
+  const body = event.data["body"];
+  const url = event.data["url"];
+  const at = event.data["at"];
+  return {
+    actor: event.actor.id,
+    from: "human",
+    kind: "chat",
+    body: typeof body === "string" ? body : "",
+    ...(typeof at === "string" ? { at } : {}),
+    ...(typeof url === "string" ? { url } : {}),
+  };
+}
+
 /**
  * An inline comment of a review, announced by the host while the review is still pending. Nobody else can see it
  * yet; the submitted review brings it along, so it neither schedules work nor changes the work state.

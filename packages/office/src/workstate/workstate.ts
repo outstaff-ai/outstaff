@@ -9,6 +9,7 @@ import {
   toWorkflowPr,
 } from "./derive.js";
 import { blockedAgent, inRound, openBlockers } from "./blocked.js";
+import { createDecisions } from "./decisions.js";
 import { createDocs } from "./docs.js";
 import { createEvents } from "./events.js";
 import { createTimedWork } from "./timed-work.js";
@@ -108,6 +109,7 @@ export async function createWorkState(opts: WorkstateOptions): Promise<WorkState
     touchDoc,
     linkDoc,
     followMerges,
+    ...createDecisions(core, ticketOps),
   });
 
   const silenced = createSilenced(core);

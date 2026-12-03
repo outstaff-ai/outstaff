@@ -19,6 +19,7 @@ export const WORKFLOW_EVENT_TYPES = [
   "ticket.created",
   "ticket.unblocked",
   "ticket.block_maybe_resolved",
+  "ticket.decision_given",
   "board.stale",
   "ticket.closed",
   "doc.commented",

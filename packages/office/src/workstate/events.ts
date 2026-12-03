@@ -12,7 +12,7 @@ import type {
   UnblockOps,
   WorkstateCore,
 } from "./core.types.js";
-import type { BlockNudges } from "./block-nudges.types.js";
+import type { Decisions } from "./decisions.types.js";
 import type { AgentReview } from "./review-rounds.types.js";
 import { openPrs } from "./derive.js";
 import { isOpen } from "./open.js";
@@ -80,13 +80,7 @@ function refreshOptionsOf(event: WorkflowEvent): RefreshPrOptions {
 /** Applies events to the records, and delivers the synthetic events that raises. */
 export function createEvents(
   core: WorkstateCore,
-  ops: TicketOps &
-    UnblockOps &
-    PrOps &
-    RequesterOps &
-    DocOps &
-    MergeCheckOps &
-    Pick<BlockNudges, "onComment">,
+  ops: TicketOps & UnblockOps & PrOps & RequesterOps & DocOps & MergeCheckOps & Decisions,
 ) {
   const { store, logger, handlers, prSubject } = core;
   const {
@@ -97,7 +91,7 @@ export function createEvents(
     recordCommentRequester,
     touchDoc,
     followMerges,
-    onComment,
+    onAnswer,
   } = ops;
 
   const deliver = async (list: Fresh[]) => {
@@ -165,14 +159,16 @@ export function createEvents(
     await refreshAndUnblock(ctx, ticket, { event });
     if (event.type === "ticket.commented") {
       await recordCommentRequester(ticket, event);
-      await onComment(ctx, event);
+      await onAnswer(ctx, event);
     }
   };
 
-  const onDoc = async (_ctx: RefreshCtx, event: WorkflowEvent) => {
+  const onDoc = async (ctx: RefreshCtx, event: WorkflowEvent) => {
     if (event.subject.doc) {
       await touchDoc(event.subject.doc, event);
     }
+
+    await onAnswer(ctx, event);
   };
 
   // Our own synthetic events and the ones only the pipeline judges have no handler.
@@ -187,6 +183,8 @@ export function createEvents(
     "ticket.moved": onTicket,
     "ticket.commented": onTicket,
     "doc.commented": onDoc,
+    // A chat message changes no record; it may answer what blocked tickets wait on.
+    "chat.message": onAnswer,
   };
 
   const handle = async (ctx: RefreshCtx, event: WorkflowEvent) => {

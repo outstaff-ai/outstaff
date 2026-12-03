@@ -317,6 +317,52 @@ describe("unblock", () => {
     ]);
   });
 
+  it("links a ticket whose question another already asks, and keeps it, asking nothing again", async () => {
+    const kept = await play(
+      unblock(pm),
+      () => "SHOP-1 Refunds\nblocked: scope\npm waits on: SHOP-9",
+    );
+
+    expect(tools(kept.seen)).toEqual([
+      ["ticket_show", { key: "SHOP-1" }],
+      ["ticket_link", { key: "SHOP-1", blockedBy: "SHOP-9" }],
+      [
+        "ticket_comment",
+        { key: "SHOP-1", body: "Waits on the decision asked on SHOP-9; not asking it again." },
+      ],
+    ]);
+  });
+
+  it("applies a human's decision to every ticket the office lists, and gives each back", async () => {
+    const decided = {
+      ...pm,
+      journal:
+        "- 2026-01-01T00:00:00Z office: ada.admin answered what these blocked tickets wait on; the answer is below:\n- SHOP-1 (with ada.admin, sam worked on it): named in the answer\n- SHOP-2 (with pia): blocked by SHOP-1\nApply it.",
+      feedback: [
+        {
+          kind: "ticket_comment" as const,
+          body: "Option 1.",
+          url: "https://tracker.example/SHOP-3#c1",
+          threads: [],
+        },
+      ],
+    };
+
+    const done = await play(unblock(decided), () => "");
+    const decision = "Decision: Option 1. Answered in: https://tracker.example/SHOP-3#c1.";
+    expect(tools(done.seen)).toEqual([
+      ["ticket_assign", { key: "SHOP-1", to: "me" }],
+      ["ticket_comment", { key: "SHOP-1", body: decision }],
+      ["ticket_assign", { key: "SHOP-1", to: "sam" }],
+      ["ticket_assign", { key: "SHOP-2", to: "me" }],
+      ["ticket_link", { key: "SHOP-2", blockedBy: "SHOP-1", remove: true }],
+      ["ticket_comment", { key: "SHOP-2", body: decision }],
+      ["ticket_assign", { key: "SHOP-2", to: "role:developer" }],
+    ]);
+
+    expect(done.text).toBe("Applied the decision to SHOP-1, SHOP-2 and gave each back.");
+  });
+
   it("gives the ticket to the requester, saying what is needed, when it cannot answer", async () => {
     const human = await play(unblock(pm), () => "SHOP-1 Key\nblocked: no credentials");
     expect(tools(human.seen)).toEqual([

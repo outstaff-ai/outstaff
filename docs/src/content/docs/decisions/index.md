@@ -42,3 +42,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0031](/decisions/0031-office-link-is-a-trusted-channel/)     | The office link is a trusted channel when the team allows actions on it                      |
 | [0032](/decisions/0032-pm-keeps-the-team-busy/)               | The PM keeps the team busy: it starts work in approved initiatives and asks before a new one |
 | [0033](/decisions/0033-notices-link-the-agents-references/)   | A notice links the tickets and pull requests the agent's message names                       |
+| [0034](/decisions/0034-one-decision-unblocks-every-ticket/)   | One human decision unblocks every ticket waiting on it                                       |

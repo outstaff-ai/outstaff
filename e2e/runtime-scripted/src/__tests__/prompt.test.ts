@@ -456,6 +456,10 @@ describe("parsePrompt", () => {
       parsePrompt(woken.replace("> Unblocked: friendly", "> @sam Unblocked: friendly"))?.unblocked,
     ).toBe("friendly");
 
+    expect(
+      parsePrompt(woken.replace("> Unblocked: friendly", "> Decision: friendly."))?.unblocked,
+    ).toBe("Decision: friendly.");
+
     expect(parsePrompt(round)?.unblocked).toBeUndefined();
   });
 

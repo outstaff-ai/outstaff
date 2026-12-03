@@ -7,7 +7,7 @@ const recheck: WakeSpec = { person: "role:pm", kind: "unblock" };
 export const policy = definePolicy({
   id: "blocked_maybe_resolved_to_pm",
   summary:
-    "Something a blocked ticket may wait on happened (a check that failed on its merge passes on the default branch while its work goes on, one of several linked blockers closes, or the human holding it writes about it on another ticket): the PM is woken on the ticket to check whether the block still holds. The work state raises it at most once per ticket and cause in 24 hours. Switch it off with `policies.recheck_blocked: false`.",
+    "Something a blocked ticket may wait on happened (a check that failed on its merge passes on the default branch while its work goes on, or one of several linked blockers closes): the PM is woken on the ticket to check whether the block still holds. The work state raises it at most once per ticket and cause in 24 hours. Switch it off with `policies.recheck_blocked: false`.",
   on: ["ticket.block_maybe_resolved"],
   when: { ticket_status: ["blocked"] },
   instruction:
