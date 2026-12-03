@@ -1,5 +1,11 @@
 import type { NoticePr } from "@outstaff/policy";
-import type { NoticeEntry, NoticeGroup, NoticeItem, OpenThread } from "./notify.types.js";
+import type {
+  NoticeEntry,
+  NoticeGroup,
+  NoticeItem,
+  NoticeLinker,
+  OpenThread,
+} from "./notify.types.js";
 
 /**
  * The agent's words, safe to post: all of them, and no mention that would notify anyone. Chat adapters keep a
@@ -111,22 +117,27 @@ function peerLines(item: NoticeItem): string[] {
 }
 
 /**
- * An item's lines: the agent's words first, when it gave any, then how a peer review it waited for ended, then what
- * is needed with the links.
+ * An item's lines: the agent's words first, when it gave any, with what they name bare linked, then how a peer review
+ * it waited for ended, then what is needed with the links.
  */
-function itemLines(item: NoticeItem): string[] {
-  const said = item.text ? guardText(item.text) : "";
+function itemLines(item: NoticeItem, link: NoticeLinker): string[] {
+  const said = item.text ? link(guardText(item.text), item) : "";
   return [...(said ? said.split("\n") : []), ...peerLines(item), itemLine(item)];
 }
 
 /** An item as an entry of a list: its first line bulleted, the others indented under it. */
 const listed = (lines: string[]) => lines.map((l, i) => (i === 0 ? `- ${l}` : l ? `  ${l}` : l));
 
-/** The direct message: one item as the agent's words and a line with its links; several as a list. */
-export function renderNotice(items: readonly NoticeItem[]): string {
+const unlinked: NoticeLinker = (text) => text;
+
+/**
+ * The direct message: one item as the agent's words and a line with its links; several as a list. `link` links the
+ * references the agent's words name bare.
+ */
+export function renderNotice(items: readonly NoticeItem[], link = unlinked): string {
   if (items.length === 1) {
-    return itemLines(items[0]!).join("\n");
+    return itemLines(items[0]!, link).join("\n");
   }
 
-  return ["Waiting for you:", ...items.flatMap((item) => listed(itemLines(item)))].join("\n");
+  return ["Waiting for you:", ...items.flatMap((item) => listed(itemLines(item, link)))].join("\n");
 }

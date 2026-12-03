@@ -607,9 +607,9 @@ async function* followUpOnTicket(
 export const addedFor = (key: string) =>
   `Added the greeting ${key} asked for. Nothing else is needed from you.`;
 
-/** The message for the human of a fix for failing checks. */
-const fixedChecksOf = (number: number | string) =>
-  `Fixed the failing checks of pull request ${number}; the greeting is unchanged.`;
+/** The message for the human of a fix for failing checks: the pull request and the ticket named bare, for the office to link. */
+export const fixedChecksOf = (number: number | string, key: string) =>
+  `Fixed the failing checks of acme/shop#${number}; the greeting ${key} asked for is unchanged.`;
 
 /** A ticket that says `hold after pushing: <gate>`: the round waits there once it pushed, before it hands back. */
 async function* holdAfterPush(shown: string): AsyncGenerator<Action, void, string> {
@@ -1890,7 +1890,7 @@ export async function* ciFailed(ctx: ItemContext): Script {
   yield { type: "shell", command: "git add -A", cwd };
   yield* commitToPush(ctx, cwd, branch, `${key}: fix the checks`);
   yield* holdAfterPush(ticket);
-  yield* handBack({ status: "done", message: fixedChecksOf(number) });
+  yield* handBack({ status: "done", message: fixedChecksOf(number, key) });
 
   return `Fixed the failing checks of pull request ${number}.`;
 }

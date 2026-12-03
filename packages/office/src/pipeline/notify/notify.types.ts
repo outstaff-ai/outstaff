@@ -90,7 +90,7 @@ export interface NoticeItem {
 }
 
 export interface NoticeDeskOptions {
-  team: Pick<TeamConfig, "humans" | "people" | "pipeline" | "office">;
+  team: Pick<TeamConfig, "humans" | "people" | "pipeline" | "office" | "repos" | "integrations">;
   store: Pick<
     Store,
     "getSubject" | "upsertSubject" | "listItems" | "listRuns" | "getItem" | "findItemRefs"
@@ -127,4 +127,16 @@ export interface NoticeDesk {
 
   /** Cancels the debounce timers; what is still held is sent after the next start. */
   stop(): void;
+}
+
+/** The agent's words of an item with the references the office can resolve linked. */
+export type NoticeLinker = (text: string, item: Pick<NoticeItem, "prs">) => string;
+
+export interface NoticeLinkerOptions {
+  team: Partial<Pick<TeamConfig, "integrations">> & {
+    repos?: readonly Pick<TeamConfig["repos"][number], "name" | "url">[] | undefined;
+  };
+
+  vcs?: { links?: Pick<Vcs["links"], "pr"> | undefined } | undefined;
+  tracker?: Pick<Tracker, "links"> | undefined;
 }
