@@ -5858,6 +5858,7 @@ async function sharedDecision() {
       true,
       `${t.key}: the decision quotes the answer (${decisions[0].body})`,
     );
+
     assertEq(
       t.assignments.filter((a: Json) => a.by === "pia").at(-1)?.to,
       "sam",
