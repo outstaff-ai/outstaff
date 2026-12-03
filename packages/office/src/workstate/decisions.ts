@@ -56,22 +56,40 @@ function answerId(event: WorkflowEvent): string {
 const answerOf = (event: WorkflowEvent): Feedback | undefined =>
   event.type === "chat.message" ? chatFeedbackOf(event) : feedbackOf(event);
 
+const blocked = (rec: TicketRecord | undefined): rec is TicketRecord =>
+  rec?.status === "blocked" && !rec.goneAt;
+
+/**
+ * Blocked, and waiting on a human: with a human, or with the PM, who holds a ticket while it waits on the question
+ * another ticket asks a human.
+ */
+export function waitsOnHuman(
+  core: Pick<WorkstateCore, "team">,
+  rec: TicketRecord | undefined,
+): rec is TicketRecord {
+  const pm = personForRole(core, "pm");
+  return blocked(rec) && (rec.assignee?.kind === "human" || (!!pm && rec.assignee?.id === pm));
+}
+
 /**
  * Raises `ticket.decision_given` once per answer when a trusted human answers, on a ticket, in a document comment or in
  * chat, what blocked tickets wait on: each ticket it names that is blocked and waits on a human (with a human, or with
- * the PM), each blocked ticket one of those blocks, and the blocked parent of one. The ticket the comment is on is left
- * to the comment's own wake. A ticket is raised for the same answer only once, across restarts.
+ * the PM), each blocked ticket one of those blocks, and the blocked parent of one. The ticket a ticket comment is on is
+ * left to the comment's own wake. A ticket is raised for the same answer only once, across restarts. A ticket key the
+ * tracker cannot read is skipped.
  */
 export function createDecisions(core: WorkstateCore, ticketOps: Pick<TicketOps, "ensureTicket">) {
   const { store, tickets, work, workers, logger } = core;
-  const pm = personForRole(core, "pm");
 
-  const blocked = (rec: TicketRecord | undefined): rec is TicketRecord =>
-    rec?.status === "blocked" && !rec.goneAt;
-
-  /** Blocked, and with a human or with the PM, who holds a ticket while it waits on a human's decision. */
-  const waitsOnHuman = (rec: TicketRecord | undefined): rec is TicketRecord =>
-    blocked(rec) && (rec.assignee?.kind === "human" || (!!pm && rec.assignee?.id === pm));
+  /** The ticket, read once when the work state does not know it yet; nothing when the tracker cannot read it. */
+  const read = async (key: string) => {
+    try {
+      return (await ticketOps.ensureTicket(key)) ? tickets.get(key) : undefined;
+    } catch (error) {
+      logger.warn(`workstate: could not read ${key}, named in an answer`, { error: String(error) });
+      return undefined;
+    }
+  };
 
   const listed = (rec: TicketRecord, why: string): DecidedTicket => {
     const agent = blockedAgent(rec, work.get(rec.key) ?? []) ?? workers.get(rec.key);
@@ -96,36 +114,45 @@ export function createDecisions(core: WorkstateCore, ticketOps: Pick<TicketOps, 
     ];
   };
 
-  /** The tickets the answer settles, each once, without the one the comment is on. */
+  /** The tickets the answer settles, each once, without the ticket a ticket comment is on. */
   const settled = async (event: WorkflowEvent): Promise<DecidedTicket[]> => {
     const found = new Map<string, DecidedTicket>();
     for (const key of namedKeys(event)) {
-      const rec = (await ticketOps.ensureTicket(key)) ? tickets.get(key) : undefined;
-      if (waitsOnHuman(rec)) {
+      const rec = await read(key);
+      if (waitsOnHuman(core, rec)) {
         for (const t of [listed(rec, "named in the answer"), ...waitingOn(rec)]) {
           found.set(t.ticket, found.get(t.ticket) ?? t);
         }
       }
     }
 
-    found.delete(event.subject.ticket ?? "");
+    if (event.type === "ticket.commented") {
+      found.delete(event.subject.ticket ?? "");
+    }
+
     return [...found.values()];
   };
 
-  /** The tickets not raised for this answer yet; each is marked raised, and its decision kept for the sweep. */
-  const fresh = async (list: DecidedTicket[], id: string, answer: Feedback | undefined) => {
+  /** The tickets not raised for this answer yet. */
+  const unraised = async (list: DecidedTicket[], id: string) => {
     const out: DecidedTicket[] = [];
-    const at = core.clock.now().toISOString();
     for (const t of list) {
       if (!(await store.getSubject(ANSWERED, `${t.ticket}|${id}`))) {
         out.push(t);
-        await store.upsertSubject(ANSWERED, `${t.ticket}|${id}`, { at });
-        const decision: TicketDecision = { at, ...(answer?.url ? { url: answer.url } : {}) };
-        await store.upsertSubject(TICKET_DECISION, t.ticket, decision);
       }
     }
 
     return out;
+  };
+
+  /** Once the event is recorded: each ticket is marked raised for the answer, and its decision kept for the sweep. */
+  const mark = async (list: DecidedTicket[], id: string, answer: Feedback | undefined) => {
+    const at = core.clock.now().toISOString();
+    const decision: TicketDecision = { at, ...(answer?.url ? { url: answer.url } : {}) };
+    for (const t of list) {
+      await store.upsertSubject(ANSWERED, `${t.ticket}|${id}`, { at });
+      await store.upsertSubject(TICKET_DECISION, t.ticket, decision);
+    }
   };
 
   /** A `Decision:` comment on a ticket, by a trusted human or an agent, is the decision given for it. */
@@ -159,7 +186,7 @@ export function createDecisions(core: WorkstateCore, ticketOps: Pick<TicketOps, 
 
       const id = answerId(event);
       const answer = answerOf(event);
-      const list = await fresh(await settled(event), id, answer);
+      const list = await unraised(await settled(event), id);
       if (list.length === 0) {
         return;
       }
@@ -178,6 +205,7 @@ export function createDecisions(core: WorkstateCore, ticketOps: Pick<TicketOps, 
 
       const keys = list.map((t) => t.ticket).join(",");
       await recordSynthetic(store, ctx, raised, `ticket.decision_given:${id}:${keys}`);
+      await mark(list, id, answer);
       logger.info(`workstate: ticket.decision_given on ${keys}: ${event.actor.id} answered`);
     },
   } satisfies Decisions;

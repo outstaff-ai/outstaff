@@ -180,6 +180,23 @@ describe("work state: a human's answer that settles blocked tickets", () => {
     });
   });
 
+  it("counts the ticket a commented document was written for, when the comment names it", async () => {
+    const a = await ticket("Plan", "blocked", dana);
+    await apply({
+      type: "doc.commented",
+      subject: { doc: "doc-2", ticket: a },
+      data: { body: `Go ahead with ${a}.`, docId: "doc-2", commentId: "dc-2" },
+    });
+
+    expect(decisions()).toEqual([
+      {
+        subject: a,
+        by: "dana",
+        tickets: [{ ticket: a, holder: "dana", why: "named in the answer" }],
+      },
+    ]);
+  });
+
   it("reads a chat message once, whichever agents it was written to", async () => {
     const a = await ticket("Scope", "blocked", dana);
     const message = { channel: "C1", messageId: "m1", text: `${a}: option 2` };

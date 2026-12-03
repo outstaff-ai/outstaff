@@ -131,12 +131,12 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
   const judge = (event: WorkflowEvent, meta: { source: string; externalId: string }) =>
     track(recall.record(event, meta).then(() => pipeline.handle(event, meta)));
 
-  // At-least-once and in order: the state reflects the event before the pipeline judges it. A ticket change that
-  // gives an agent a ready ticket is checked for an idle pull once judged; a chat message may answer blocked tickets.
+  // At-least-once and in order: the state reflects the event before the pipeline judges it, and a ticket change is
+  // checked for an idle pull once judged. A chat message is judged first; the state reads it for answers only.
   intake.onEvent(async (event, meta) => {
     if (event.type === "chat.message") {
-      await track(workState.apply(event, meta));
       await judge(event, meta);
+      await track(workState.apply(event, meta));
       return;
     }
 

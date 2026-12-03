@@ -28,4 +28,5 @@ Under 0027 the office woke the PM on a blocked ticket only when the human it was
 - The office matches ticket keys; whether an answer settles a ticket is the PM's judgement. A comment that names a blocked ticket without deciding anything costs one PM round that changes nothing.
 - A decision given in words that name no ticket (an answer in a chat thread about a ticket, say) is not caught by the office; the PM's own search and the role guidance cover it.
 - The document comment that answered a removed question is recorded in the decision log and on the tickets, not only in the event log.
-- A chat message now passes through the work state, which only reads it.
+- A chat message now passes through the work state after it is judged, which only reads it. A message written to the PM wakes her twice: her chat session answers it, and the `unblock` round applies it.
+- A ticket the PM keeps while it waits on another ticket's question is handed back `silent`, so the office does not give it to the human.
