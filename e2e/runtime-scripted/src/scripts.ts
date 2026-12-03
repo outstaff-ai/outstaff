@@ -764,6 +764,27 @@ async function* decideIfAsked(
   return topic ? yield* decideWithPm(ctx, key, topic) : undefined;
 }
 
+/**
+ * A ticket that says `dependency for <role>: <title>` needs that role's work, already agreed: it is part of the
+ * ticket, not new work. The agent files it by role, blocking the ticket, with what was agreed, and goes on with its own
+ * part; no human is asked.
+ */
+async function* fileDependency(key: string, shown: string): AsyncGenerator<Action, void, string> {
+  const [, role, title] = /^dependency for ([a-z]+): (.+)$/m.exec(shown) ?? [];
+  if (role && title) {
+    yield {
+      type: "tool",
+      tool: "ticket_create",
+      input: {
+        title,
+        body: `${key} needs it. Agreed with the ${role}: ${title}.`,
+        assignee: `role:${role}`,
+        blocks: [key],
+      },
+    };
+  }
+}
+
 /** The ticket's own work, as `assigned` describes it. */
 async function* workOnTicket(ctx: ItemContext, key: string): Script {
   const cwd = need(ctx.worktree, "the worktree");
@@ -790,6 +811,7 @@ async function* workOnTicket(ctx: ItemContext, key: string): Script {
     return unclear;
   }
 
+  yield* fileDependency(key, shown);
   const sub = yield* splitIfAsked(key, shown);
   // The worktree is detached at the default branch: now that the work is known, name the branch by the repo's rules.
   const rules = yield* conventions(ctx, cwd);
