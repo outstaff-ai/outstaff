@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CatalogError,
+  LEVELS,
   loadCatalog,
   type Capability,
   type CatalogIssue,
@@ -48,6 +49,7 @@ export function roleRegistry({ stock, ejected }: TeamCatalogs): Map<string, Role
     roles.set(role.name, {
       needs: role.needs as Capability[],
       ...(role.optional_needs ? { optionalNeeds: role.optional_needs as Capability[] } : {}),
+      levels: LEVELS.filter((l) => role.levelSkills[l]),
     });
   }
 

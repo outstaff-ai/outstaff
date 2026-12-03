@@ -174,13 +174,13 @@ smoke_office() {
   dir="$(mktemp -d)"
   chmod 755 "$dir"
   cat >"$dir/team.yaml" <<'YAML'
-version: 1
+version: 2
 team: { name: acme }
 catalog: { version: 0.0.0 }
 repos:
   - { name: app, url: git.acme.example/acme/app, kind: primary }
 people:
-  - { handle: sam, name: Sam, role: developer, model: sonnet }
+  - { handle: sam, name: Sam, role: developer, level: mid }
 integrations:
   chat: { adapter: slack }
   vcs: { adapter: github }

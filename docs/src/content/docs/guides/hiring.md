@@ -8,11 +8,11 @@ A person is an entry in `people` in the team file, credentials of their own, and
 ## Hire
 
 ```sh
-ost hire developer --model sonnet
-ost hire reviewer --name "Ines Varga" --pronouns she/her --model sonnet --yes
+ost hire developer --level mid
+ost hire reviewer --name "Ines Varga" --pronouns she/her --level mid --yes
 ```
 
-The argument is a role from the stock catalog or a [custom one](/guides/customizing-the-catalog/). The model is required, because there is no default model: give it with `--model`, or answer when asked in a terminal. Everything else is optional; what you leave out is generated:
+The argument is a role from the stock catalog or a [custom one](/guides/customizing-the-catalog/). The level is required, because there is no default level: give it with `--level` (one the role offers; the stock roles offer `mid` and `senior`), or answer when asked in a terminal. The person's runtime picks the model from it ([Levels and models](/guides/runtimes/#levels-and-models)). Everything else is optional; what you leave out is generated:
 
 | Value      | If not given                                                                                                                                |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

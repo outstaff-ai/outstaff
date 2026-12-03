@@ -9,13 +9,13 @@ import { startOffice } from "#/main.js";
 import type { RunningOffice } from "#/types.js";
 
 const team = (link: string) => `
-version: 1
+version: 2
 team: { name: acme }
 catalog: { version: 1.0.0 }
 repos:
   - { name: app, url: git.acme.example/acme/app, kind: primary }
 people:
-  - { handle: sam, name: Sam, role: developer, model: sonnet }
+  - { handle: sam, name: Sam, role: developer, level: mid }
 integrations:
   chat: { adapter: fake }
   vcs: { adapter: fake }

@@ -9,14 +9,14 @@ import type { UsageTracker } from "#/usage/types.js";
 
 function team(shared?: string[][]): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "git.acme.example/acme/app", kind: "primary" }],
     people: [
-      { handle: "sam", name: "Sam", role: "developer", model: "sonnet" },
-      { handle: "kim", name: "Kim", role: "developer", model: "sonnet" },
-      { handle: "mira", name: "Mira", role: "architect", model: "sonnet" },
+      { handle: "sam", name: "Sam", role: "developer", level: "mid" },
+      { handle: "kim", name: "Kim", role: "developer", level: "mid" },
+      { handle: "mira", name: "Mira", role: "architect", level: "mid" },
     ],
     integrations: {
       chat: { adapter: "fake" },

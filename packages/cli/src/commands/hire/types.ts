@@ -15,7 +15,7 @@ export type HireOptions = {
   name?: string;
   handle?: string;
   pronouns?: string;
-  model?: string;
+  level?: string;
   avatar?: string;
   repos?: string;
   yes?: boolean;

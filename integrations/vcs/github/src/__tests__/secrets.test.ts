@@ -17,7 +17,7 @@ const person = (repos: Record<string, string>) =>
     handle: "leo",
     name: "Leo",
     role: "designer",
-    model: "sonnet",
+    level: "mid",
     repos,
   }) as TeamConfig["people"][number];
 

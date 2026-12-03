@@ -1,4 +1,4 @@
-import { runtimeOf, type AdapterRegistry, type TeamConfig } from "@outstaff/core";
+import { runtimeOf, unmappedLevel, type AdapterRegistry, type TeamConfig } from "@outstaff/core";
 import { StartupError } from "./startup-error.js";
 
 /** The names of the runtime adapters this build carries. */
@@ -7,8 +7,9 @@ export function installedRuntimes(registry: AdapterRegistry): string[] {
 }
 
 /**
- * The runtime adapter the person runs on (their own `runtime`, else the team's) and its definition. Refuses one this
- * build does not carry, and one that cannot enforce the permission policy.
+ * The runtime adapter the person runs on (their own `runtime`, else the team's), its definition and the model the
+ * person's level maps to there. Refuses one this build does not carry, one that cannot enforce the permission policy,
+ * and one that maps no model to the person's level: there is no fallback to another level.
  */
 export function selectRuntime(
   registry: AdapterRegistry,
@@ -30,5 +31,10 @@ export function selectRuntime(
     );
   }
 
-  return { ref, def };
+  const unmapped = unmappedLevel(ref.adapter, def.models, me.level);
+  if (unmapped) {
+    throw new StartupError(`${me.handle} has level "${me.level}". ${unmapped}`);
+  }
+
+  return { ref, def, model: def.models![me.level]! };
 }

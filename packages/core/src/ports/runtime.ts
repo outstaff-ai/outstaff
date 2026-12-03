@@ -24,7 +24,7 @@ export interface RunRequest {
   tools: RuntimeTool[];
   builtinTools: ToolKind[];
 
-  /** The model the person is configured with. There is no default: an adapter refuses a run without one. */
+  /** The model the person's level maps to in the runtime adapter's `models`. There is no default: an adapter refuses a run without one. */
   model: string;
   maxTurns?: number;
   signal?: AbortSignal;

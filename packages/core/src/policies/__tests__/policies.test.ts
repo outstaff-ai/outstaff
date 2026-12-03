@@ -5,12 +5,12 @@ import { POLICY_SWITCHES, blockedNotify, policyOn, policyValue } from "#/policie
 
 const config = (extra: Record<string, unknown> = {}) => {
   const r = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     humans: [{ name: "Dana", identities: { tracker: "dana" } }],
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "github.com/acme/app", kind: "primary" }],
-    people: [{ handle: "sam", name: "Sam", role: "r", model: "sonnet" }],
+    people: [{ handle: "sam", name: "Sam", role: "r", level: "mid" }],
     integrations: { chat: { adapter: "a" }, vcs: { adapter: "b" }, runtime: { adapter: "c" } },
     ...extra,
   });
@@ -66,8 +66,8 @@ describe("policy switches", () => {
 describe("blockedNotify", () => {
   const withPm = config({
     people: [
-      { handle: "sam", name: "Sam", role: "r", model: "sonnet" },
-      { handle: "pia", name: "Pia", role: "pm", model: "sonnet" },
+      { handle: "sam", name: "Sam", role: "r", level: "mid" },
+      { handle: "pia", name: "Pia", role: "pm", level: "mid" },
     ],
   });
 
@@ -78,7 +78,7 @@ describe("blockedNotify", () => {
 
   it("is agent when the switch says so, even with a PM", () => {
     const c = config({
-      people: [{ handle: "pia", name: "Pia", role: "pm", model: "sonnet" }],
+      people: [{ handle: "pia", name: "Pia", role: "pm", level: "mid" }],
       policies: { hand_back: { blocked_notify: "agent" } },
     });
 
@@ -95,9 +95,7 @@ describe("describePolicies for the blocked_notify switch", () => {
   });
 
   it("shows pm when the team has a PM", () => {
-    const r = value(
-      config({ people: [{ handle: "pia", name: "Pia", role: "pm", model: "sonnet" }] }),
-    );
+    const r = value(config({ people: [{ handle: "pia", name: "Pia", role: "pm", level: "mid" }] }));
 
     expect(r.value).toBe("pm");
     expect(r.note).toBeUndefined();

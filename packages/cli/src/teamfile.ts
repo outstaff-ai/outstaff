@@ -26,14 +26,14 @@ export function addPerson(yaml: string, person: NewPerson): string {
   const doc = open(yaml);
   const people = peopleOf(doc);
   people.flow = false;
-  const { handle, name, pronouns, role, model, repos, avatar } = person;
+  const { handle, name, pronouns, role, level, repos, avatar } = person;
   people.add(
     doc.createNode({
       handle,
       name,
       pronouns,
       role,
-      model,
+      level,
       repos,
       ...(avatar ? { avatar } : {}),
     }),

@@ -43,7 +43,7 @@ const run = (profile: Profile, packs: RulePack[], command: string, cwd = APP) =>
   return evaluate(buildPolicy({ profile, person, team, layout, packs }), call);
 };
 
-const BASE = `version: 1
+const BASE = `version: 2
 team: { name: acme }
 catalog: { version: 1.0.0 }
 repos:

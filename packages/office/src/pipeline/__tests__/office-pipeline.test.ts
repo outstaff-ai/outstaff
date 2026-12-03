@@ -11,11 +11,11 @@ import { createOfficePipeline } from "#/pipeline/office-pipeline.js";
 
 function team(): TeamConfig {
   const r = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "shop", url: "github.com/acme-example/shop", kind: "primary" }],
-    people: [{ handle: "sam", name: "Sam", role: "developer", model: "sonnet" }],
+    people: [{ handle: "sam", name: "Sam", role: "developer", level: "mid" }],
     integrations: {
       chat: { adapter: "slack" },
       vcs: { adapter: "github" },

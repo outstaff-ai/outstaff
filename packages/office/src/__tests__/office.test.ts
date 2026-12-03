@@ -32,7 +32,7 @@ const SAM_LOGIN = "acme-sam[bot]";
 
 function team(): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     humans: [{ name: "Dana", identities: { vcs: "dana", tracker: "u-1", chat: "U-dana" } }],
@@ -42,10 +42,10 @@ function team(): TeamConfig {
         handle: "sam",
         name: "Sam",
         role: "developer",
-        model: "sonnet",
+        level: "mid",
         identities: { vcs: SAM_LOGIN, tracker: "u-2" },
       },
-      { handle: "mira", name: "Mira", role: "architect", model: "sonnet" },
+      { handle: "mira", name: "Mira", role: "architect", level: "mid" },
     ],
     integrations: {
       chat: { adapter: "fake" },

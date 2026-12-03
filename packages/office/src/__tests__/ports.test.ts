@@ -13,11 +13,11 @@ import { createOfficePorts } from "#/ports.js";
 
 const team = (office: Record<string, unknown> = { channel: "C0TEAM" }) => {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "git.acme.example/acme/app", kind: "primary" }],
-    people: [{ handle: "sam", name: "Sam", role: "developer", model: "sonnet" }],
+    people: [{ handle: "sam", name: "Sam", role: "developer", level: "mid" }],
     office,
     integrations: {
       vcs: { adapter: "fake" },

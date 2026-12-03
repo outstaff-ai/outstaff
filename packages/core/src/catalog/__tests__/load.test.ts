@@ -253,14 +253,14 @@ describe("loadCatalog errors", () => {
     expect(cap[0]).toMatchObject({ code: "catalog.invalid_value", line: 7 });
   });
 
-  it("reports a role's default_model as removed: every person names their model", () => {
+  it("reports a role's default_model as removed: every person has a level", () => {
     const issues = issuesOf(make(role("dev", GOOD_ROLE + "default_model: sonnet\n")));
     expect(issues).toEqual([
       expect.objectContaining({
         code: "catalog.removed_key",
         line: 5,
         message: expect.stringMatching(
-          /^default_model: default_model was removed.*people\[\]\.model/,
+          /^default_model: default_model was removed.*people\[\]\.level/,
         ),
       }),
     ]);

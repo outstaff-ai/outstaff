@@ -24,7 +24,7 @@ people:
   - handle: sam
     name: Sam Duarte
     role: developer
-    model: sonnet
+    level: mid
     network:
       http:
         - { name: home, url: "https://home.acme.example", token: HOME_TOKEN }

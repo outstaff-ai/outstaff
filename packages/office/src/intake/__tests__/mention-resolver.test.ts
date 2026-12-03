@@ -72,11 +72,11 @@ describe("createMentionResolver", () => {
           handle: "sam",
           name: "Sam Duarte",
           role: "developer",
-          model: "sonnet",
+          level: "mid",
           identities: { tracker: "u-sam" },
         },
-        { handle: "samd", name: "Sam D", role: "reviewer", model: "sonnet" },
-        { handle: "sam-duarte", name: "Other", role: "reviewer", model: "sonnet" },
+        { handle: "samd", name: "Sam D", role: "reviewer", level: "mid" },
+        { handle: "sam-duarte", name: "Other", role: "reviewer", level: "mid" },
       ],
     });
 

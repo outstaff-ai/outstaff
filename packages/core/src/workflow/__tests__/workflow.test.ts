@@ -32,11 +32,11 @@ const tk = { subject: { ticket: "ACME-1" } };
 const noTicket = () => ev("pr.opened", { subject: { pr: ref(99) } });
 
 const base = {
-  version: 1,
+  version: 2,
   team: { name: "acme" },
   catalog: { version: "1.0.0" },
   repos: [{ name: "app", url: "github.com/acme/app", kind: "primary" }],
-  people: [{ handle: "ada", name: "Ada", role: "r", model: "sonnet" }],
+  people: [{ handle: "ada", name: "Ada", role: "r", level: "mid" }],
   integrations: { chat: { adapter: "a" }, vcs: { adapter: "b" }, runtime: { adapter: "c" } },
 };
 

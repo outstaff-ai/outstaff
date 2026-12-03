@@ -26,7 +26,7 @@ const OFFICE_ACCOUNT: Member = { id: "u-1", name: "Office", kind: "agent" };
 
 function team(): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     humans: [
@@ -38,14 +38,14 @@ function team(): TeamConfig {
         handle: "sam",
         name: "Sam",
         role: "developer",
-        model: "sonnet",
+        level: "mid",
         identities: { tracker: "u-sam", vcs: "acme-sam[bot]" },
       },
       {
         handle: "pia",
         name: "Pia",
         role: "pm",
-        model: "sonnet",
+        level: "mid",
         identities: { tracker: "u-pia" },
       },
     ],

@@ -13,7 +13,7 @@ import { run } from "#/program.js";
 
 const TEAM = {
   team: { name: "acme" },
-  people: [{ handle: "sam", name: "Sam", role: "developer", model: "sonnet" }],
+  people: [{ handle: "sam", name: "Sam", role: "developer", level: "mid" }],
   integrations: {},
 } as unknown as TeamConfig;
 

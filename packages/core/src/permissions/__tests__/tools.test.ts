@@ -30,7 +30,7 @@ const team = {
 const person = { repos: { app: "write" } as const };
 const CWD = "/work/worktrees/app/feat";
 
-const BASE = `version: 1
+const BASE = `version: 2
 team: { name: acme }
 catalog: { version: 1.0.0 }
 repos:
@@ -54,7 +54,7 @@ people:
   - handle: sam
     name: Sam
     role: developer
-    model: sonnet
+    level: mid
     tools:
       kubectl: { version: 1.31.3, allow: [get, logs] }
 tools:

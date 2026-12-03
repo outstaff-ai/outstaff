@@ -24,7 +24,7 @@ const KOFI_LOGIN = "acme-kofi[bot]";
 
 function team(onApproval: boolean): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     humans: [{ name: "Dana", identities: { vcs: "dana" } }],
@@ -34,7 +34,7 @@ function team(onApproval: boolean): TeamConfig {
         handle: "kofi",
         name: "Kofi",
         role: "developer",
-        model: "sonnet",
+        level: "mid",
         identities: { vcs: KOFI_LOGIN },
       },
     ],

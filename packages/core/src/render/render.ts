@@ -106,7 +106,7 @@ function renderWith(options: RenderPersonOptions, cache: RoleCache): RenderedWor
   return {
     files: new Map([...out].toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
     role: person.role,
-    level: person.level ?? null,
+    level: person.level,
     extends: order.slice(1),
     profile: role.permissions,
     warnings: missingCapabilities(role, person.role, context.integrations.has),
@@ -182,16 +182,19 @@ function roleOrder(
 /** The level skills a person's role adds, lowest first, and the cache key suffix they make. */
 type LevelDocs = { docs: CatalogDoc[]; key: string; issues: CatalogIssue[] };
 
-/** The skill of every level the role offers up to the person's; an issue when the role does not offer it. */
+/**
+ * The skill of every level the role offers up to the person's; an issue when the role offers levels but not theirs. A
+ * role that offers no levels adds no level skill: there the level only picks the runtime's model.
+ */
 function levelDocs(person: Person, role: CatalogRole): LevelDocs {
   const level = person.level;
-  if (!level) {
+  const offered = LEVELS.filter((l) => role.levelSkills[l]);
+  if (offered.length === 0) {
     return { docs: [], key: "", issues: [] };
   }
 
-  const offered = LEVELS.filter((l) => role.levelSkills[l]);
   if (!offered.includes(level)) {
-    const has = offered.length ? `it offers: ${offered.join(", ")}` : "it offers no levels";
+    const has = `it offers: ${offered.join(", ")}`;
     return {
       docs: [],
       key: "",

@@ -13,19 +13,19 @@ describe("listPeople", () => {
     await store.close();
   });
 
-  it("gives each person's runtime, connection, current item with its run, and queue in run order with why", async () => {
+  it("gives each person's runtime, level, last model, connection, current item with its run, and queue in run order with why", async () => {
     const team = {
       integrations: { runtime: { adapter: "claude" } },
       people: [
-        { handle: "sam", name: "Sam Duarte", role: "developer", model: "opus" },
+        { handle: "sam", name: "Sam Duarte", role: "developer", level: "senior" },
         {
           handle: "noor",
           name: "Noor Haddad",
           role: "developer",
-          model: "acme-large",
+          level: "senior",
           runtime: { adapter: "scripted" },
         },
-        { handle: "kofi", name: "Kofi Mensah", role: "devops", model: "sonnet" },
+        { handle: "kofi", name: "Kofi Mensah", role: "devops", level: "mid" },
       ] as never,
     } as never;
 
@@ -80,6 +80,31 @@ describe("listPeople", () => {
 
     await store.activateItem(busy.id);
 
+    // Kofi is idle: his model is the one his latest run reported; a run that reported none is skipped.
+    const older = await store.enqueue({
+      person: "kofi",
+      kind: "assigned",
+      title: "a",
+      trigger: "human",
+    });
+
+    await store.activateItem(older.id);
+    const olderRun = await store.startRun(older.id);
+    await store.tagRun(older.id, { runtime: "claude", model: "sonnet" });
+    await store.finishRun(olderRun.id, { outcome: "ok" });
+    await store.updateItem(older.id, { status: "done" });
+    const newer = await store.enqueue({
+      person: "kofi",
+      kind: "asked",
+      title: "b",
+      trigger: "agent",
+    });
+
+    await store.activateItem(newer.id);
+    const newerRun = await store.startRun(newer.id);
+    await store.finishRun(newerRun.id, { outcome: "ok" });
+    await store.updateItem(newer.id, { status: "done" });
+
     const item = (
       i: { id: string; kind: string; title: string },
       extra: Record<string, unknown>,
@@ -97,6 +122,7 @@ describe("listPeople", () => {
         name: "Sam Duarte",
         role: "developer",
         runtime: "claude",
+        level: "senior",
         model: "opus",
         connected: true,
         counts: { queued: 3, running: 1 },
@@ -129,7 +155,8 @@ describe("listPeople", () => {
         name: "Noor Haddad",
         role: "developer",
         runtime: "scripted",
-        model: "acme-large",
+        level: "senior",
+        model: null,
         connected: false,
         counts: { queued: 0, running: 1 },
         current: item(busy, {
@@ -145,6 +172,7 @@ describe("listPeople", () => {
         name: "Kofi Mensah",
         role: "devops",
         runtime: "claude",
+        level: "mid",
         model: "sonnet",
         connected: false,
         counts: { queued: 0, running: 0 },

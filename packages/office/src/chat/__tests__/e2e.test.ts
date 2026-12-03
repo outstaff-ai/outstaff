@@ -45,7 +45,7 @@ const BLOCKED_BY_OFFICE = /Stale again|Lost again|failed 3 times/;
 
 function team(): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     humans: [{ name: "Dana", identities: { vcs: "dana", tracker: "u-1", chat: DANA } }],
@@ -55,7 +55,7 @@ function team(): TeamConfig {
         handle: "sam",
         name: "Sam",
         role: "developer",
-        model: "sonnet",
+        level: "mid",
         identities: { vcs: "acme-sam[bot]", tracker: "u-2" },
       },
     ],

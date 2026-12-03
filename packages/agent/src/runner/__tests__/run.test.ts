@@ -17,13 +17,13 @@ import type { StartupOptions } from "#/runner/startup.types.js";
 const stockCatalogDir = fileURLToPath(new URL("../../../../catalog", import.meta.url));
 
 const TEAM = `
-version: 1
+version: 2
 team: { name: acme, product: Acme Shop }
 catalog: { version: 0.0.0 }
 repos:
   - { name: shop, url: github.com/acme-example/shop, kind: primary }
 people:
-  - { handle: sam, name: Sam Duarte, role: developer, model: sonnet, repos: { shop: write } }
+  - { handle: sam, name: Sam Duarte, role: developer, level: mid, repos: { shop: write } }
 integrations:
   chat: { adapter: fake }
   vcs: { adapter: fake }

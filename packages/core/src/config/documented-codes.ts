@@ -17,7 +17,8 @@ export const documentedCodes: Record<ConfigCode | WarningCode, string> = {
   "repos.duplicate_name": "Two repos share the same name.",
   "repos.multiple_primary": "More than one repo has kind primary.",
   "people.duplicate_handle": "Two people share the same handle.",
-  "people.missing_model": "A person has no model; every person names the model they run on.",
+  "people.missing_level":
+    "A person has no level; every person has one, and their runtime picks the model from it.",
   "people.invalid_grant_key": "A repo grant key is not a repo name, kind:<kind> or *.",
   "people.unknown_repo": "A repo grant names a repo that is not listed in repos.",
   "email.missing_placeholder": "email.pattern does not contain {handle}.",
@@ -32,6 +33,8 @@ export const documentedCodes: Record<ConfigCode | WarningCode, string> = {
     "A policies.usage.shared group has people on different runtimes; a group shares one credential, so one runtime.",
   "people.runtime_missing_capability":
     "A person's runtime lacks a capability every agent needs (runtime.permissions) or one the person's role needs.",
+  "people.runtime_level_unmapped":
+    "A person's level has no model in their runtime adapter's level-to-model map; there is no fallback to another level.",
   "people.runtime_without_usage":
     "A person's runtime reports no usage windows, so the usage policy is not applied to that person.",
   "policies.command_program":
@@ -51,6 +54,8 @@ export const documentedCodes: Record<ConfigCode | WarningCode, string> = {
   "integrations.invalid_options": "An integration's options are rejected by its adapter.",
   "people.unknown_role": "A person's role is not in the catalog.",
   "people.unknown_extends": "An extends entry names a role that is not in the catalog.",
+  "people.level_not_offered":
+    "A person's level is not one their role offers; a role without levels accepts any level.",
   "people.write_without_vcs":
     "A person has a write grant but no vcs integration supports pull requests.",
   "integrations.unknown_adapter":

@@ -233,7 +233,7 @@ describe("ost verbs", () => {
     const request = (path: string) => `protocol=https\nhost=github.com\npath=${path}\n\n`;
     const repo = (name: string) => ({ host: "github.com", owner: "acme-example", name });
     const team = (role: string) => `
-version: 1
+version: 2
 team: { name: acme, product: Acme Shop }
 humans:
   - { name: Ada Admin, identities: { chat: U1 } }
@@ -243,7 +243,7 @@ repos:
   - { name: infra, url: github.com/acme-example/infra, kind: infra }
   - { name: design-system, url: github.com/acme-example/design-system, kind: baseline }
 people:
-  - { handle: sam, name: Sam Duarte, role: ${role}, model: sonnet, repos: { shop: write, "kind:baseline": read } }
+  - { handle: sam, name: Sam Duarte, role: ${role}, level: mid, repos: { shop: write, "kind:baseline": read } }
 integrations:
   chat: { adapter: fake }
   vcs: { adapter: fake }

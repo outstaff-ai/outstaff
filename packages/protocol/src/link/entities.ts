@@ -36,10 +36,16 @@ export const personSchema = z.strictObject({
     .describe(
       "The runtime adapter the person is configured with, for example `claude`: their own `runtime`, else the team's `integrations.runtime`.",
     ),
-  model: z
+  level: z
     .string()
     .describe(
-      "The model the person is configured with: their `model` from `team.yaml`, which every person has.",
+      "The person's level from `team.yaml` (`junior`, `mid`, `senior` or `principal`), which every person has. Their runtime adapter maps it to a model.",
+    ),
+  model: z
+    .string()
+    .nullable()
+    .describe(
+      "The model the person's agent last ran on, as it reported: the model their level maps to in their runtime adapter, or the concrete id behind it. The office has no runtime adapters, so it learns the model from the agent; null until the agent has run.",
     ),
   connected: z.boolean().describe("Whether the person's agent is connected to the office now."),
   counts: z

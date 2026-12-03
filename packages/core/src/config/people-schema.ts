@@ -39,18 +39,9 @@ export const peopleSchema = z
       .meta(d("Extra catalog roles or skill bundles layered on top of the role.")),
     level: z
       .enum(LEVELS)
-      .optional()
       .meta(
         d(
-          "Level this agent works at, one its role offers (junior, mid, senior or principal). It picks the role's skill for that level; it never changes repo access or permissions.",
-        ),
-      ),
-    model: z
-      .string()
-      .min(1)
-      .meta(
-        d(
-          'LLM model this agent runs on, as the runtime adapter names it, for example "sonnet". Required: there is no default model.',
+          "Level this agent works at: junior, mid, senior or principal. Required. The runtime adapter maps it to its own model, and when the role offers levels it picks the role's skill for that level (one the role offers). It never changes repo access or permissions.",
         ),
       ),
     runtime: adapterRefSchema

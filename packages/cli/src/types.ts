@@ -8,6 +8,7 @@ import type {
   ConfigIssue,
   ConfigSource,
   GitClient,
+  Level,
   LocatedIssue,
   TeamConfig,
 } from "@outstaff/core";
@@ -129,7 +130,7 @@ export type NewPerson = {
   name: string;
   pronouns: string;
   role: string;
-  model: string;
+  level: Level;
   repos: Record<string, "read" | "write">;
   avatar?: { seed: string } | { url: string };
 };

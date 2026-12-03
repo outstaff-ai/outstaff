@@ -21,7 +21,7 @@ const stockCatalogDir = fileURLToPath(new URL("../../../../catalog", import.meta
 
 // The team runs on the fake runtime; sam and leo each pick a runtime of their own, noor keeps the team's.
 const TEAM = `
-version: 1
+version: 2
 team: { name: acme }
 humans:
   - { name: Ada Admin, identities: { chat: U1 } }
@@ -29,10 +29,11 @@ catalog: { version: 0.0.0 }
 repos:
   - { name: shop, url: github.com/acme-example/shop, kind: primary }
 people:
-  - { handle: sam, name: Sam Duarte, role: developer, model: acme-large, runtime: { adapter: acme-alt, tier: fast } }
-  - { handle: noor, name: Noor Haddad, role: developer, model: acme-small }
-  - { handle: leo, name: Leo Fischer, role: designer, model: sonnet, runtime: { adapter: acme-alt } }
-  - { handle: kofi, name: Kofi Mensah, role: developer, model: sonnet, runtime: { adapter: acme-loose } }
+  - { handle: sam, name: Sam Duarte, role: developer, level: senior, runtime: { adapter: acme-alt, tier: fast } }
+  - { handle: noor, name: Noor Haddad, role: developer, level: mid }
+  - { handle: ines, name: Ines Varga, role: developer, level: principal, runtime: { adapter: acme-alt } }
+  - { handle: leo, name: Leo Fischer, role: designer, level: mid, runtime: { adapter: acme-alt } }
+  - { handle: kofi, name: Kofi Mensah, role: developer, level: mid, runtime: { adapter: acme-loose } }
 integrations:
   chat: { adapter: fake }
   vcs: { adapter: fake }
@@ -52,6 +53,7 @@ function stubRuntime(name: string, capabilities: Capability[], created: Created[
     name,
     capabilities,
     options: z.strictObject({ tier: z.enum(["fast"]).optional() }),
+    models: { mid: "acme-small", senior: "acme-large" },
     secrets: () => [],
     workdirLayout: (files) =>
       new Map([...files].map(([p, t]) => [p.replace(/^skills\//, `.${name}/skills/`), t])),
@@ -129,7 +131,7 @@ describe("a runtime per person", () => {
     expect(deny(agent)).toBe("deny");
     expect(lines).toContainEqual([
       "runtime selected",
-      { person: "sam", runtime: "acme-alt", model: "acme-large" },
+      { person: "sam", runtime: "acme-alt", level: "senior", model: "acme-large" },
     ]);
   });
 
@@ -142,7 +144,7 @@ describe("a runtime per person", () => {
     expect(deny(agent)).not.toBe("deny");
     expect(lines).toContainEqual([
       "runtime selected",
-      { person: "noor", runtime: "fake", model: "acme-small" },
+      { person: "noor", runtime: "fake", level: "mid", model: "fake-mid" },
     ]);
   });
 
@@ -158,6 +160,15 @@ describe("a runtime per person", () => {
     await expect(prepareAgent(options)).rejects.toThrow(
       'kofi runs on the runtime adapter "acme-loose", which cannot enforce a permission policy (runtime.permissions).',
     );
+  });
+
+  it("refuses a level the person's runtime does not map, naming the adapter, with no fallback", async () => {
+    const { options, created } = setup("ines");
+    await expect(prepareAgent(options)).rejects.toThrow(
+      'ines has level "principal". The runtime adapter "acme-alt" has no model for level "principal"; it maps mid, senior.',
+    );
+
+    expect(created).toEqual([]);
   });
 
   it("names the runtimes a build carries when a person's is missing", async () => {

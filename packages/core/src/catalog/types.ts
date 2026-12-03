@@ -66,7 +66,7 @@ export type RenderOptions = { file?: string };
  *   repos.list[] {name,url,kind,default_branch,checks[],conventions,instructions[]}, repos.primary (null when none),
  *                  repos.has_checks (true when any repo lists checks),
  *                  repos.has_conventions (true when any repo has conventions text)
- *   people.list[] {handle,name,pronouns,role,role_title,role_summary,level,model},
+ *   people.list[] {handle,name,pronouns,role,role_title,role_summary,level},
  *   people.byRole.<role>[] (a key, possibly empty, for every catalog role)
  *   roles[] {name,title,summary,people[]} for every catalog role; people is the
  *                  same list as people.byRole.<name>, so a template can nest it
@@ -106,9 +106,8 @@ export type PersonContext = {
   role_title: string;
   role_summary: string;
 
-  /** The person's level; "" when they have none. */
+  /** The person's level. */
   level: string;
-  model: string;
 };
 
 export type RoleInfo = { name: string; title: string; summary: string };

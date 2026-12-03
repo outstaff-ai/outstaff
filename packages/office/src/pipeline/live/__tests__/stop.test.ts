@@ -22,13 +22,13 @@ const SAM = { kind: "agent" as const, id: "sam" };
 
 function team(): TeamConfig {
   const r = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "shop", url: "github.com/acme-example/shop", kind: "primary" }],
     people: [
-      { handle: "sam", name: "Sam", role: "developer", model: "sonnet" },
-      { handle: "mira", name: "Mira", role: "developer", model: "sonnet" },
+      { handle: "sam", name: "Sam", role: "developer", level: "mid" },
+      { handle: "mira", name: "Mira", role: "developer", level: "mid" },
     ],
     integrations: {
       chat: { adapter: "slack" },

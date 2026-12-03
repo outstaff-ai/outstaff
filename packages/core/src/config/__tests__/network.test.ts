@@ -10,13 +10,13 @@ import {
 
 const base = (mutate: (c: any) => void = () => {}): TeamConfigInput => {
   const c: any = {
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     humans: [{ name: "Alex", identities: { vcs: "alex" } }],
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "github.com/acme/app", kind: "primary" }],
     people: [
-      { handle: "sam", name: "Sam", role: "developer", model: "sonnet", repos: { app: "write" } },
+      { handle: "sam", name: "Sam", role: "developer", level: "mid", repos: { app: "write" } },
     ],
     integrations: {
       chat: { adapter: "slack" },

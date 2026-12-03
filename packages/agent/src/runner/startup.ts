@@ -34,6 +34,8 @@ export async function prepareAgent(opts: StartupOptions): Promise<PreparedAgent>
   const connection = officeConnection(opts);
   const ctx = await loadStartupContext(opts, connection);
   const { team, me, person, secrets, log } = ctx;
+  // The runtime and the model of the person's level first: a start that cannot run stops before any work.
+  const { def: runtimeDef, model } = runtimeAdapter(ctx);
   const env = await createAgentEnv({
     team,
     person,
@@ -68,7 +70,6 @@ export async function prepareAgent(opts: StartupOptions): Promise<PreparedAgent>
     toolStatuses,
   );
 
-  const runtimeDef = runtimeAdapter(ctx);
   const capabilities = roleCapabilities(ctx, roles, rendered.extends, runtimeDef);
   const addDirs = prepareDirs(layout, capabilities);
   // Notes kept in memory/ before go to the notes store on the first start that has none.
@@ -94,8 +95,12 @@ export async function prepareAgent(opts: StartupOptions): Promise<PreparedAgent>
     ...(role ? { role: { title: role.title, summary: role.summary } } : {}),
   });
 
-  const { model } = me;
-  log.info("runtime selected", { person, runtime: team.integrations.runtime.adapter, model });
+  log.info("runtime selected", {
+    person,
+    runtime: team.integrations.runtime.adapter,
+    level: me.level,
+    model,
+  });
 
   const usage = usageReporter(ctx, connection, runtime);
   const started = startChat(connection, { env, team, me, role, model, person, log });

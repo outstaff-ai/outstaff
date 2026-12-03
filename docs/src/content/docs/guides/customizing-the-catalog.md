@@ -95,7 +95,7 @@ people:
   - handle: ines
     name: Ines Moreau
     role: auditor
-    model: sonnet
+    level: mid
 ```
 
 `ost validate` accepts the role like any stock one, `ost render` and `ost build` render it, and the template context lists it in `roles[]` and `people.byRole`, so other roles' skills can mention it. A role can also list other roles in `extends` to include their skills.
@@ -110,9 +110,9 @@ levels:
   senior: { skill: senior.md }
 ```
 
-A person picks one with `level` in `team.yaml`. Their role's skill is the role's `SKILL.md`, then the skill of every offered level up to theirs, lowest first: a `senior` developer gets `SKILL.md`, `mid.md` and `senior.md`. Levels apply to the person's own role, not to the roles it extends. A level the role does not offer stops `ost render` and `ost build` with `catalog.level_not_offered`. A person without `level` gets only `SKILL.md`.
+A person picks one with `level` in `team.yaml`. Their role's skill is the role's `SKILL.md`, then the skill of every offered level up to theirs, lowest first: a `senior` developer gets `SKILL.md`, `mid.md` and `senior.md`. Levels apply to the person's own role, not to the roles it extends. Every person has a level. A level the role does not offer is reported by `ost validate` (`people.level_not_offered`) and stops `ost render` and `ost build` with `catalog.level_not_offered`. A role without `levels` takes any level and adds no level skill: there the level only picks the model.
 
-Skill text names the level ("senior developer"), never a model. A level never changes repository access or permissions. The person's `model` still picks the model the agent runs on.
+Skill text names the level ("senior developer"), never a model. A level never changes repository access or permissions. The person's runtime adapter maps the level to the model the agent runs on ([Levels and models](/guides/runtimes/#levels-and-models)).
 
 ### A role that needs extra tools
 

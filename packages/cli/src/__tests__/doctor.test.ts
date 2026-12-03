@@ -347,7 +347,7 @@ describe("ost doctor", () => {
     expect(unknown.code).toBe(1);
     expect(unknown.err).toContain('Unknown person "nobody"');
 
-    writeFileSync(join(dir, ".outstaff", "team.yaml"), "version: 1\n");
+    writeFileSync(join(dir, ".outstaff", "team.yaml"), "version: 2\n");
     const bad = await ost(dir, ["doctor", "mira"]);
     expect(bad.code).toBe(1);
     expect(bad.err).toContain("error");

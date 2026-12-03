@@ -18,7 +18,7 @@ import { messageRefs } from "#/chat/refs.js";
 
 function teamConfig(withPm = true, policies?: Record<string, unknown>): TeamConfig {
   const result = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     humans: [{ name: "Dana", identities: { chat: "U0DANA0001" } }],
@@ -28,10 +28,10 @@ function teamConfig(withPm = true, policies?: Record<string, unknown>): TeamConf
         handle: "sam",
         name: "Sam",
         role: "developer",
-        model: "sonnet",
+        level: "mid",
         identities: { tracker: "u-2" },
       },
-      ...(withPm ? [{ handle: "pat", name: "Pat", role: "pm", model: "sonnet" }] : []),
+      ...(withPm ? [{ handle: "pat", name: "Pat", role: "pm", level: "mid" }] : []),
     ],
     integrations: {
       chat: { adapter: "fake" },

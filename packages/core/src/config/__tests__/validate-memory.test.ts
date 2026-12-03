@@ -11,7 +11,7 @@ const ctx = (knowledge: Capability[] | undefined): ValidationContext => ({
 
 const team = (memory: unknown, knowledge = true) => {
   const r = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "github.com/acme/app", kind: "primary" }],

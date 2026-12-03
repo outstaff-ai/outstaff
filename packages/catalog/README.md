@@ -25,7 +25,7 @@ Which values a file sees depends on its kind:
 
 Every file gets the same context: `team`, `repos`, `people` (and `people.byRole`), `integrations`, `links` and `policies`. Beyond the basics:
 
-- `people.list[]` and `people.byRole.<role>[]` entries have `handle`, `name`, `pronouns`, `role`, `role_title`, `role_summary` (from the role's `role.yaml`, empty if the role is not in the catalog) and `model`.
+- `people.list[]` and `people.byRole.<role>[]` entries have `handle`, `name`, `pronouns`, `role`, `role_title`, `role_summary` (from the role's `role.yaml`, empty if the role is not in the catalog) and `level`. There is no `model`: skills name the level, never a model.
 - `people.byRole` has a key, possibly an empty list, for every role in the catalog in use (stock plus ejected). A role that is not in the catalog is still an error.
 - `roles[]` lists every catalog role with `name`, `title`, `summary` and `people` (the same list as `people.byRole.<name>`).
 - `humans.list[]` has the `name` of each trusted human, `humans.has` says whether there are any, and `humans.default_trust` is true when `team.yaml` has no `humans:` list (trust then follows repo write access and workspace membership). Identities and ids are never in the context.

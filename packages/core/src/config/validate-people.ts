@@ -19,6 +19,22 @@ const unknownRole = (c: TeamCheck, name: string) => c.checkRoles && !c.ctx.roles
 const setupFix = (person: Person) =>
   `run \`ost setup ${person.handle} --derive\` and copy the value into team.yaml`;
 
+/** A level the person's role does not offer; a role without levels, or one the catalog does not know, takes any. */
+function levelNotOffered(c: TeamCheck, person: Person, i: number): ConfigIssue[] {
+  const offered = c.ctx.roles.get(person.role)?.levels ?? [];
+  if (offered.length === 0 || offered.includes(person.level)) {
+    return [];
+  }
+
+  return [
+    {
+      path: ["people", i, "level"],
+      code: CONFIG_CODES.peopleLevelNotOffered,
+      message: `${person.handle} has level "${person.level}", which role "${person.role}" does not offer; it offers: ${offered.join(", ")}.`,
+    },
+  ];
+}
+
 export function personErrors(c: TeamCheck, person: Person, i: number): ConfigIssue[] {
   const errors: ConfigIssue[] = [];
   if (unknownRole(c, person.role)) {
@@ -39,7 +55,7 @@ export function personErrors(c: TeamCheck, person: Person, i: number): ConfigIss
     }
   });
 
-  return [...errors, ...writesWithoutVcs(c, person, i)];
+  return [...errors, ...levelNotOffered(c, person, i), ...writesWithoutVcs(c, person, i)];
 }
 
 /** Write grants, when no configured vcs integration can open pull requests. */

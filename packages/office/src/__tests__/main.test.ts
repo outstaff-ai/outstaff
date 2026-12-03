@@ -8,13 +8,13 @@ import { jsonLogger, logLevel, officeRegistry, pollInterval, startOffice } from 
 import type { RunningOffice } from "#/types.js";
 
 const TEAM = `
-version: 1
+version: 2
 team: { name: acme }
 catalog: { version: 1.0.0 }
 repos:
   - { name: app, url: git.acme.example/acme/app, kind: primary }
 people:
-  - { handle: sam, name: Sam, role: developer, model: sonnet, repos: { app: write } }
+  - { handle: sam, name: Sam, role: developer, level: mid, repos: { app: write } }
 integrations:
   chat: { adapter: fake }
   vcs: { adapter: fake }

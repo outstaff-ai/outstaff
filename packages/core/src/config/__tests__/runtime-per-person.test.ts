@@ -19,11 +19,17 @@ import type {
   ValidationContext,
 } from "#/index.js";
 
+const EVERY_LEVEL = { junior: "small", mid: "medium", senior: "large", principal: "huge" };
+
 const adapter = (
   port: AdapterInfo["port"],
   name: string,
   capabilities: Capability[],
-): [string, AdapterInfo] => [`${port}/${name}`, { port, name, capabilities }];
+  models: AdapterInfo["models"] = port === "runtime" ? EVERY_LEVEL : undefined,
+): [string, AdapterInfo] => [
+  `${port}/${name}`,
+  { port, name, capabilities, ...(models ? { models } : {}) },
+];
 
 /** Two runtimes: the full one the team defaults to, and a bare stand-in that provides nothing. */
 const RUNTIMES = new Map([
@@ -56,12 +62,12 @@ const ctx = (over: Partial<ValidationContext> = {}): ValidationContext => ({
 
 function team(people: Record<string, unknown>[], extra: Record<string, unknown> = {}): TeamConfig {
   const input = {
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     humans: [{ name: "Alex", identities: { vcs: "alex" } }],
     catalog: { version: "1.0.0" },
     repos: [{ name: "app", url: "github.com/acme/app", kind: "primary" }],
-    people: people.map((p) => ({ name: String(p["handle"]), model: "sonnet", repos: {}, ...p })),
+    people: people.map((p) => ({ name: String(p["handle"]), level: "mid", repos: {}, ...p })),
     integrations: {
       chat: { adapter: "slack" },
       vcs: { adapter: "github" },
@@ -232,11 +238,11 @@ describe("policies.usage.shared and runtimes", () => {
 
   const parse = (shared: string[][]) => {
     const input = {
-      version: 1,
+      version: 2,
       team: { name: "acme" },
       catalog: { version: "1.0.0" },
       repos: [{ name: "app", url: "github.com/acme/app", kind: "primary" }],
-      people: people.map((p) => ({ name: p.handle, model: "sonnet", ...p })),
+      people: people.map((p) => ({ name: p.handle, level: "mid", ...p })),
       integrations: {
         chat: { adapter: "slack" },
         vcs: { adapter: "github" },
@@ -291,7 +297,7 @@ describe("adapter options of a person's runtime", () => {
     ]);
   });
 
-  it("say a runtime's model option was removed, on the team and on a person: every person names their model", () => {
+  it("say a runtime's model option was removed, on the team and on a person: every person has a level", () => {
     registerAdapterOptions(
       "runtime",
       "claude-agent-sdk",
@@ -307,7 +313,7 @@ describe("adapter options of a person's runtime", () => {
       },
     ]);
 
-    const removed = expect.stringMatching(/model option was removed.*people\[\]\.model/);
+    const removed = expect.stringMatching(/model option was removed.*people\[\]\.level/);
     expect(validateAdapterOptions(t)).toEqual([
       {
         path: ["people", 1, "runtime", "model"],

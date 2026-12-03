@@ -20,7 +20,7 @@ import { prepareAgent } from "#/runner/startup.js";
 const stockCatalogDir = fileURLToPath(new URL("../../../../catalog", import.meta.url));
 
 const TEAM = `
-version: 1
+version: 2
 team: { name: acme, product: Acme Shop }
 humans:
   - { name: Ada Admin, identities: { chat: U1 } }
@@ -28,7 +28,7 @@ catalog: { version: 0.0.0 }
 repos:
   - { name: shop, url: github.com/acme-example/shop, kind: primary }
 people:
-  - { handle: sam, name: Sam Duarte, pronouns: they/them, role: developer, model: sonnet, repos: { shop: write } }
+  - { handle: sam, name: Sam Duarte, pronouns: they/them, role: developer, level: mid, repos: { shop: write } }
 integrations:
   chat: { adapter: fake }
   vcs: { adapter: fake }
@@ -56,6 +56,7 @@ function registry() {
       name: "fake",
       capabilities: ["runtime.sessions", "runtime.usage", "runtime.permissions", "design.canvas"],
       options: z.looseObject({}),
+      models: { mid: "fake-mid", senior: "fake-senior" },
       secrets: () => [],
       workdirLayout: (files) =>
         new Map([...files].map(([p, t]) => [p.replace(/^skills\//, ".agent/skills/"), t])),
@@ -162,8 +163,8 @@ describe("prepareAgent", () => {
       http: [{ name: hub, url: "https://hub.acme.example" }]
 people:`,
     ).replace(
-      "role: developer, model: sonnet, repos: { shop: write } }",
-      `role: developer, model: sonnet, repos: { shop: write }, network: { http: [{ name: home, url: "https://home.acme.example", token: HOME_TOKEN }] } }`,
+      "role: developer, level: mid, repos: { shop: write } }",
+      `role: developer, level: mid, repos: { shop: write }, network: { http: [{ name: home, url: "https://home.acme.example", token: HOME_TOKEN }] } }`,
     );
 
     const { home, options } = setup({ HOME_TOKEN: "home-token-value-123" }, granted);
@@ -177,6 +178,7 @@ people:`,
               name: "fake",
               capabilities: ["runtime.sessions", "runtime.usage", "runtime.permissions"],
               options: z.looseObject({}),
+              models: { mid: "fake-mid", senior: "fake-senior" },
               secrets: () => [],
               create: (ctx) => {
                 scrub = ctx.scrubKeys;
@@ -212,6 +214,7 @@ people:`,
               name: "fake",
               capabilities: ["runtime.sessions", "runtime.usage", "runtime.permissions"],
               options: z.looseObject({}),
+              models: { mid: "fake-mid", senior: "fake-senior" },
               secrets: () => [],
               create: (ctx) => {
                 scrub = ctx.scrubKeys;
@@ -294,7 +297,7 @@ people:`,
   it("starts a person without repository grants with no vcs port", async () => {
     const team = TEAM.replace(
       "integrations:",
-      "  - { handle: leo, name: Leo Fischer, pronouns: he/him, role: designer, model: sonnet }\nintegrations:",
+      "  - { handle: leo, name: Leo Fischer, pronouns: he/him, role: designer, level: mid }\nintegrations:",
     );
 
     const { options } = setup({ OUTSTAFF_PERSON: "leo" }, team);
@@ -324,7 +327,7 @@ people:`,
     const withLeo = (team = TEAM) =>
       team.replace(
         "integrations:",
-        "  - { handle: leo, name: Leo Fischer, pronouns: he/him, role: designer, model: sonnet }\nintegrations:",
+        "  - { handle: leo, name: Leo Fischer, pronouns: he/him, role: designer, level: mid }\nintegrations:",
       );
 
     it("gives the designer the artifact tool and a persistent artifacts folder", async () => {
@@ -518,7 +521,7 @@ people:`,
   });
 
   it("refuses a team from the office that does not validate", async () => {
-    const { options } = setup({}, "version: 1\nteam: { name: acme }\n");
+    const { options } = setup({}, "version: 2\nteam: { name: acme }\n");
     await expect(prepareAgent(options)).rejects.toThrow(
       /^The team config from the office is invalid:\n(.|\n)*catalog/,
     );

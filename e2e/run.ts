@@ -360,7 +360,7 @@ function prepareSecrets(
   write(join(s, "mira/ITSAPLAN_API_KEY"), keys.mira);
 }
 
-const TEAM = `version: 1
+const TEAM = `version: 2
 team: { name: acme, product: Acme Shop }
 humans:
   - name: Ada Admin
@@ -442,16 +442,22 @@ function hire() {
       handle: "sam",
       name: "Sam Duarte",
       pronouns: "they/them",
-      model: "sonnet",
+      level: "mid",
     },
-    { role: "architect", handle: "mira", name: "Mira Okafor", pronouns: "she/her", model: "opus" },
+    {
+      role: "architect",
+      handle: "mira",
+      name: "Mira Okafor",
+      pronouns: "she/her",
+      level: "senior",
+    },
     // The PM has no repositories: it works on tickets only, here to unblock what sam hands back as blocked.
     {
       role: "pm",
       handle: "pia",
       name: "Pia Novak",
       pronouns: "she/her",
-      model: "sonnet",
+      level: "mid",
       repos: false,
     },
   ]) {
@@ -467,8 +473,8 @@ function hire() {
         p.handle,
         "--pronouns",
         p.pronouns,
-        "--model",
-        p.model,
+        "--level",
+        p.level,
         ...(p.repos === false ? [] : ["--repos", "shop=write,ops=write"]),
         "--yes",
         "--out",

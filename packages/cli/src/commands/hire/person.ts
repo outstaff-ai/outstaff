@@ -1,4 +1,4 @@
-import type { TeamConfig } from "@outstaff/core";
+import { LEVELS, type Level, type TeamConfig } from "@outstaff/core";
 import { generateName, HANDLE, baseHandle, uniqueHandle, RESERVED_HANDLES } from "#/hire-names.js";
 import type { Context, GlobalOptions, NewPerson } from "#/types.js";
 import { defaultGrants, formatGrants, parseGrants } from "./grants.js";
@@ -18,7 +18,7 @@ type AvatarChoice = {
 class Invalid extends Error {}
 
 function rejectEmptyOptions(options: HireOptions): void {
-  if ([options.name, options.handle, options.pronouns, options.model].some((v) => v === "")) {
+  if ([options.name, options.handle, options.pronouns, options.level].some((v) => v === "")) {
     throw new Invalid("An option was given an empty value.");
   }
 }
@@ -56,16 +56,22 @@ async function chooseHandle(
   return handle;
 }
 
-/** --model, which a terminal user may edit; there is no default, so without one hiring stops. */
-async function chooseModel(ask: Ask, options: HireOptions): Promise<string> {
-  const model = (await ask("Model", given(options.model) ?? "")).trim();
-  if (!model) {
+const isLevel = (v: string): v is Level => (LEVELS as readonly string[]).includes(v);
+
+/** --level, which a terminal user may edit; there is no default, so without one hiring stops. */
+async function chooseLevel(ask: Ask, options: HireOptions): Promise<Level> {
+  const level = (await ask("Level", given(options.level) ?? "")).trim();
+  if (!level) {
     throw new Invalid(
-      "Give the model the person runs on with --model, for example --model sonnet. There is no default model.",
+      `Give the person's level with --level, for example --level mid (one of ${LEVELS.join(", ")}). There is no default level; the runtime picks the model from it.`,
     );
   }
 
-  return model;
+  if (!isLevel(level)) {
+    throw new Invalid(`"${level}" is not a level: use one of ${LEVELS.join(", ")}.`);
+  }
+
+  return level;
 }
 
 const grantsOrThrow = (grants: Grants | string, prefix: string): Grants => {
@@ -121,7 +127,7 @@ function summaryOf(person: NewPerson, avatar: AvatarChoice): string[] {
     `Name:      ${person.name}`,
     `Pronouns:  ${person.pronouns}`,
     `Role:      ${person.role}`,
-    `Model:     ${person.model}`,
+    `Level:     ${person.level}`,
     `Repos:     ${formatGrants(person.repos)}`,
     `Avatar:    ${avatar.label}`,
   ];
@@ -141,7 +147,7 @@ async function pickPerson(
   const name = await chooseName(answer, options, taken);
   const handle = await chooseHandle(answer, options, name, taken);
   const pronouns = await answer("Pronouns", given(options.pronouns) ?? "they/them");
-  const model = await chooseModel(answer, options);
+  const level = await chooseLevel(answer, options);
   const repos = await chooseGrants(ask, options, config, permissions);
   const avatar = chooseAvatar(options, handle);
   const person: NewPerson = {
@@ -149,7 +155,7 @@ async function pickPerson(
     name,
     pronouns,
     role,
-    model,
+    level,
     repos,
     avatar: avatar.avatar,
   };

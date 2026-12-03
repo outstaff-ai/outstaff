@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { defineCommand } from "#/define.js";
+import { TEAM_FILE_VERSION } from "@outstaff/core";
 import type { Context } from "#/types.js";
 
 /** Exact version of the catalog release this CLI ships with. */
@@ -59,7 +60,7 @@ export function renderTemplate(i: TemplateInput): string {
 # (at most one). Other kinds: baseline, infra, other.`;
 
   return `# Outstaff team configuration. Run \`ost validate\` after editing.
-version: 1
+version: ${TEAM_FILE_VERSION}
 
 team:
   name: ${i.team}
@@ -83,7 +84,8 @@ ${repoNote.replace(/^/gm, "  ")}
     kind: primary
 
 # No people yet. Add agents with \`ost hire\`, or list them here with a handle,
-# name, role, model (required, for example \`model: sonnet\`) and repo grants
+# name, role, level (required, for example \`level: mid\`; the runtime picks the
+# model from it) and repo grants
 # (for example \`${i.repoName}: write\`).
 people: []
 

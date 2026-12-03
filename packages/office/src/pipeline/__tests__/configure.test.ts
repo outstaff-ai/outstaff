@@ -8,12 +8,12 @@ import { event, OPTS, stateOf } from "./support.js";
 
 function team(extra: Record<string, unknown> = {}): TeamConfig {
   const r = parseTeamConfig({
-    version: 1,
+    version: 2,
     team: { name: "acme" },
     catalog: { version: "1.0.0" },
     humans: [{ name: "Ada Admin", identities: { vcs: "ada-admin", tracker: "ada.admin" } }],
     repos: [{ name: "shop", url: "github.com/acme-example/shop", kind: "primary" }],
-    people: [{ handle: "sam", name: "Sam", role: "developer", model: "sonnet" }],
+    people: [{ handle: "sam", name: "Sam", role: "developer", level: "mid" }],
     integrations: {
       chat: { adapter: "slack" },
       vcs: { adapter: "github" },
