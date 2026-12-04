@@ -269,7 +269,7 @@ importers:
         version: link:../../../packages/core
       '@slack/socket-mode':
         specifier: 3.2.0
-        version: 3.2.0(undici@8.12.3)
+        version: 3.2.0(undici@8.14.0)
       '@slack/web-api':
         specifier: 8.5.0
         version: 8.5.0
@@ -319,8 +319,8 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/core
       undici:
-        specifier: 8.12.3
-        version: 8.12.3
+        specifier: 8.14.0
+        version: 8.14.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -4093,6 +4093,10 @@ packages:
     resolution: {integrity: sha512-+fdndUTwBP86cVjihTp21hZHo7d6oj1c/47XPA3lL8mM0XHs+C4EkcjmgRsFnFk2f/UONGDy9ItBItmXsLOQHw==}
     engines: {node: '>=22.19.0'}
 
+  undici@8.14.0:
+    resolution: {integrity: sha512-MqM6wqORYo0jb1WFUwFKZTFWFz6VeBMPj9op5Hq+RvlrQjISQCyLEfx5+/iqOLWC/LL1HliJ5t0NP1BgYpXeVQ==}
+    engines: {node: '>=22.19.0'}
+
   unified@11.0.5:
     resolution: {integrity: sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA==}
 
@@ -5515,13 +5519,13 @@ snapshots:
     dependencies:
       '@types/node': 24.19.2
 
-  '@slack/socket-mode@3.2.0(undici@8.12.3)':
+  '@slack/socket-mode@3.2.0(undici@8.14.0)':
     dependencies:
       '@slack/logger': 5.0.0
       '@slack/web-api': 8.5.0
       '@types/node': 24.19.2
       eventemitter3: 5.0.4
-      undici: 8.12.3
+      undici: 8.14.0
 
   '@slack/types@3.3.1': {}
 
@@ -7647,6 +7651,8 @@ snapshots:
   undici-types@7.24.6: {}
 
   undici@8.12.3: {}
+
+  undici@8.14.0: {}
 
   unified@11.0.5:
     dependencies:
