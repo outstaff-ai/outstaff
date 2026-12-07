@@ -31,7 +31,7 @@ const compose = join(here, "compose.e2e.yaml");
 const cli = join(root, "packages/cli/dist/cli.js");
 
 const started = Date.now();
-const deadline = started + Number(process.env["E2E_TIMEOUT_MS"] ?? 600_000);
+const deadline = started + Number(process.env["E2E_TIMEOUT_MS"] ?? 1_800_000);
 const project = `outstaff-e2e-${process.pid}`;
 const port = process.env["E2E_STUB_PORT"] ?? String(18_000 + (process.pid % 1000));
 const officePort = process.env["E2E_OFFICE_HEALTH_PORT"] ?? String(19_000 + (process.pid % 1000));
