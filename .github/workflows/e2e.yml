@@ -1,7 +1,7 @@
 name: End-to-end
 
 # The acme loop on Docker Compose with the real office and agent images and stand-ins for GitHub, the tracker and
-# the model (e2e/). Its run takes 17 to 20 minutes in CI, within a budget of 30, and needs no secrets. It runs every night, by hand, and as a gate of
+# the model (e2e/). Its run takes 17 to 22 minutes in CI, within a budget of 30, and needs no secrets. It runs every night, by hand, and as a gate of
 # the Release workflow, not on pull requests: a failure is fixed as a follow-up before the release.
 # How it works: CONTRIBUTING.md, "End-to-end test".
 
