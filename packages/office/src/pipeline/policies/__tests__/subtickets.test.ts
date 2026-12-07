@@ -68,7 +68,13 @@ describe("a sub-ticket closing", () => {
   it("wakes no one when the rest is someone else's, and nothing for a ticket without an open parent", () => {
     const theirs = world("active", { "ACME-50": sub("ready", "noor") });
     expect(judge("subticket_closed_to_agent", closed(), theirs)).toEqual([
-      "drop: no agent has another unfinished sub-ticket of ACME-48",
+      "drop: no agent has another sub-ticket of ACME-48 to work on",
+    ]);
+
+    // A sibling in review stays with its agent while a human reviews it: nothing to work on.
+    const inReview = world("active", { "ACME-50": sub("review") });
+    expect(judge("subticket_closed_to_agent", closed(), inReview)).toEqual([
+      "drop: no agent has another sub-ticket of ACME-48 to work on",
     ]);
 
     // A sibling the closed ticket blocked may still be in the backlog: it counts.
@@ -96,14 +102,14 @@ describe("a sub-ticket closing", () => {
     const nobody = world("active", { "ACME-49": t("done", undefined, { parent: "ACME-48" }) });
     nobody.tickets!["ACME-48"] = t("active", "ada.admin");
     expect(judge("subticket_closed_to_agent", closed(), nobody)).toEqual([
-      "drop: no agent has another unfinished sub-ticket of ACME-48",
+      "drop: no agent has another sub-ticket of ACME-48 to work on",
     ]);
   });
 
   it("counts a sibling whose status is not known as finished, and drops when its instruction cannot be rendered", () => {
     const unknown = world("active", { "ACME-50": { parent: "ACME-48" } as StaticTicket });
     expect(judge("subticket_closed_to_agent", closed(), unknown)).toEqual([
-      "drop: no agent has another unfinished sub-ticket of ACME-48",
+      "drop: no agent has another sub-ticket of ACME-48 to work on",
     ]);
 
     const input = {

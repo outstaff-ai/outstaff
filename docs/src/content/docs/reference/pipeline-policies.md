@@ -34,7 +34,7 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`moved_active_to_assignee`](#moved_active_to_assignee) | `ticket.moved` | wake `assignee` (kind `assigned`) |
 | [`moved_active_to_last_worker`](#moved_active_to_last_worker) | `ticket.moved` | act for `last_worker`: assign it to the agent acted for, then wake them (kind `assigned`) |
 | [`closed_stops_work`](#closed_stops_work) | `ticket.closed` | stop the work on the ticket of every agent but the one who closed it; a ticket closed as done by an unknown closer or an automation stops nothing |
-| [`subticket_closed_to_agent`](#subticket_closed_to_agent) | `ticket.closed` | wake `assignee`, else `last_worker`, else the parent's agent (kind `assigned`) on the ticket's parent, the first of them with more unfinished sub-tickets of the parent |
+| [`subticket_closed_to_agent`](#subticket_closed_to_agent) | `ticket.closed` | wake `assignee`, else `last_worker`, else the parent's agent (kind `assigned`) on the ticket's parent, the first of them with more sub-tickets of the parent to work on (open and not in review) |
 | [`subtickets_closed_move_parent`](#subtickets_closed_move_parent) | `ticket.closed` | act for the parent's agent: move the parent to `done` and assign it to the agent, when its own pull requests merged, else to `review` and assign it to the agent; when the closed ticket was its last open sub-ticket |
 | [`subtickets_closed_close_parent`](#subtickets_closed_close_parent) | `ticket.closed` | act for the parent's agent (the one it is assigned to, else the one that last worked it, else the closed sub-ticket's): move the parent to `done` and assign it to the agent, when it has no open pull request of its own, else to `review` and assign it to the agent; when the closed ticket was its last open sub-ticket |
 | [`subtickets_in_review_move_parent`](#subtickets_in_review_move_parent) | `ticket.moved`, `ticket.closed` | act for the parent's agent (the one it is assigned to, else the one that last worked it, else the sub-ticket's): move the parent to `review` and assign it to the agent; when every sub-ticket is done, canceled or in review, at least one in review, and no open pull request of its own is a draft |
@@ -512,9 +512,9 @@ Note posted with the change:
 
 ### subticket_closed_to_agent
 
-A sub-ticket closing wakes an agent on the parent ticket when the parent is open and that agent has more unfinished sub-tickets of it: the closed sub-ticket's agent, else the parent's. The agent planned their order when it split the parent, and picks the next one.
+A sub-ticket closing wakes an agent on the parent ticket when the parent is open and that agent has more sub-tickets of it to work on (open and not in review): the closed sub-ticket's agent, else the parent's. The agent planned their order when it split the parent, and picks the next one.
 
-Listens to `ticket.closed`. Decides: wake `assignee`, else `last_worker`, else the parent's agent (kind `assigned`) on the ticket's parent, the first of them with more unfinished sub-tickets of the parent.
+Listens to `ticket.closed`. Decides: wake `assignee`, else `last_worker`, else the parent's agent (kind `assigned`) on the ticket's parent, the first of them with more sub-tickets of the parent to work on (open and not in review).
 
 When:
 

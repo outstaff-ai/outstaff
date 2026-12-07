@@ -1,6 +1,7 @@
 import { definePolicy, type PolicyContext, type Proposal } from "@outstaff/policy";
 
-const FINISHED = new Set(["done", "canceled"]);
+/** Sub-tickets with nothing for their agent to do: closed, or in review, where they stay with it while a human reviews. */
+const NOTHING_TO_DO = new Set(["done", "canceled", "review"]);
 
 /**
  * The agents who may go on with the parent: the closed sub-ticket's (the one it is assigned to, its author once merged,
@@ -16,8 +17,8 @@ function candidates(ctx: PolicyContext, parent: string): string[] {
 }
 
 /**
- * Whether the agent has another unfinished sub-ticket of the parent. One in the backlog counts here: a sibling the
- * closed ticket blocked may still wait there until its unblocking moves it to ready.
+ * Whether the agent has another sub-ticket of the parent to work on: open and not in review. One in the backlog counts
+ * here: a sibling the closed ticket blocked may still wait there until its unblocking moves it to ready.
  */
 const hasMore = (ctx: PolicyContext, parent: string, agent: string) =>
   ctx.state
@@ -25,14 +26,14 @@ const hasMore = (ctx: PolicyContext, parent: string, agent: string) =>
     .some(
       (t) =>
         t !== ctx.ticket &&
-        !FINISHED.has(ctx.state.ticketStatus(t) ?? "done") &&
+        !NOTHING_TO_DO.has(ctx.state.ticketStatus(t) ?? "done") &&
         ctx.state.assignee(t)?.id === agent,
     );
 
 export const policy = definePolicy({
   id: "subticket_closed_to_agent",
   summary:
-    "A sub-ticket closing wakes an agent on the parent ticket when the parent is open and that agent has more unfinished sub-tickets of it: the closed sub-ticket's agent, else the parent's. The agent planned their order when it split the parent, and picks the next one.",
+    "A sub-ticket closing wakes an agent on the parent ticket when the parent is open and that agent has more sub-tickets of it to work on (open and not in review): the closed sub-ticket's agent, else the parent's. The agent planned their order when it split the parent, and picks the next one.",
   on: ["ticket.closed"],
   when: {
     all: [
@@ -43,7 +44,7 @@ export const policy = definePolicy({
   instruction:
     "{{ticket}} was {{closed}}. The open sub-tickets of {{parent}}: {{parent.open}}. Continue with the next one in the order you planned, the way the repository asks. When none is for you to do now and each waits on a human's review or on work someone else has under way, you are waiting, not blocked: hand back silent, with no new message. When one waits on an answer or a decision (it is blocked, or nobody answered a question on it yet), hand back blocked, naming who and what.",
   decides:
-    "wake `assignee`, else `last_worker`, else the parent's agent (kind `assigned`) on the ticket's parent, the first of them with more unfinished sub-tickets of the parent",
+    "wake `assignee`, else `last_worker`, else the parent's agent (kind `assigned`) on the ticket's parent, the first of them with more sub-tickets of the parent to work on (open and not in review)",
   decide(_event, ctx): Proposal[] {
     const parent = ctx.state.parentOf(ctx.ticket!)!;
     const agent = candidates(ctx, parent).find((a) => hasMore(ctx, parent, a));
@@ -51,7 +52,7 @@ export const policy = definePolicy({
       return [
         {
           type: "drop",
-          reason: `no agent has another unfinished sub-ticket of ${parent}`,
+          reason: `no agent has another sub-ticket of ${parent} to work on`,
         },
       ];
     }
