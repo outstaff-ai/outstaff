@@ -38,15 +38,60 @@ const officePort = process.env["E2E_OFFICE_HEALTH_PORT"] ?? String(19_000 + (pro
 const work = mkdtempSync(join(tmpdir(), "outstaff-e2e-"));
 chmodSync(work, 0o755);
 
-const timings: [string, number][] = [];
-let last = started;
 const log = (line: string) =>
   process.stdout.write(`[${((Date.now() - started) / 1000).toFixed(0).padStart(4)}s] ${line}\n`);
 
+/**
+ * Where a step's time went, beside its total: reading the stub's state, waiting for the office's polls (a negative
+ * check), and docker calls (logs, psql, restarts). They overlap (a wait reads the state), so they don't add up.
+ */
+const spent = { state: 0, polls: 0, docker: 0 };
+type Spent = typeof spent;
+const timings: [string, number, Spent][] = [];
+let last = started;
+let spentAtLast: Spent = { ...spent };
+
+/** Adds the time `run` takes to `spent[what]`. */
+function timed<T>(what: keyof Spent, run: () => T): T {
+  const t0 = Date.now();
+  const add = () => void (spent[what] += Date.now() - t0);
+  const out = run();
+  if (out instanceof Promise) {
+    return out.finally(add) as T;
+  }
+
+  add();
+  return out;
+}
+
+const secs = (ms: number) => `${(ms / 1000).toFixed(0)}s`;
+
+/** One line per step: its time, then the part of it spent reading state, waiting for polls and in docker. */
+function printTimings() {
+  log(
+    "timings (step total: state reads, office polls, docker): " +
+      timings
+        .map(
+          ([n, ms, d]) =>
+            `${n.split(":")[0]} ${secs(ms)} (${secs(d.state)}, ${secs(d.polls)}, ${secs(d.docker)})`,
+        )
+        .join(", "),
+  );
+
+  log(
+    `timings in all: ${secs(Date.now() - started)}; state reads ${secs(spent.state)}, office polls ${secs(spent.polls)}, docker ${secs(spent.docker)}`,
+  );
+}
+
 const step = (name: string) => {
   const now = Date.now();
-  timings.push([name, now - last]);
+  const d = Object.fromEntries(
+    Object.entries(spent).map(([k, v]) => [k, v - spentAtLast[k as keyof Spent]]),
+  ) as Spent;
+
+  timings.push([name, now - last, d]);
   last = now;
+  spentAtLast = { ...spent };
   log(`ok   ${name}`);
 };
 
@@ -71,7 +116,7 @@ const stub = async (method: string, path: string, body?: unknown): Promise<Json>
   return (await res.json()) as Json;
 };
 
-const state = () => stub("GET", "/_test/state");
+const state = () => timed("state", () => stub("GET", "/_test/state"));
 
 /** The office's health answer, whose `components.intake.polls` counts each source's successful polls. */
 const officeHealth = async (): Promise<Json> =>
@@ -96,7 +141,7 @@ async function waitFor<T>(
       return hit;
     }
 
-    await sleep(300);
+    await sleep(150);
   }
 
   throw new Error(`Timed out waiting for: ${what}\nlast read: ${JSON.stringify(s, null, 2)}`);
@@ -132,7 +177,9 @@ const idle = (s: Json) =>
  * handled. So whatever happened before this call has been seen and judged by the office: the evidence a negative
  * check needs, instead of a fixed sleep.
  */
-async function officePolledTwice(what: string) {
+const officePolledTwice = (what: string) => timed("polls", () => polledTwice(what));
+
+async function polledTwice(what: string) {
   const before = pollCounts(await officeHealth());
   await waitFor(`two office polls of every source since ${what}`, officeHealth, (h) =>
     Object.entries(before).every(([source, n]) => (pollCounts(h)[source] ?? 0) >= n + 2),
@@ -140,12 +187,14 @@ async function officePolledTwice(what: string) {
 }
 
 const dc = (...args: string[]) =>
-  spawnSync("docker", ["compose", "-p", project, "-f", compose, ...args], {
-    env: composeEnv,
-    encoding: "utf8",
-    timeout: 300_000,
-    maxBuffer: 256 * 1024 * 1024,
-  });
+  timed("docker", () =>
+    spawnSync("docker", ["compose", "-p", project, "-f", compose, ...args], {
+      env: composeEnv,
+      encoding: "utf8",
+      timeout: 300_000,
+      maxBuffer: 256 * 1024 * 1024,
+    }),
+  );
 
 const buildImage = (target: string, tag: string) =>
   spawnSync(
@@ -198,6 +247,7 @@ async function fail(e: unknown) {
   }
 
   failing = true;
+  printTimings();
   const text = e instanceof Error ? e.message : String(e);
   const [headline, ...details] = text.split("\n");
   process.stderr.write(`\nFAIL: ${headline}\n`);
@@ -5483,6 +5533,23 @@ async function notesInTheKnowledgeBase() {
  * Waits for the agent's one direct message to the human about the ticket, checks it with `says`, then waits past the
  * debounce window and two polls of the office: no second message about the ticket follows.
  */
+/**
+ * The part of a direct message about `key`: the whole message, or, when it lists several pieces of work ("Waiting for
+ * you:"), the entry whose last line links `key`, unindented. Another piece that joins the message may come first.
+ */
+function noticeItem(text: string, key: string): string {
+  if (!text.startsWith("Waiting for you:\n")) {
+    return text;
+  }
+
+  const entry = text
+    .split(/\n(?=- )/)
+    .slice(1)
+    .find((e) => e.split("\n").at(-1)!.includes(`[${key}](`));
+
+  return (entry ?? "").replace(/^- /, "").replaceAll("\n  ", "\n");
+}
+
 async function notifiedOnce(
   key: string,
   agent: string,
@@ -5496,7 +5563,12 @@ async function notifiedOnce(
     );
 
   const sent = await until(`${agent}'s direct message about ${key}: ${what}`, (s) => about(s)[0]);
-  assertEq(says(sent.text), true, `the direct message says what is needed: ${sent.text}`);
+  assertEq(
+    says(noticeItem(sent.text, key)),
+    true,
+    `the direct message says what is needed: ${sent.text}`,
+  );
+
   await officePolledTwice(`${agent} told the human about ${key}`);
   assertEq(about(await state()).length, 1, `one direct message about ${key}: ${what}`);
 }
@@ -6576,11 +6648,7 @@ const bound = setTimeout(() => {
 try {
   await main();
   clearTimeout(bound);
-  log(
-    "timings: " +
-      timings.map(([n, ms]) => `${n.split(":")[0]} ${(ms / 1000).toFixed(0)}s`).join(", "),
-  );
-
+  printTimings();
   teardown(0);
 } catch (e) {
   clearTimeout(bound);

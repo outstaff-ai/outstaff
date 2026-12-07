@@ -16,12 +16,21 @@ async function inScratch(prefix: string, fill: (work: string) => Promise<void>):
   }
 }
 
-/** A bare repository on disk, served over smart HTTP; the stand-in's repository when it runs with git. */
+/** A full commit id: a revision that already names one commit, so it needs no `rev-parse`. */
+const COMMIT = /^[0-9a-f]{40}$/;
+
+/**
+ * A bare repository on disk, served over smart HTTP; the stand-in's repository when it runs with git. What two commits
+ * answer (conflicts, how far ahead, ancestry) never changes, so it is kept by commit pair: the driver reads every pull
+ * request's mergeability many times a second, and running git for each read made the stub slower as pull requests
+ * accumulated.
+ */
 export class BareRepo implements RepoBackend {
   readonly root: string;
   readonly owner: string;
   readonly name: string;
   readonly dir: string;
+  readonly #known = new Map<string, Promise<unknown>>();
 
   constructor(root: string, owner: string, name: string) {
     this.root = root;
@@ -103,12 +112,53 @@ export class BareRepo implements RepoBackend {
     return (await this.conflicts(base, head)) ? "conflicting" : "clean";
   }
 
-  async conflicts(base: string, head: string): Promise<boolean> {
-    return (await git(["merge-tree", "--write-tree", base, head], this.dir)).code !== 0;
+  conflicts(base: string, head: string): Promise<boolean> {
+    return this.#byCommits(
+      "conflicts",
+      base,
+      head,
+      async (a, b) => (await git(["merge-tree", "--write-tree", a, b], this.dir)).code !== 0,
+    );
   }
 
-  async ahead(base: string, head: string): Promise<number> {
-    return Number(await must(["rev-list", "--count", `${base}..${head}`], this.dir));
+  ahead(base: string, head: string): Promise<number> {
+    return this.#byCommits("ahead", base, head, async (a, b) =>
+      Number(await must(["rev-list", "--count", `${a}..${b}`], this.dir)),
+    );
+  }
+
+  /** The commits two revisions name, in one git call; undefined when either names none. */
+  async #commits(a: string, b: string): Promise<[string, string] | undefined> {
+    if (COMMIT.test(a) && COMMIT.test(b)) {
+      return [a, b];
+    }
+
+    const r = await git(["rev-parse", `${a}^{commit}`, `${b}^{commit}`], this.dir);
+    const [x, y] = r.stdout.trim().split("\n");
+    return r.code === 0 && x && y ? [x, y] : undefined;
+  }
+
+  /** `run` on the commits `a` and `b` name, once per pair; a revision that names no commit is passed on as is. */
+  async #byCommits<T>(
+    op: string,
+    a: string,
+    b: string,
+    run: (a: string, b: string) => Promise<T>,
+  ): Promise<T> {
+    const pair = await this.#commits(a, b);
+    if (!pair) {
+      return run(a, b);
+    }
+
+    const key = `${op} ${pair[0]} ${pair[1]}`;
+    let known = this.#known.get(key) as Promise<T> | undefined;
+    if (!known) {
+      known = run(...pair);
+      this.#known.set(key, known);
+      known.catch(() => this.#known.delete(key));
+    }
+
+    return known;
   }
 
   /** Commits one file on a branch, as a person would with a clone of their own. */
@@ -122,8 +172,13 @@ export class BareRepo implements RepoBackend {
     });
   }
 
-  async isAncestor(ancestor: string, descendant: string): Promise<boolean> {
-    return (await git(["merge-base", "--is-ancestor", ancestor, descendant], this.dir)).code === 0;
+  isAncestor(ancestor: string, descendant: string): Promise<boolean> {
+    return this.#byCommits(
+      "ancestor",
+      ancestor,
+      descendant,
+      async (a, b) => (await git(["merge-base", "--is-ancestor", a, b], this.dir)).code === 0,
+    );
   }
 
   /** Merges `head` into `base` with a merge commit, with no checkout. Fails when they conflict. */
