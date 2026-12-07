@@ -98,7 +98,7 @@ The runtime adapter needs no credential of its own and declares both runtime key
 | `OUTSTAFF_SECRETS_DIR`  | `/run/secrets/outstaff`                | Directory of secret files.                                                                                            |
 | `OUTSTAFF_VERSION`      | the image's release version            | The version the office reports on `--version` and its link. The image sets it; when it is empty, the package version. |
 
-For tests only, `OUTSTAFF_POLL_INTERVAL_MS` (milliseconds, a positive whole number) overrides `office.poll_interval_seconds`, below its minimum of 10 seconds too, so that an end-to-end run does not wait seconds for each event. The office logs a warning when it is set. Leave it unset for a real team: the code host and the tracker limit how often they may be asked.
+For tests only, `OUTSTAFF_POLL_INTERVAL_MS` (milliseconds, a positive whole number) overrides `office.poll_interval_seconds`, below its minimum of 10 seconds too, so that an end-to-end run does not wait seconds for each event. `OUTSTAFF_TICK_INTERVAL_MS`, also for tests, shortens the minute between the scheduler's rounds of housekeeping, which also send the direct messages held until a pull request's checks pass. The office logs a warning when either is set. Leave it unset for a real team: the code host and the tracker limit how often they may be asked.
 
 If none of the team variables is set, the office looks for `.outstaff/team.yaml` or `team.yaml` in its working directory. A store URL with a password is a secret too: prefer a platform feature that fills the variable from a secret store over writing it into a manifest.
 

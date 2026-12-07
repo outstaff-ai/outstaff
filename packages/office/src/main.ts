@@ -24,6 +24,7 @@ import { createHealthServer } from "./health.js";
 import { createOffice } from "./office.js";
 import type { CreateOfficeInput, Office } from "./office.types.js";
 import { openStore } from "./store/index.js";
+import { testIntervals } from "./test-intervals.js";
 import type { LogLevel, RunningOffice, StartDeps } from "./types.js";
 import { officeVersion } from "./version.js";
 
@@ -85,24 +86,6 @@ const port = (env: Env, key: string, fallback: number): number => {
   return n;
 };
 
-/**
- * `OUTSTAFF_POLL_INTERVAL_MS`: a testing knob that overrides `office.poll_interval_seconds`, below its minimum too,
- * so an end-to-end run does not wait seconds for every event. Unset for a real team.
- */
-export function pollInterval(env: Env): { pollIntervalMs?: number } {
-  const raw = env["OUTSTAFF_POLL_INTERVAL_MS"];
-  if (raw === undefined || raw === "") {
-    return {};
-  }
-
-  const ms = Number(raw);
-  if (!Number.isInteger(ms) || ms < 1) {
-    throw new Error(`OUTSTAFF_POLL_INTERVAL_MS must be a positive whole number, got "${raw}".`);
-  }
-
-  return { pollIntervalMs: ms };
-}
-
 /** The levels a catalog role offers, lowest first. */
 const offered = (role: CatalogRole): Level[] => LEVELS.filter((l) => role.levels?.[l]);
 
@@ -154,13 +137,13 @@ async function openStoreOf(env: Env) {
   return openStore(url);
 }
 
-/** The test-only poll interval from the environment, said out loud when it is set. */
-function pollingOf(env: Env, log: Logger): ReturnType<typeof pollInterval> {
-  const polling = pollInterval(env);
-  if (polling.pollIntervalMs !== undefined) {
+/** The test-only intervals from the environment, said out loud when one is set. */
+function pollingOf(env: Env, log: Logger): ReturnType<typeof testIntervals> {
+  const polling = testIntervals(env);
+  if (Object.keys(polling).length > 0) {
     log.warn(
-      "OUTSTAFF_POLL_INTERVAL_MS overrides office.poll_interval_seconds; it is meant for tests",
-      { pollIntervalMs: polling.pollIntervalMs },
+      "OUTSTAFF_POLL_INTERVAL_MS or OUTSTAFF_TICK_INTERVAL_MS is set; they are meant for tests",
+      polling,
     );
   }
 
@@ -190,7 +173,7 @@ async function loadTeam(env: Env) {
  * - `OUTSTAFF_STORE_URL`: `postgres://…`, `sqlite:///path` or `sqlite::memory:`
  * - `OUTSTAFF_AGENT_PORT` (8080), `OUTSTAFF_WEBHOOK_PORT` (8082), `OUTSTAFF_HEALTH_PORT` (8081)
  * - `OUTSTAFF_LOG_LEVEL`: `debug`, `info` (default), `warn` or `error`
- * - `OUTSTAFF_POLL_INTERVAL_MS`: for tests, overrides `office.poll_interval_seconds`
+ * - `OUTSTAFF_POLL_INTERVAL_MS`, `OUTSTAFF_TICK_INTERVAL_MS`: for tests, the poll interval and the scheduler's tick
  * - `OUTSTAFF_VERSION`: the version the office reports, set by the image build; else the package's
  */
 export async function startOffice(

@@ -97,7 +97,7 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
     usage,
     onReleased: notify,
     stopped: stoppedWork({ store, workState }),
-    ...defined({ staleAfterMinutes: o.staleAfterMinutes }),
+    ...defined({ staleAfterMinutes: o.staleAfterMinutes, tickIntervalMs: o.tickIntervalMs }),
   });
 
   const scheduler = notifyingScheduler({ scheduler: baseScheduler, store, workState, notify });
