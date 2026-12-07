@@ -463,9 +463,10 @@ tools:
 # Each event wakes the agent at once: the run waits for every step, and a batch of comments arrives as one review.
 pipeline:
   wake: { coalesce_seconds: 0 }
-  # A direct message to a human waits for more for 15 seconds instead of a minute: longer than the poll, so a pull
-  # request the office reads after the hand-back still joins its message.
-  notify: { debounce_seconds: 15 }
+  # A direct message to a human waits for more for 5 seconds instead of a minute: longer than a few polls of the
+  # office (one a second, each under one second), so a pull request the office reads after the hand-back still joins
+  # its message.
+  notify: { debounce_seconds: 5 }
 policies:
   # Only this approver's approval wakes an author to merge: the other steps approve nothing, and a human here changes
   # none of them. The stub's ruleset needs one approval and its merge queue merges what joins it.
