@@ -3005,7 +3005,11 @@ async function followUpForTeammate() {
           (c: Json) => c.author === "acme-sam[bot]" && c.body.includes(`[${filed.key}](`),
         );
 
-      return answer && ticketOf(s, key).status === "In Review" ? { filed, answer, s } : undefined;
+      // The hand-back moves the ticket, then reassigns it: wait for both, not just the move.
+      const t = ticketOf(s, key);
+      return answer && t.status === "In Review" && t.assignee !== "sam"
+        ? { filed, answer, s }
+        : undefined;
     },
   );
 
