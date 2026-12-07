@@ -1985,7 +1985,7 @@ async function main() {
         t.comments.some((c: Json) => c.author === author && c.body === body);
 
       return t.status === "In Review" &&
-        t.assignee === "ada.admin" &&
+        t.assignee === "sam" &&
         by("pia", "Unblocked: friendly") &&
         by("sam", "Resumed with: friendly")
         ? t
