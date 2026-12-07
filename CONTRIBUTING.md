@@ -28,7 +28,7 @@ Before you open a pull request, run `pnpm format && pnpm lint && pnpm typecheck 
 
 ## End-to-end test
 
-`e2e/` runs the acme loop on Docker Compose, with the real office and agent images and stand-ins for everything outside them. It takes about 18 minutes with the images built, a few more with a cold build, needs no secrets and no network beyond pulling images and packages, and runs every night, by hand, and before a release (`.github/workflows/e2e.yml`), which publishes only when it passes. It doesn't run on pull requests or in the merge queue, so a failure the nightly run finds is fixed as a follow-up before the release. To run it on a branch: `gh workflow run e2e.yml --ref <branch>`.
+`e2e/` runs the acme loop on Docker Compose, with the real office and agent images and stand-ins for everything outside them. It takes 17 to 20 minutes with the images built, a few more with a cold build, needs no secrets and no network beyond pulling images and packages, and runs every night, by hand, and before a release (`.github/workflows/e2e.yml`), which publishes only when it passes. It doesn't run on pull requests or in the merge queue, so a failure the nightly run finds is fixed as a follow-up before the release. To run it on a branch: `gh workflow run e2e.yml --ref <branch>`.
 
 ```sh
 pnpm install && pnpm --filter outstaff... run build   # the test runs the built CLI

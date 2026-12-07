@@ -23,6 +23,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { noticeItem } from "./src/notice.ts";
 import { wakesIn } from "./src/office-log.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -5534,23 +5535,6 @@ async function notesInTheKnowledgeBase() {
  * Waits for the agent's one direct message to the human about the ticket, checks it with `says`, then waits past the
  * debounce window and two polls of the office: no second message about the ticket follows.
  */
-/**
- * The part of a direct message about `key`: the whole message, or, when it lists several pieces of work ("Waiting for
- * you:"), the entry whose last line links `key`, unindented. Another piece that joins the message may come first.
- */
-function noticeItem(text: string, key: string): string {
-  if (!text.startsWith("Waiting for you:\n")) {
-    return text;
-  }
-
-  const entry = text
-    .split(/\n(?=- )/)
-    .slice(1)
-    .find((e) => e.split("\n").at(-1)!.includes(`[${key}](`));
-
-  return (entry ?? "").replace(/^- /, "").replaceAll("\n  ", "\n");
-}
-
 async function notifiedOnce(
   key: string,
   agent: string,
