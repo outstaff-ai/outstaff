@@ -4140,7 +4140,7 @@ const inFlightLogged = (key: string, what = "") =>
 
 /**
  * 8b. waiting on a human's review is not blocked: sam holds a parent with three sub-tickets, one active, one in review
- * with the human and one in sam's backlog. The active one closes, which wakes sam on the parent; the next part waits
+ * (still sam's, the human reviews it) and one in sam's backlog. The active one closes, which wakes sam on the parent; the next part waits
  * on the human's review, and sam hands back blocked. The office takes it as silent: the parent stays active with sam,
  * the PM is not woken and nobody is told again. Once every sub-ticket is in review the parent goes to review, still
  * sam's, and once they are all done the parent is done.
@@ -4158,7 +4158,7 @@ async function waitingOnReview() {
     "Add the thank-you footer",
     "waits: review",
     "In Review",
-    "ada.admin",
+    "sam",
   );
 
   const { key: later } = await filed("Add the thank-you banner", "", "Backlog", "sam");

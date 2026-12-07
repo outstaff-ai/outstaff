@@ -7,6 +7,7 @@ import {
   conflict,
   docFeedback,
   keepBoth,
+  ALREADY_MERGED,
   merge,
   mergedFeedback,
   mentioned,
@@ -1749,11 +1750,29 @@ describe("mentioned", () => {
 });
 
 describe("merge", () => {
-  it("runs the merge verb on the pull request and does nothing else", async () => {
+  const status = { type: "tool", tool: "pr_status", input: { repo: ctx.repo, number: 7 } };
+
+  it("passes the merge gate, reads the pull request and runs the merge verb, and does nothing else", async () => {
     const { seen } = await play(merge({ ...ctx, kind: "merge", pr: 7 }), () => "");
     expect(seen).toEqual([
+      { type: "gate", name: "merge" },
+      status,
       { type: "tool", tool: "pr_merge", input: { repo: ctx.repo, number: 7 } },
     ]);
+  });
+
+  it("hands back done without merging when a human merged the pull request while the round ran", async () => {
+    const { seen, text } = await play(merge({ ...ctx, kind: "merge", pr: 7 }), (a) =>
+      isTool(a, "pr_status") ? "State: merged; mergeable: unknown" : "",
+    );
+
+    expect(seen).toEqual([
+      { type: "gate", name: "merge" },
+      status,
+      { type: "tool", tool: "handback", input: { status: "done", message: ALREADY_MERGED } },
+    ]);
+
+    expect(text).toBe(ALREADY_MERGED);
   });
 
   const other = (number: number, relation: string, approved = true) => ({
@@ -1772,7 +1791,7 @@ describe("merge", () => {
       other(4, "stacked on it"),
     ]);
 
-    expect(seen).toHaveLength(1);
+    expect(seen.filter((a) => isTool(a, "pr_merge"))).toHaveLength(1);
     expect(text).toBe("Ran pr merge.");
   });
 
