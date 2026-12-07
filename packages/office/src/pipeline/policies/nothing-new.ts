@@ -2,11 +2,15 @@ import type { NoticeSeen, PolicyContext } from "@outstaff/policy";
 import { noticePr } from "./notice-of.js";
 
 /**
- * Why nothing about the ticket is open for review: it has pull requests, none of them open, and they merged. A merge
- * round on a pull request the human merged while it ran is such a round. Undefined otherwise, a ticket with no pull
- * request included (an answer or a document to review).
+ * Why a merge round left nothing of the ticket open for review: its pull requests merged, none open, as when the human
+ * merged it while the round ran. Undefined otherwise, and for any other round: one on a parent whose own pull request
+ * merged may still put its sub-tickets in front of the human, with its words.
  */
 function mergedOnly(ctx: PolicyContext, ticket: string): string | undefined {
+  if (ctx.event.data["kind"] !== "merge") {
+    return undefined;
+  }
+
   const prs = ctx.state.pullRequestsOf(ticket);
   if (!prs.some((p) => p.state === "merged") || prs.some((p) => p.state === "open")) {
     return undefined;
@@ -23,7 +27,7 @@ const foundInReview = (before: unknown) =>
 
 /**
  * Why a hand-back puts nothing new in front of the human, decided from the state, not from the agent's words: the
- * ticket's pull requests are all merged with none open (a merge round on a pull request the human merged meanwhile);
+ * round is a merge round and the ticket's pull requests are all merged with none open (the human merged it meanwhile);
  * or the round found the ticket in review already, and no pull request is open for review with a head they were not
  * told of (`data.notified`, the last notice about the ticket), such as a rebase that pushed nothing. Undefined when
  * there is something new.

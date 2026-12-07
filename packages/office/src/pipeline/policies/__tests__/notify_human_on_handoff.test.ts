@@ -193,6 +193,12 @@ describe("notify_human_on_handoff", () => {
     const activeMerged = { ...world("active"), prs: merged.prs };
     expect(judge(ID, round("merge", wasActive), activeMerged)).toEqual([none]);
 
+    // Any other round on a ticket whose pull requests merged is still news: a parent's round that went on with its
+    // sub-tickets, say.
+    expect(judge(ID, round("assigned", wasActive), activeMerged)).toEqual([
+      "notify ada.admin in chat, as sam (review) of ACME-1",
+    ]);
+
     // In review with nothing open and nothing merged: the round found it so already.
     const closed = { ...world("review"), prs: [pr(9, { state: "closed", head: "a1" })] };
     expect(judge(ID, round("ticket_comment"), closed)).toEqual([
