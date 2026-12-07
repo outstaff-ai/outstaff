@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wakesIn } from "#/office-log.ts";
+import { handBacksIn, wakesIn } from "#/office-log.ts";
 
 const line = (verb: string, item: string, person: string, kind: string) =>
   JSON.stringify({
@@ -53,5 +53,22 @@ describe("wakesIn", () => {
     ].join("\n");
 
     expect(wakesIn(log, "sam")).toEqual([]);
+  });
+});
+
+describe("handBacksIn", () => {
+  it("lists the items one person handed back, in order", () => {
+    const back = (item: string, person: string) =>
+      JSON.stringify({ level: "info", message: `handed back ${item}`, person });
+
+    const log = [
+      back("w1", "sam"),
+      back("w2", "pia"),
+      line("queued", "w3", "sam", "x"),
+      back("w3", "sam"),
+    ];
+
+    expect(handBacksIn(log.join("\n"), "sam")).toEqual(["w1", "w3"]);
+    expect(handBacksIn(log.join("\n"), "mira")).toEqual([]);
   });
 });
