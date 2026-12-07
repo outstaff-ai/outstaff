@@ -54,8 +54,8 @@ const judgeChat = (e: Parameters<typeof traceOf>[0], w: Parameters<typeof traceO
     .decisions.filter((d) => d.policy === ID)
     .map(describeDecision);
 
-/** The ticket as a round found it: in review with Ada, after an earlier hand-back. */
-const WITH_ADA = { status: "review", assignee: { id: "ada.admin", kind: "human" } };
+/** The ticket as a round found it: in review, still with sam, after an earlier hand-back. */
+const IN_REVIEW = { status: "review", assignee: { id: "sam", kind: "agent" } };
 const SEEN = { human: "ada.admin", prs: { "acme-example/shop#9": "a1" } };
 
 describe("notify_human_on_handoff", () => {
@@ -93,7 +93,7 @@ describe("notify_human_on_handoff", () => {
     expect(words({ message: undefined, summary: " " })).toEqual([undefined]);
   });
 
-  it("lists every ticket the hand-back gives the requester: its sub-tickets in review and the tickets of its pull requests", () => {
+  it("lists every ticket the hand-back puts in review for the requester: its sub-tickets in review and the tickets of its pull requests", () => {
     const split = (owner = "sam") => ({
       ...world("active", owner),
       tickets: {
@@ -121,8 +121,8 @@ describe("notify_human_on_handoff", () => {
       "notify ada.admin of nothing more of ACME-4: told in the chat thread the work came from",
     ]);
 
-    // Handed over to another human: the item's ticket goes to them, its other tickets to the requester. With no
-    // requester known, those stay as they are, and no one is told of them.
+    // Handed over to another human: they are told of the item's ticket, and the requester of its other tickets. With
+    // no requester known, no one is told of those.
     const { fallbackRequester: _none, ...noFallback } = OPTS;
     const w = split("grace.lead");
     w.tickets["ACME-1"] = t("active", "grace.lead");
@@ -135,6 +135,11 @@ describe("notify_human_on_handoff", () => {
   it("tells the human the agent handed the ticket over to, and no one for an agent", () => {
     expect(judge(ID, back("done"), world("active", "grace.lead"))).toEqual([
       "notify grace.lead in chat, as sam (review) of ACME-1 with acme-example/shop#9",
+    ]);
+
+    // The requester the agent gave it to during the work has it, as a hand-over.
+    expect(judge(ID, back("done"), world("active", "ada.admin"))).toEqual([
+      "notify ada.admin in chat, as sam (review) of ACME-1 with acme-example/shop#9",
     ]);
 
     expect(judge(ID, back("done"), world("active", "noor"))).toEqual([
@@ -156,8 +161,8 @@ describe("notify_human_on_handoff", () => {
   it("tells of a later round on work from chat only what is new: a new head, not the same one", () => {
     // A rebase round on a ticket filed from chat: its round reports to no thread of its own, so the notice is made, and
     // the office posts it in the ticket's chat thread (see the notice desk).
-    const rebase = back("done", { kind: "rebase", before: WITH_ADA, notified: SEEN });
-    const pushed = { ...world("review", "ada.admin"), prs: [pr(9, { head: "b2" })] };
+    const rebase = back("done", { kind: "rebase", before: IN_REVIEW, notified: SEEN });
+    const pushed = { ...world("review"), prs: [pr(9, { head: "b2" })] };
     expect(notices(rebase, pushed)).toMatchObject([
       {
         type: "notify",
@@ -167,40 +172,52 @@ describe("notify_human_on_handoff", () => {
       },
     ]);
 
-    expect(judgeChat(rebase, world("review", "ada.admin"))).toEqual([
-      "drop: nothing new for ada.admin: ACME-1 was in review with ada.admin already, with the pull request heads they were told of",
+    expect(judgeChat(rebase, world("review"))).toEqual([
+      "drop: nothing new for ada.admin: ACME-1 was in review already, with the pull request heads ada.admin was told of",
     ]);
   });
 
   it("tells nothing of a round that left nothing new for the human, decided from the state", () => {
     const round = (kind: string, data: Record<string, unknown> = {}) =>
-      back("done", { kind, before: WITH_ADA, notified: SEEN, ...data });
+      back("done", { kind, before: IN_REVIEW, notified: SEEN, ...data });
 
-    // A merge round on a pull request that is already merged: nothing is open for review, whatever was told before.
-    const merged = {
-      ...world("review", "ada.admin"),
-      prs: [pr(9, { state: "merged", head: "a1" })],
-    };
-
+    // A merge round on a pull request the human merged while it ran: nothing is open for review, whatever was told
+    // before and however the round found the ticket.
+    const merged = { ...world("review"), prs: [pr(9, { state: "merged", head: "a1" })] };
     const none =
-      "drop: nothing new for ada.admin: ACME-1 was in review with ada.admin already, and no pull request of it is open for review";
+      "drop: nothing new for ada.admin: nothing of ACME-1 is open for review: its pull requests merged (acme-example/shop#9)";
 
     expect(judge(ID, round("merge"), merged)).toEqual([none]);
     expect(judge(ID, round("merge", { notified: undefined }), merged)).toEqual([none]);
+    const wasActive = { before: { status: "active", assignee: { id: "sam", kind: "agent" } } };
+    const activeMerged = { ...world("active"), prs: merged.prs };
+    expect(judge(ID, round("merge", wasActive), activeMerged)).toEqual([none]);
+
+    // In review with nothing open and nothing merged: the round found it so already.
+    const closed = { ...world("review"), prs: [pr(9, { state: "closed", head: "a1" })] };
+    expect(judge(ID, round("ticket_comment"), closed)).toEqual([
+      "drop: nothing new for ada.admin: ACME-1 was in review already, and no pull request of it is open for review",
+    ]);
+
+    // A ticket with no pull request (an answer, a document) that the round put in review is news.
+    const answered = { ...world("active"), prs: [], links: {} };
+    expect(judge(ID, round("assigned", wasActive), answered)).toEqual([
+      "notify ada.admin in chat, as sam (review) of ACME-1",
+    ]);
 
     // A rebase round that pushed nothing: the head the human was told of.
-    expect(judge(ID, round("rebase"), world("review", "ada.admin"))).toEqual([
-      "drop: nothing new for ada.admin: ACME-1 was in review with ada.admin already, with the pull request heads they were told of",
+    expect(judge(ID, round("rebase"), world("review"))).toEqual([
+      "drop: nothing new for ada.admin: ACME-1 was in review already, with the pull request heads ada.admin was told of",
     ]);
 
     // A rebase that pushed a new head, a last notice to someone else, or none remembered: the pull request is news.
     const news = ["notify ada.admin in chat, as sam (review) of ACME-1 with acme-example/shop#9"];
-    const pushed = { ...world("review", "ada.admin"), prs: [pr(9, { head: "b2" })] };
+    const pushed = { ...world("review"), prs: [pr(9, { head: "b2" })] };
     expect(judge(ID, round("rebase"), pushed)).toEqual(news);
     const toGrace = round("rebase", { notified: { ...SEEN, human: "grace.lead" } });
-    expect(judge(ID, toGrace, world("review", "ada.admin"))).toEqual(news);
+    expect(judge(ID, toGrace, world("review"))).toEqual(news);
     const unknown = round("rebase", { notified: undefined });
-    expect(judge(ID, unknown, world("review", "ada.admin"))).toEqual(news);
+    expect(judge(ID, unknown, world("review"))).toEqual(news);
 
     // A round the human's feedback started had the ticket back with the agent: handing it back is news.
     const feedback = round("review_feedback", {
@@ -225,7 +242,7 @@ describe("notify_human_on_handoff", () => {
     expect(judge(ID, back("blocked"), world("active"))).toMatchObject({ failed: {} });
     expect(judge(ID, back("waiting"), world("active"))).toMatchObject({ failed: {} });
     expect(judge(ID, back("blocked"), world("blocked", "ada.admin"))).toEqual([
-      "drop: only a hand-back as done gives the ticket to a human: a blocked one goes to the PM, or the blocked agent tells the requester itself (hand_back.blocked_notify)",
+      "drop: only a hand-back as done asks a human for review: a blocked one goes to the PM, or the blocked agent tells the requester itself (hand_back.blocked_notify)",
     ]);
   });
 
@@ -234,11 +251,7 @@ describe("notify_human_on_handoff", () => {
       before: { status: "review", assignee: { id: "ada.admin", kind: "human" } },
     });
 
-    for (const w of [
-      world("active"),
-      world("review", "ada.admin"),
-      world("blocked", "ada.admin"),
-    ]) {
+    for (const w of [world("active"), world("review"), world("blocked", "ada.admin")]) {
       expect(notices(silent, w).filter((d) => d.type === "notify")).toEqual([]);
     }
   });
@@ -270,8 +283,8 @@ describe("notify_human_on_handoff", () => {
       "notify ada.admin in chat, as priya (blocked) of ACME-1 with acme-example/shop#9",
     ]);
 
-    const echo = { ...given, data: { echo: "e:hand_back_done" } };
-    expect(judge(ID, echo, world("review", "ada.admin"))).toEqual([
+    const echo = { ...given, data: { echo: "e:hand_back_blocked" } };
+    expect(judge(ID, echo, world("blocked", "ada.admin"))).toEqual([
       "drop: the echo of an office act: the event that caused it tells the human",
     ]);
 

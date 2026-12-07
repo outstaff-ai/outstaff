@@ -25,13 +25,16 @@ const subTickets = (core: WorkstateCore, key: string) =>
 
 const hours = (ms: number) => Math.floor(ms / HOUR);
 
-/** In review: its pull requests are all merged or closed, with no merge check pending; or it has none and no human. */
+/**
+ * In review: its pull requests are all merged or closed, with no merge check pending; or it has none and nobody has
+ * it. A ticket in review stays with the agent who did the work while the human reviews it.
+ */
 function inReview({ core }: Look, t: TicketRecord): Finding {
   const prs = live(core, t.key);
   if (prs.length === 0) {
-    return t.assignee?.kind === "human"
+    return t.assignee
       ? undefined
-      : { reason: "nothing_to_review", facts: "it has no pull request and is not with a human" };
+      : { reason: "nothing_to_review", facts: "it has no pull request and is assigned to nobody" };
   }
 
   const finished = prs.every((p) => !isOpen(p) && p.mergeChecks?.state !== "pending");

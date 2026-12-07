@@ -26,9 +26,10 @@ const agentPrTicket = (rec: PrRecord | undefined) =>
 const handsOver = (event: WorkflowEvent, ticket: TicketRecord) =>
   hasItems(event.data["mentions"]) && ticket.status !== undefined && !isTerminal(ticket.status);
 
-/** A ticket handed back to its human assignee. */
+/** A ticket handed back for a human: in review, whoever has it, or blocked with a human. */
 const waitsOnHuman = (ticket: TicketRecord) =>
-  ticket.assignee?.kind === "human" && HANDED_BACK.has(ticket.status);
+  ticket.status === "review" ||
+  (ticket.assignee?.kind === "human" && HANDED_BACK.has(ticket.status));
 
 /**
  * Who a ticket goes back to: the trusted human whose feedback reactivated it, when the tracker can assign them. Tracker

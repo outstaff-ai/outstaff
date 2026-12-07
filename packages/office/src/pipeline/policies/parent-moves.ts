@@ -29,39 +29,28 @@ export function lastClosed(ctx: PolicyContext): { parent: string } | { drop: Pro
     : { parent };
 }
 
-/** Who has the parent next: its agent when it is done, else the requester (none when no human is known). */
-function nextHolder(ctx: PolicyContext, parent: string, as: string, done: boolean) {
-  if (done) {
-    return { kind: "agent" as const, id: as };
-  }
-
-  const requester = ctx.state.requester(parent) ?? ctx.options.fallbackRequester;
-  return requester ? { kind: "human" as const, id: requester } : undefined;
-}
-
-/** The changes that put the parent in `done` with its agent, or in `review` with the requester; none already made. */
+/** The changes that put the parent in `done` or in `review`, with its agent; none already made. */
 export function finishOps(
   ctx: PolicyContext,
   parent: string,
   as: string,
   done: boolean,
 ): BookkeepingOp[] {
-  const to = nextHolder(ctx, parent, as, done);
   const status = done ? ("done" as const) : ("review" as const);
   return [
     ...(ctx.state.ticketStatus(parent) === status
       ? []
       : [{ op: "move" as const, ticket: parent, to: status }]),
-    ...(to && ctx.state.assignee(parent)?.id !== to.id
-      ? [{ op: "assign" as const, ticket: parent, to }]
-      : []),
+    ...(ctx.state.assignee(parent)?.id === as
+      ? []
+      : [{ op: "assign" as const, ticket: parent, to: { kind: "agent" as const, id: as } }]),
   ];
 }
 
 const CLOSED = new Set(["done", "canceled"]);
 
 /**
- * Whether the parent's work is all with the requester to review: every sub-ticket is done, canceled or in review, with
+ * Whether the parent's work is all in review: every sub-ticket is done, canceled or in review, with
  * at least one in review, and each open pull request of its own is open for review, not a draft. The reason when not.
  */
 export function inReviewWhole(ctx: PolicyContext, parent: string): { reason: string } | undefined {

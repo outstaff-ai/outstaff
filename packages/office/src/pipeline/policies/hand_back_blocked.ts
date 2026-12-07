@@ -15,7 +15,7 @@ const toRequester = acts(toRequesterSpec);
 export const policy = definePolicy({
   id: "hand_back_blocked",
   summary:
-    "A hand-back as blocked, or as done on a ticket the agent moved to blocked, on a team with no PM to unblock it (none, or the PM is the blocked agent), moves the ticket to blocked and gives it to the requester, for the agent, unless the agent handed the ticket over to someone else during the work. The work item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) go to review and to the requester.",
+    "A hand-back as blocked, or as done on a ticket the agent moved to blocked, on a team with no PM to unblock it (none, or the PM is the blocked agent), moves the ticket to blocked and gives it to the requester, for the agent, unless the agent handed the ticket over to someone else during the work. The work item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) go to review and stay with the agent.",
   on: ["agent.handed_back"],
   when: BLOCKED_HAND_BACK,
   decides: `${toRequester.decides}, when no PM unblocks it, ${UNLESS_HANDED_OVER}; ${HANDED_IN}`,
@@ -25,7 +25,7 @@ export const policy = definePolicy({
       const to = requesterOf(ctx);
       const kept = handedOver(ctx, to);
       const blocked = kept.length > 0 ? kept : ctx.act(toRequesterSpec, silentAgain(ctx));
-      return withHandedIn(ctx, blocked, to);
+      return withHandedIn(ctx, blocked);
     }
 
     return [

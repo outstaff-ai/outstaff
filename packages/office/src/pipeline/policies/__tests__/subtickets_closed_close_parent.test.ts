@@ -25,7 +25,7 @@ const closed = (status: "done" | "canceled" = "done") =>
     data: { status, closedBy: { kind: "agent", id: "sam" } },
   });
 
-/** ACME-48 with the human in review, last worked by sam; ACME-47 and ACME-49 its sub-tickets. */
+/** ACME-48 with the human, last worked by sam; ACME-47 and ACME-49 its sub-tickets. */
 const world = (
   status: StaticTicket["status"] = "review",
   o: { prs?: World["prs"]; lastWorker?: string; assignee?: string } = {},
@@ -64,17 +64,18 @@ describe("the last sub-ticket of a parent in review or blocked closing", () => {
     ]);
   });
 
-  it("sends a parent with an open pull request of its own to review with the requester, not to done", () => {
+  it("sends a parent with an open pull request of its own to review with its agent, not to done", () => {
+    // Blocked with the human: the agent takes it back for the review.
     expect(judge(ID, closed(), world("blocked", { prs: [pr(9)] }))).toEqual([
+      "act for sam: move ACME-48 to review, assign ACME-48 to agent sam",
+    ]);
+
+    expect(judge(ID, closed(), world("blocked", { prs: [pr(9)], assignee: "sam" }))).toEqual([
       "act for sam: move ACME-48 to review",
     ]);
 
     expect(judge(ID, closed(), world("review", { prs: [pr(9)], assignee: "sam" }))).toEqual([
-      "act for sam: assign ACME-48 to human ada.admin",
-    ]);
-
-    expect(judge(ID, closed(), world("review", { prs: [pr(9)] }))).toEqual([
-      "drop: ACME-48 is in review with the requester already",
+      "drop: ACME-48 is in review with its agent already",
     ]);
   });
 

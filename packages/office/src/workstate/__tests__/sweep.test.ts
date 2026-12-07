@@ -152,6 +152,8 @@ describe("work state: the board sweep", () => {
     await tracker.setParent!(sub, parent);
     await moved(sub);
     const orphan = await ticket("Nobody to review", "review");
+    // In review with the agent who did the work, with no pull request (an answer to read): its human was told.
+    await ticket("An answer to read", "review", sam.id);
 
     await ws.followMerges();
     clock.advance(48 * HOUR);

@@ -44,3 +44,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0033](/decisions/0033-notices-link-the-agents-references/)   | A notice links the tickets and pull requests the agent's message names                       |
 | [0034](/decisions/0034-one-decision-unblocks-every-ticket/)   | One human decision unblocks every ticket waiting on it                                       |
 | [0035](/decisions/0035-agent-takes-back-a-ticket-it-blocked/) | The agent takes back a ticket it blocked when the answer unblocks it                         |
+| [0036](/decisions/0036-review-stays-with-the-agent/)          | A ticket in review stays with the agent who did the work                                     |

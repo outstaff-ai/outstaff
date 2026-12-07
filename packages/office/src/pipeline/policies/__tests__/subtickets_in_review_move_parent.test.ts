@@ -39,10 +39,10 @@ const world = (
     : {}),
 });
 
-const TO_REVIEW = "act for sam: move ACME-48 to review, assign ACME-48 to human ada.admin";
+const TO_REVIEW = "act for sam: move ACME-48 to review";
 
 describe("every open sub-ticket of a parent in review", () => {
-  it("moves the parent to review with the requester when the last sub-ticket goes to review", () => {
+  it("moves the parent to review, with its agent, when the last sub-ticket goes to review", () => {
     const w = world("review", { "ACME-50": sub("review", "ada.admin"), "ACME-51": sub("done") });
     expect(judge(ID, moved("review"), w)).toEqual([TO_REVIEW]);
   });

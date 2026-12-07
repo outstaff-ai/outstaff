@@ -915,7 +915,7 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
       expect(ws.requester(issue.key)).toBe("ada.admin");
     });
 
-    it("hands a ticket back to its earlier requester, else the fallback, after a review by a human with only a code host identity", async () => {
+    it("tells its earlier requester of a hand-back, else the fallback, after a review by a human with only a code host identity", async () => {
       await ws.stop();
       const team = teamConfig({
         humans: [
@@ -960,30 +960,35 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
           data: { status: "done", kind: "review_feedback" },
         };
 
-        // The decision has the changes; the policy's proposal in the trace says who was chosen and why.
+        // The ticket goes to review with sam, who did the work; the notice goes to the human who reviews it.
         const trace = evaluatePipeline(event, withWorkload(ws, new Map()), policies, options);
         const act = trace.decisions.find((d) => d.type === "act" && d.policy === "hand_back_done");
-        const run = trace.policies.find((r) => r.policy === "hand_back_done");
-        return { ...act, reason: run?.proposals[0]?.reason };
+        const notice = trace.decisions.find((d) => d.type === "notify");
+        return { act, human: notice?.type === "notify" ? notice.human : undefined };
       };
 
       const asked = await reviewed({ kind: "human", id: "ada.admin" }, 1);
+      expect(ws.requester(asked)).toBe("ada.admin");
       expect(handBack(asked)).toMatchObject({
-        ops: [
-          { op: "move", ticket: asked, to: "review" },
-          { op: "assign", ticket: asked, to: { kind: "human", id: "ada.admin" } },
-        ],
-        reason: expect.stringContaining(`assign: ${asked} to ada.admin, its requester`),
+        act: {
+          ops: [
+            { op: "move", ticket: asked, to: "review" },
+            { op: "assign", ticket: asked, to: { kind: "agent", id: "sam" } },
+          ],
+        },
+        human: "ada.admin",
       });
 
       const unasked = await reviewed(sam, 2);
       expect(ws.requester(unasked)).toBeUndefined();
       expect(handBack(unasked)).toMatchObject({
-        ops: [
-          { op: "move", ticket: unasked, to: "review" },
-          { op: "assign", ticket: unasked, to: { kind: "human", id: "ada.admin" } },
-        ],
-        reason: expect.stringContaining(`assign: ${unasked} to ada.admin, the fallback`),
+        act: {
+          ops: [
+            { op: "move", ticket: unasked, to: "review" },
+            { op: "assign", ticket: unasked, to: { kind: "agent", id: "sam" } },
+          ],
+        },
+        human: "ada.admin",
       });
     });
 
@@ -1029,6 +1034,39 @@ describe.each(harnesses)("work state on %s", (_name, makeHarness) => {
       );
 
       expect(ws.requester(issue.key)).toBe("dana");
+    });
+
+    it("takes a trusted human's comment on a ticket in review as a send-back, whoever has the ticket", async () => {
+      const at = (s: number) => ({ at: new Date(Date.UTC(2026, 0, 1, 0, 0, s)).toISOString() });
+      const comment = (key: string, id: string, s: number) =>
+        ws.apply(
+          ticketEvent("ticket.commented", key, { kind: "human", id }, at(s)),
+          meta(`${key}${s}`),
+        );
+
+      // In review with sam, who did the work: the comment sends it back, so its writer is who the next notice is for.
+      const review = await tracker.createIssue({ title: "A", body: "", assignee: "u-sam" });
+      await ws.apply(ticketEvent("ticket.created", review.key, undefined, at(1)), meta("c1"));
+      await tracker.transition(review.key, "review");
+      await ws.apply(
+        ticketEvent("ticket.moved", review.key, { kind: "agent", id: "sam" }),
+        meta("m1"),
+      );
+
+      await comment(review.key, "grace", 10);
+      expect(ws.requester(review.key)).toBe("grace");
+
+      // Active with sam: a comment is no send-back.
+      const active = await tracker.createIssue({ title: "B", body: "", assignee: "u-sam" });
+      await ws.apply(ticketEvent("ticket.created", active.key, undefined, at(1)), meta("c2"));
+      await tracker.transition(active.key, "active");
+      await ws.apply(
+        ticketEvent("ticket.moved", active.key, { kind: "agent", id: "sam" }),
+        meta("m2"),
+      );
+
+      await comment(active.key, "grace", 10);
+      expect(ws.requester(active.key)).toBe("dana");
     });
 
     it("does not take an untrusted human or an agent for the requester", async () => {
