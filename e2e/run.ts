@@ -1426,13 +1426,14 @@ async function main() {
 
   // ---- 4. the human merges; the ticket is done; the other pull request now conflicts and the agent rebases it
   await stub("POST", `/_test/pulls/${pr1.pr.number}/merge`);
-  await until(
-    `${first} done`,
-    (s) => s.tickets.find((x: Json) => x.key === first).status === "Done",
-  );
+  const done = await until(`${first} done`, (s) => {
+    const t = s.tickets.find((x: Json) => x.key === first);
+    return t.status === "Done" ? t : undefined;
+  });
 
+  assertEq(done.assignee, "sam", `${first} is done and stays with sam, who did the work`);
   step(
-    `merge: #${pr1.pr.number} merged, no checks start on the merge commit -> ${first} is done after the short wait`,
+    `merge: #${pr1.pr.number} merged, no checks start on the merge commit -> ${first} is done after the short wait, still sam's`,
   );
 
   const rebased = await until(`#${pr2.pr.number} rebased on main and pushed with a lease`, (s) => {
