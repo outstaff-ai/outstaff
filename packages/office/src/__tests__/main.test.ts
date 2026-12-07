@@ -100,7 +100,7 @@ describe("startOffice", () => {
     const logger = { ...silentLogger, warn: (m: string) => void warnings.push(m) };
     running = await startOffice(env({ OUTSTAFF_POLL_INTERVAL_MS: "20" }), { ...deps, logger });
     expect(warnings).toContain(
-      "OUTSTAFF_POLL_INTERVAL_MS or OUTSTAFF_TICK_INTERVAL_MS is set; they are meant for tests",
+      "OUTSTAFF_POLL_INTERVAL_MS, OUTSTAFF_TICK_INTERVAL_MS or OUTSTAFF_REFRESH_INTERVAL_MS is set; they are meant for tests",
     );
 
     const base = `http://127.0.0.1:${running.health.port()}`;

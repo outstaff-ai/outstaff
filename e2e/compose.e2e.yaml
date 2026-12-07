@@ -84,6 +84,8 @@ services:
       # Testing knob too: the scheduler's housekeeping every 2 seconds instead of a minute. It also sends the direct
       # messages held until a pull request's checks pass, so a step does not wait up to a minute for one.
       OUTSTAFF_TICK_INTERVAL_MS: "2000"
+      # And the open pull requests rescanned every 3 seconds instead of a minute: a check's result arrives with no event.
+      OUTSTAFF_REFRESH_INTERVAL_MS: "3000"
     # The health answer counts the office's polls; the run reads it to know an event was seen and handled.
     ports:
       - "127.0.0.1:${E2E_OFFICE_HEALTH_PORT:-19081}:8081"

@@ -142,7 +142,7 @@ function pollingOf(env: Env, log: Logger): ReturnType<typeof testIntervals> {
   const polling = testIntervals(env);
   if (Object.keys(polling).length > 0) {
     log.warn(
-      "OUTSTAFF_POLL_INTERVAL_MS or OUTSTAFF_TICK_INTERVAL_MS is set; they are meant for tests",
+      "OUTSTAFF_POLL_INTERVAL_MS, OUTSTAFF_TICK_INTERVAL_MS or OUTSTAFF_REFRESH_INTERVAL_MS is set; they are meant for tests",
       polling,
     );
   }
@@ -173,7 +173,7 @@ async function loadTeam(env: Env) {
  * - `OUTSTAFF_STORE_URL`: `postgres://…`, `sqlite:///path` or `sqlite::memory:`
  * - `OUTSTAFF_AGENT_PORT` (8080), `OUTSTAFF_WEBHOOK_PORT` (8082), `OUTSTAFF_HEALTH_PORT` (8081)
  * - `OUTSTAFF_LOG_LEVEL`: `debug`, `info` (default), `warn` or `error`
- * - `OUTSTAFF_POLL_INTERVAL_MS`, `OUTSTAFF_TICK_INTERVAL_MS`: for tests, the poll interval and the scheduler's tick
+ * - `OUTSTAFF_POLL_INTERVAL_MS`, `OUTSTAFF_TICK_INTERVAL_MS`, `OUTSTAFF_REFRESH_INTERVAL_MS`: for tests (`test-intervals.ts`)
  * - `OUTSTAFF_VERSION`: the version the office reports, set by the image build; else the package's
  */
 export async function startOffice(
