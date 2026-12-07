@@ -4025,6 +4025,16 @@ async function pictureInPr(key: string, picture: string) {
 }
 
 /**
+ * Whether the office logged a blocked hand-back taken as silent with `key` among the work in flight it waits on, as
+ * `<key> is <what>`. The pieces are listed in the order the work state holds the sub-tickets, which follows the
+ * tracker's listings, so the check does not depend on it.
+ */
+const inFlightLogged = (key: string, what = "") =>
+  new RegExp(`a blocked hand-back waits on work in flight \\([^)]*\\b${key} is ${what}`).test(
+    logs("office"),
+  );
+
+/**
  * 8b. waiting on a human's review is not blocked: sam holds a parent with three sub-tickets, one active, one in review
  * with the human and one in sam's backlog. The active one closes, which wakes sam on the parent; the next part waits
  * on the human's review, and sam hands back blocked. The office takes it as silent: the parent stays active with sam,
@@ -4064,9 +4074,7 @@ async function waitingOnReview() {
   // The first part closing wakes sam on the parent: the next part waits on the human's review.
   await stub("POST", `/_test/tickets/${first}/move`, { to: "Done" });
   await until("sam's blocked hand-back on the parent taken as silent", () =>
-    logs("office").includes(`a blocked hand-back waits on work in flight (${inReview} is in review`)
-      ? true
-      : undefined,
+    inFlightLogged(inReview, "in review") ? true : undefined,
   );
 
   await agentIdle();
@@ -4182,7 +4190,7 @@ async function noIdleLoop() {
   await agentIdle();
   await officePolledTwice(`${parent} blocked`);
   assertEq(
-    logs("office").includes(`a blocked hand-back waits on work in flight (${decision} is`),
+    inFlightLogged(decision),
     false,
     "a blocked sub-ticket is not work in flight: the blocked hand-back was not taken as silent",
   );
