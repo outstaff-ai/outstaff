@@ -68,6 +68,12 @@ export interface WorkflowPr {
 
   /** Combined state of its checks on the current head, when the office has read them. */
   ci?: "none" | "pending" | "success" | "failure";
+
+  /**
+   * The paths it changes (a rename by both), as of its head, when the office read them: only while the team names
+   * reviewers by path (`policies.review.paths`).
+   */
+  files?: readonly string[];
 }
 
 /**

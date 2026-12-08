@@ -4,11 +4,39 @@ import type { AgentReview, AgentReviewRecord } from "./review-rounds.types.js";
 import { ciOf } from "./derive.js";
 import type { PrRecord } from "./types.js";
 
-/** Checks and review threads of an open pull request, read from the code host. */
-export async function readLive(vcs: Vcs, pr: PullRequest): Promise<PrLive> {
-  const [found, threads] = await Promise.all([
+/**
+ * The paths the pull request changes, when they are wanted: read again only when its head moved since the previous
+ * record, else kept.
+ */
+async function filesOf(
+  vcs: Vcs,
+  pr: PullRequest,
+  prev: PrRecord | undefined,
+  wanted: boolean,
+): Promise<string[] | undefined> {
+  if (!wanted || !vcs.changedFiles) {
+    return undefined;
+  }
+
+  return prev?.files && prev.headSha === pr.head.sha
+    ? prev.files
+    : vcs.changedFiles(pr.repo, pr.number);
+}
+
+/**
+ * Checks and review threads of an open pull request, read from the code host; and the paths it changes when `files`
+ * says they are wanted.
+ */
+export async function readLive(
+  vcs: Vcs,
+  pr: PullRequest,
+  prev: PrRecord | undefined,
+  files = false,
+): Promise<PrLive> {
+  const [found, threads, changed] = await Promise.all([
     vcs.checks(pr.repo, pr.head.sha),
     vcs.reviewThreads(pr.repo, pr.number),
+    filesOf(vcs, pr, prev, files),
   ]);
 
   return {
@@ -17,6 +45,7 @@ export async function readLive(vcs: Vcs, pr: PullRequest): Promise<PrLive> {
       found.map((c) => [c.name, { url: c.url, ...(c.summary ? { summary: c.summary } : {}) }]),
     ),
     unresolved: threads.filter((t) => !t.resolved).length,
+    ...(changed ? { files: changed } : {}),
   };
 }
 
@@ -26,6 +55,7 @@ export function keptLive(prev: PrRecord | undefined): PrLive {
     checks: prev?.checks ?? [],
     links: new Map(),
     unresolved: prev?.unresolvedThreads ?? 0,
+    ...(prev?.files ? { files: prev.files } : {}),
   };
 }
 
@@ -100,6 +130,7 @@ export function toPrRecord(
     ci: ciOf(facts.checks),
     unresolvedThreads: facts.unresolved,
     ...reviews(prev, facts),
+    ...(facts.files ? { files: facts.files } : {}),
     ...(facts.ticket ? { ticket: facts.ticket } : {}),
     ...carried(prev),
     updatedAt: now,

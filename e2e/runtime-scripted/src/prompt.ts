@@ -59,6 +59,9 @@ export interface ItemContext {
   /** For a wake on a parent after one of its sub-tickets closed: the parent's open sub-tickets, as the wake lists them. */
   openSubtickets?: string[];
 
+  /** For a review by path (`policies.review.paths`): the files the instruction asks about, the only ones to review. */
+  scope?: string[];
+
   /** For a question a teammate asked: its id, who asked, and the question's first line, as the office's brief has them. */
   question?: { id: string; from: string; text: string };
 
@@ -363,6 +366,16 @@ function parseNotes(prompt: string): Pick<ItemContext, "notes"> {
   return { notes: { list, ...(ignored ? { ignored } : {}) } };
 }
 
+// A review by path: "... under the paths policies.review.paths gives your role: <a>, <b>. Review those files only".
+function parseScope(prompt: string): Pick<ItemContext, "scope"> {
+  const listed =
+    /policies\.review\.paths gives your role: (.+?)(?:, and \d+ more)?\. Review those files only/.exec(
+      prompt,
+    )?.[1];
+
+  return listed ? { scope: listed.split(", ") } : {};
+}
+
 // The wake after a sub-ticket closed: "<key> was closed as done. The open sub-tickets of <parent>: <a>, <b>. Continue ...".
 function parseOpenSubtickets(prompt: string): Pick<ItemContext, "openSubtickets"> {
   const open = /The open sub-tickets of \S+: ([^\n]+?)\. Continue/.exec(prompt)?.[1];
@@ -421,6 +434,7 @@ export function parsePrompt(prompt: string): ItemContext | undefined {
     ...parseFailedChecks(prompt),
     ...parseNotes(prompt),
     ...parseOpenSubtickets(prompt),
+    ...parseScope(prompt),
     ...parseConversations(prompt),
     ...(/ is in backlog: work planned for later/.test(prompt) ? { backlog: true as const } : {}),
     ...(/, where you asked them something: this is their answer to you\./.test(prompt)

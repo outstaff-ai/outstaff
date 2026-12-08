@@ -136,6 +136,7 @@ describe("parseTeamConfig", () => {
           devops: ["devops", "architect"],
           architect: ["architect", "developer"],
         },
+        paths: {},
         max_rounds: 3,
       },
       tickets: { prs_per_ticket: "one" },
@@ -191,11 +192,21 @@ describe("parseTeamConfig", () => {
       policies: { review: { peers: { devops: ["architect"] } } },
     });
 
-    expect(off.ok && off.config.policies?.review).toEqual({ peers: {}, max_rounds: 3 });
+    expect(off.ok && off.config.policies?.review).toEqual({ peers: {}, paths: {}, max_rounds: 3 });
     expect(some.ok && some.config.policies?.review).toEqual({
       peers: { devops: ["architect"] },
+      paths: {},
       max_rounds: 3,
     });
+  });
+
+  it("takes policies.review.paths: a glob mapped to the roles that review the files it matches", () => {
+    const paths = { "infra/**": ["devops"], "charts/**": ["devops", "architect"] };
+    const ok = parseTeamConfig({ ...valid(), policies: { review: { paths } } });
+    expect(ok.ok && ok.config.policies?.review.paths).toEqual(paths);
+    for (const bad of [{ "infra/**": [] }, { "": ["devops"] }, { "infra/**": "devops" }]) {
+      expect(parseTeamConfig({ ...valid(), policies: { review: { paths: bad } } }).ok).toBe(false);
+    }
   });
 
   it("takes policies.review.max_rounds, a whole number of at least one", () => {

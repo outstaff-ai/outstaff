@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { deskHarness, notice, PR9 } from "./support.js";
 
 const REVIEW = "https://github.example/acme/shop/pull/9#pullrequestreview-1";
-const APPROVED = notice({ prs: [PR9], peer: { outcome: "approved", by: "noor", url: REVIEW } });
+const APPROVED = notice({ prs: [PR9], peer: { outcome: "approved", by: ["noor"], url: REVIEW } });
 const ON_PR = { type: "pr", ref: "acme/shop#9" };
 
 const thread = (id: string, body: string, resolved = false): ReviewThread => ({

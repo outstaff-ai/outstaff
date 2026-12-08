@@ -2,7 +2,7 @@ import { DEFAULT_REVIEW_MAX_ROUNDS, DEFAULT_REVIEW_PEERS } from "#/config/polici
 import type { TeamConfig } from "#/config/types.js";
 import { repoGrant } from "#/permissions/build.js";
 import { parseRepoUrl } from "#/ports/repo.js";
-import type { PeerReviewer, PeerReviewOptions } from "./peers.types.js";
+import type { PathReview, PeerReviewer, PeerReviewOptions } from "./peers.types.js";
 
 export { DEFAULT_REVIEW_MAX_ROUNDS };
 
@@ -30,6 +30,7 @@ const reposOf = (team: Team, person: Team["people"][number]) =>
 export function peerReviewOptions(team: Team): PeerReviewOptions {
   return {
     peers: reviewPeers(team),
+    paths: team.policies?.review.paths ?? {},
     maxRounds: team.policies?.review.max_rounds ?? DEFAULT_REVIEW_MAX_ROUNDS,
     reviewers: team.people
       .filter((p) => p.identities?.vcs)
@@ -45,3 +46,36 @@ export const eligiblePeers = (
   repo: string,
 ): PeerReviewer[] =>
   opts.reviewers.filter((r) => r.role === role && r.handle !== author && r.repos.includes(repo));
+
+const GLOB_TOKEN = /\*\*\/|\*\*|\*|\?|[.+^${}()|[\]\\/]/g;
+
+const GLOB_PART: Record<string, string> = {
+  "**/": "(?:.*/)?",
+  "**": ".*",
+  "*": "[^/]*",
+  "?": "[^/]",
+};
+
+/**
+ * A glob over repository paths as a regular expression: `**` any number of folders, `*` and `?` within one folder,
+ * dotfiles included; anything else literal.
+ */
+const globRegex = (glob: string) =>
+  new RegExp(`^${glob.replaceAll(GLOB_TOKEN, (t) => GLOB_PART[t] ?? `\\${t}`)}$`);
+
+/**
+ * The roles `policies.review.paths` asks to review the pull request's changed files, each once with every file of its
+ * globs, in the order the team file first names them.
+ */
+export function pathReviews(opts: PeerReviewOptions, files: readonly string[]): PathReview[] {
+  const byRole = new Map<string, Set<string>>();
+  for (const [glob, roles] of Object.entries(opts.paths)) {
+    const re = globRegex(glob);
+    const hit = files.filter((f) => re.test(f));
+    for (const role of hit.length > 0 ? roles : []) {
+      byRole.set(role, new Set([...(byRole.get(role) ?? []), ...hit]));
+    }
+  }
+
+  return [...byRole].map(([role, set]) => ({ role, files: files.filter((f) => set.has(f)) }));
+}

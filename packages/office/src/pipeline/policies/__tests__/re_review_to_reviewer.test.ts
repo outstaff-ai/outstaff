@@ -47,7 +47,7 @@ const replied = onPr("pr.comment", { kind: "review_comment", body: "Fixed in b2.
 const humanApproval = onPr("pr.review_submitted", { state: "approved", body: "" }, ADA);
 const options = (maxRounds = 3) => ({
   ...OPTS,
-  peerReview: { peers: {}, reviewers: [], maxRounds },
+  peerReview: { peers: {}, paths: {}, reviewers: [], maxRounds },
 });
 
 const reReview = (e: ReturnType<typeof onPr>, world: World, max = 3) =>

@@ -97,8 +97,10 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
 export const POLICY_ON_WHEN: Readonly<
   Record<string, (team: Pick<TeamConfig, "policies">) => boolean>
 > = {
-  // `policies.review.peers: {}` turns peer review off.
-  ready_to_peer: (team) => Object.keys(reviewPeers(team)).length > 0,
+  // `policies.review.peers: {}` with no `policies.review.paths` turns peer review off.
+  ready_to_peer: (team) =>
+    Object.keys(reviewPeers(team)).length > 0 ||
+    Object.keys(team.policies?.review.paths ?? {}).length > 0,
 };
 
 /**

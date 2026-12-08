@@ -40,7 +40,7 @@ const peerText = (peer: Notify["peer"]) => {
   }
 
   return peer.outcome === "approved"
-    ? `, approved by peer ${peer.by}`
+    ? `, approved by peer ${peer.by.join(", ")}`
     : `, peer review by ${peer.by} capped after ${peer.rounds} rounds`;
 };
 

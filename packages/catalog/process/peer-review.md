@@ -1,6 +1,6 @@
 # Peer review
 
-Use this when you are woken to review a pull request you did not open (a work item of kind `review`), or to review it again (`re_review`). The office asks a peer once a teammate's pull request is ready for review: by role, the least busy person of the first role that reviews the author's role (`policies.review.peers`). The work prompt names the pull request and its author.
+Use this when you are woken to review a pull request you did not open (a work item of kind `review`), or to review it again (`re_review`). The office asks a peer once a teammate's pull request is ready for review: by role, the least busy person of the first role that reviews the author's role (`policies.review.peers`). When the pull request also changes paths the team gives another role (`policies.review.paths`), the office asks a peer of that role too, for those files only. The work prompt names the pull request and its author, and, for a review by path, the files you are asked about.
 
 ## Rules
 
@@ -10,8 +10,9 @@ Use this when you are woken to review a pull request you did not open (a work it
 - Give reasons. Mark each comment as a must-fix or a suggestion, so the author knows what blocks.
 - Never approve what you did not read or could not check. Say what you could not verify.
 - Your approval does not merge anything. Who may approve a merge is the team's merge setting (`policies.merge.approvers`), often a human; your review is the first look before theirs.
-- The human is told the pull request is ready for them when you approve: the notice links your review and lists the review threads still open as your suggestions. Before you approve, resolve the threads you opened that the author settled.
+- The human is told the pull request is ready for them when you approve, and every other reviewer the office asked did: the notice links the last review and lists the review threads still open as your suggestions. Before you approve, resolve the threads you opened that the author settled.
 - Disagreement between reviewers is for the architect or a trusted human to decide (`references/team.md`).
+- Asked for the files of your role's paths (the work prompt lists them): review those files, and what in the rest of the diff they depend on, and give your verdict on them only. Leave the rest to the other reviewers: no must-fix outside your files. Say in the verdict's first line that it covers those files, for example `Approve (infra files only): 0 must-fix.`
 
 ## Review
 

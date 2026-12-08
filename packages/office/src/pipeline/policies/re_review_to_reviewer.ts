@@ -6,6 +6,8 @@ import {
   type Proposal,
 } from "@outstaff/policy";
 import { AGENT_PR_OPEN, HUMAN } from "./conditions.js";
+import { pathAskOf } from "./peer-review.js";
+import { pathScope } from "./peer-scope.js";
 
 /** The kind of a teammate's review round after the pull request moved on since its review. */
 export const RE_REVIEW_KIND = "re_review";
@@ -98,11 +100,13 @@ function wakeReviewer(ctx: PolicyContext, r: Standing, cause: Cause, max: number
   }
 
   const round = cause === "answer" ? `, round ${r.rounds + 1} of ${max}` : "";
+  const ask = pathAskOf(ctx, ctx.pr!, r.handle);
+  const scope = ask?.files ? ` ${pathScope(ask.role, ask.files)}` : "";
   return {
     type: "wake",
     person: r.handle,
     kind: RE_REVIEW_KIND,
-    instruction: `${instruction.value} ${why(ctx, r, cause, max)}`,
+    instruction: `${instruction.value} ${why(ctx, r, cause, max)}${scope}`,
     reason: `${ctx.matched}; ${r.handle}'s ${STANCE[r.stance]} still stands${round}`,
   };
 }

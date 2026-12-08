@@ -92,12 +92,13 @@ export interface NoticeSeen {
 }
 
 /**
- * How the peer review a review notice waited for ended (decision 0030): the peer approved the pull request, with a
- * link to the review, or the review loop reached its cap after `rounds` rounds. The office lists the review threads
- * still open when it sends the notice: suggestions after an approval, must-fix threads at the cap.
+ * How the peer review a review notice waited for ended (decision 0030): the peers approved the pull request (`by`, each
+ * peer whose approval ended a review asked of them, the last one last), with a link to the last one's review; or the
+ * review loop reached its cap after `rounds` rounds. The office lists the review threads still open when it sends the
+ * notice: suggestions after an approval, must-fix threads at the cap.
  */
 export type NoticePeer =
-  | { outcome: "approved"; by: string; url?: string | undefined }
+  | { outcome: "approved"; by: readonly string[]; url?: string | undefined }
   | { outcome: "capped"; by: string; rounds: number };
 
 /**

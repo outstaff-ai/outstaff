@@ -156,7 +156,15 @@ export const reviewSchema = z
       .default(() => structuredClone(DEFAULT_REVIEW_PEERS) as Record<string, string[]>)
       .meta(
         d(
-          "Who reviews an agent's pull request once it is ready for review (opened not as a draft, or a draft marked ready): the author's role mapped to the roles that review it, in order. The office wakes the least busy eligible person of the first role that has one (ties in team order) with a review work item. Eligible means an agent other than the author with a grant on the repository and an identities.vcs. A role with no entry gets no peer review, and {} turns peer review off. Humans' and bots' pull requests are never routed. The office does not request the review on the code host. Default developer: [developer, architect], devops: [devops, architect], architect: [architect, developer].",
+          "Who reviews an agent's pull request once it is ready for review (opened not as a draft, or a draft marked ready): the author's role mapped to the roles that review it, in order. The office wakes the least busy eligible person of the first role that has one (ties in team order) with a review work item. Eligible means an agent other than the author with a grant on the repository and an identities.vcs. A role with no entry gets no review by role, and {} turns it off (with no paths, peer review is off). Humans' and bots' pull requests are never routed. The office does not request the review on the code host. Default developer: [developer, architect], devops: [devops, architect], architect: [architect, developer].",
+        ),
+      ),
+    paths: z
+      .record(z.string().min(1), z.array(z.string().min(1)).min(1))
+      .default({})
+      .meta(
+        d(
+          "Who else reviews an agent's pull request, by the files it changes: a glob over the repository's paths (`**` any number of folders, `*` and `?` within one folder, dotfiles included; matched against each changed path, a rename by its old and new path) mapped to the roles that review the files it matches. Each role listed reviews, unlike peers, where the first role with someone eligible does. When the pull request is ready for review, the office wakes the least busy eligible agent of each role whose paths it changes, besides the peer by the author's role, with a review work item that names the matching files and asks for a verdict on those only; a role is asked once however many of its paths match, and not again when it is the role of the peer by the author's role. A later push that first changes a path wakes its roles then. The notice to the human waits until each role asked approved, or reached max_rounds. Eligible as for peers. Default {}: no review by path.",
         ),
       ),
     max_rounds: z
@@ -171,6 +179,7 @@ export const reviewSchema = z
   })
   .default(() => ({
     peers: structuredClone(DEFAULT_REVIEW_PEERS) as Record<string, string[]>,
+    paths: {},
     max_rounds: DEFAULT_REVIEW_MAX_ROUNDS,
   }))
   .meta(d("Peer review of agents' pull requests."));

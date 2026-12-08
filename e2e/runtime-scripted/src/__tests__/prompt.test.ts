@@ -34,6 +34,26 @@ describe("parsePrompt", () => {
     ).toBeUndefined();
   });
 
+  it("reads the files a review by path is asked about, from the office's instruction", () => {
+    const review = offer("review");
+    review.context.journal = [
+      {
+        at: "2026-01-01T00:00:00Z",
+        author: "office",
+        text: "sam's pull request #3 (Add a greeting) in acme/shop is ready for review, and you are its peer reviewer. You are asked as its devops reviewer, for the files it changes under the paths policies.review.paths gives your role: infra/a.yaml, infra/b.yaml. Review those files only and give your verdict on them; leave the rest to its other reviewers.",
+      },
+    ];
+
+    expect(parsePrompt(buildWorkPrompt(review, { resumed: false }))?.scope).toEqual([
+      "infra/a.yaml",
+      "infra/b.yaml",
+    ]);
+
+    expect(
+      parsePrompt(buildWorkPrompt(offer("review"), { resumed: false }))?.scope,
+    ).toBeUndefined();
+  });
+
   it("reads that the item's ticket is in backlog, from the line the agent adds for it", () => {
     const comment = offer("ticket_comment");
     const onBacklog = {

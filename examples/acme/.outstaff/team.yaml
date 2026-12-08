@@ -182,6 +182,11 @@ policies:
     fallback: first_human
   tickets:
     prs_per_ticket: one
+  review:
+    # A pull request that changes the shop's deployment files also gets a devops review of those files (kofi reads the
+    # shop), besides its usual peer by the author's role.
+    paths:
+      "deploy/**": [devops]
   messages:
     max_lines: 3
   # Event pipeline policies of the team's own, loaded from this repository. See "Writing a policy" in the docs.

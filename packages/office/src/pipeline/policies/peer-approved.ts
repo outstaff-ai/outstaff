@@ -1,7 +1,7 @@
 import type { NoticePeer, PipelineCondition, PolicyContext, Proposal } from "@outstaff/policy";
 import { requesterOf } from "./handover.js";
 import { drop, noticePr, openForReview, reviewPrs, said, seenOf } from "./notice-of.js";
-import { noPeerReview, underPeerReview } from "./peer-review.js";
+import { noPeerReview, peerApprovers, underPeerReview } from "./peer-review.js";
 
 /** The human a review notice about the ticket goes to: the human it is with, else its requester. */
 function reviewerOf(ctx: PolicyContext): string | undefined {
@@ -17,8 +17,8 @@ function othersOf(ctx: PolicyContext, ticket: string | undefined) {
 
 /**
  * A peer review of the event's pull request ended: the review notice held while it ran goes to the human now, saying
- * how it ended (`peer`), unless a peer still reviews another pull request of the ticket. The peer's approval ends it;
- * the cap on review rounds is to end it the same way.
+ * how it ended (`peer`), unless a peer still reviews it (another role asked, by its paths) or another pull request of
+ * the ticket. The peer's approval ends it; the cap on review rounds is to end it the same way.
  */
 export function peerReviewEnded(ctx: PolicyContext, peer: NoticePeer): Proposal[] {
   const pr = ctx.pr!;
@@ -29,7 +29,7 @@ export function peerReviewEnded(ctx: PolicyContext, peer: NoticePeer): Proposal[
   }
 
   const ticket = ctx.ticket;
-  const held = underPeerReview(ctx, othersOf(ctx, ticket));
+  const held = underPeerReview(ctx, [pr, ...othersOf(ctx, ticket)]);
   if (held) {
     return drop(`still held for ${human}: ${held}`);
   }
@@ -48,12 +48,16 @@ export function peerReviewEnded(ctx: PolicyContext, peer: NoticePeer): Proposal[
   ];
 }
 
-/** A peer approved an agent's pull request: the end of its peer review, with a link to the review. */
+/**
+ * A peer approved an agent's pull request: the end of its peer review, naming each peer whose approval ended a review
+ * asked of them, this one last, with a link to its review.
+ */
 export function peerApproved(ctx: PolicyContext): Proposal[] {
   const url = said(ctx.event.data["url"]);
+  const by = ctx.event.actor.id;
   return peerReviewEnded(ctx, {
     outcome: "approved",
-    by: ctx.event.actor.id,
+    by: [...peerApprovers(ctx, ctx.pr!).filter((h) => h !== by), by],
     ...(url ? { url } : {}),
   });
 }

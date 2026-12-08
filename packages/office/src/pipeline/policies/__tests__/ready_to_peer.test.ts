@@ -23,6 +23,7 @@ const SHOP = "acme-example/shop";
 /** sam and noor develop, mira is the architect and kofi does devops; all of them can review the shop. */
 const REVIEW: PeerReviewOptions = {
   maxRounds: 3,
+  paths: {},
   peers: {
     developer: ["developer", "architect"],
     devops: ["devops", "architect"],

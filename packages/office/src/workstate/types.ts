@@ -136,6 +136,9 @@ export interface PrRecord {
   agentReviews?: AgentReviewRecord[];
   ticket?: string;
 
+  /** The paths it changes as of `headSha`, for an agent's pull request while `policies.review.paths` names any. */
+  files?: string[];
+
   /** Subject ref of the open pull request this one is stacked on. */
   stackedOn?: string;
 
