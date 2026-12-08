@@ -11,6 +11,14 @@ export const NOT_CLOSED: PipelineCondition = { not: { ticket_status: ["done", "c
 export const NOT_BACKLOG: PipelineCondition = { not: { ticket_status: ["backlog"] } };
 
 /**
+ * A backlog ticket of an approved initiative (decision 0032): its milestone is active, or its parent ticket is out of
+ * the backlog. A human started that initiative, so its tickets may start once nothing blocks them.
+ */
+export const STARTABLE_BACKLOG: PipelineCondition = {
+  all: [{ ticket_status: ["backlog"] }, { initiative_approved: true }],
+};
+
+/**
  * A human's comment, or one on an open ticket. A human's mention is an explicit request, so it wakes the agent on a
  * closed ticket too; an agent's does not, so agents do not wake each other on finished work.
  */

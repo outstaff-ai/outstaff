@@ -41,6 +41,7 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`milestone_done_to_pm`](#milestone_done_to_pm) | `ticket.closed` | wake the PM (`role:pm`, kind `milestone`) on the closed ticket, when every other ticket of its milestone the office knows is done or canceled |
 | [`unblocked_to_blocked_agent`](#unblocked_to_blocked_agent) | `ticket.unblocked` | wake `blocked_agent` (kind `unblocked`) |
 | [`unblocked_to_ready`](#unblocked_to_ready) | `ticket.unblocked` | act for `assignee`: move the ticket to `ready`, then wake them (kind `assigned`), unless the blocker is a sub-ticket of the same parent and the parent is with that agent (`parentAgent`): then only move it; with no agent assigned, act for `closer`: move the ticket to `ready` |
+| [`unblocked_backlog_to_pm`](#unblocked_backlog_to_pm) | `ticket.unblocked` | wake `role:pm` (kind `reconcile`), when the team has a PM |
 | [`blocked_maybe_resolved_to_pm`](#blocked_maybe_resolved_to_pm) | `ticket.block_maybe_resolved` | wake `role:pm` (kind `unblock`), when the team has a PM |
 | [`decision_given_to_pm`](#decision_given_to_pm) | `ticket.decision_given` | wake `role:pm` (kind `unblock`), on the first ticket listed, with the list and the answer, when the team has a PM |
 | [`stale_board_to_pm`](#stale_board_to_pm) | `board.stale` | wake `role:pm` (kind `reconcile`), on the first ticket listed, with the list; nothing for a sweep that found none |
@@ -612,14 +613,20 @@ Instruction:
 
 ### unblocked_to_ready
 
-A blocked ticket whose last open blocker was closed, with no agent blocked on it, was only waiting on its blockers: it moves to ready, for the agent it is assigned to, who is then woken; else for the agent who closed the blocker. When the blocker is a sub-ticket of the same parent and that parent is with the same agent, the ticket is only moved and no one is woken here: the agent holding the parent coordinates its sub-tickets, and the idle pull starts this one when it has nothing queued.
+A blocked ticket whose last open blocker was closed, with no agent blocked on it, was only waiting on its blockers: it moves to ready, for the agent it is assigned to, who is then woken; else for the agent who closed the blocker. A backlog ticket of an approved initiative (its milestone is active, or its parent ticket is out of the backlog) that an agent holds starts the same way (decision 0032); one of an initiative no human approved stays in the backlog. When the blocker is a sub-ticket of the same parent and that parent is with the same agent, the ticket is only moved and no one is woken here: the agent holding the parent coordinates its sub-tickets, and the idle pull starts this one when it has nothing queued.
 
 Listens to `ticket.unblocked`. Decides: act for `assignee`: move the ticket to `ready`, then wake them (kind `assigned`), unless the blocker is a sub-ticket of the same parent and the parent is with that agent (`parentAgent`): then only move it; with no agent assigned, act for `closer`: move the ticket to `ready`.
 
 When:
 
 - all of:
-  - `ticket_status: blocked`
+  - any of:
+    - `ticket_status: blocked`
+    - all of:
+      - all of:
+        - `ticket_status: backlog`
+        - `initiative_approved: true`
+      - `assignee_kind: agent`
   - not:
     - `blocked_agent: true`
 
@@ -630,6 +637,26 @@ Instruction:
 ```
 
 Note posted with the change: none; the instruction is the wake's.
+
+### unblocked_backlog_to_pm
+
+A backlog ticket of an approved initiative (its milestone is active, or its parent ticket is out of the backlog) whose last open blocker was closed, and that nobody holds, may start (decision 0032): the PM is woken on it to assign it by role and move it to ready.
+
+Listens to `ticket.unblocked`. Decides: wake `role:pm` (kind `reconcile`), when the team has a PM.
+
+When:
+
+- all of:
+  - all of:
+    - `ticket_status: backlog`
+    - `initiative_approved: true`
+  - `assignee_kind: none`
+
+Instruction:
+
+```text
+{{blocker}}, which blocked {{ticket}}, is closed, and no other ticket blocks it. {{ticket}} is in the backlog of an initiative a trusted human started, and nobody holds it, so it may start now. Check it (`ost ticket show {{ticket}}`): if it can start, assign it by role (`ost ticket assign {{ticket}} role:<role>`) and move it to ready, saying why on it in one line. If it should still wait, leave it and say nothing. Start no other work.
+```
 
 ### blocked_maybe_resolved_to_pm
 
@@ -669,7 +696,7 @@ Apply it as `process/unblock.md` says under "Applying a human's decision": recor
 
 ### stale_board_to_pm
 
-The office's periodic board sweep (`policies.reconcile.every`) found open tickets whose status or assignee no longer matches what it knows (a ticket in review whose pull requests all merged, a blocked ticket whose blockers all closed, an active ticket nobody works on, a parent whose sub-tickets all closed): the PM is woken once with the list and the facts for each, to put each right; a sweep that found none is traced and wakes no one. A ticket is listed again for the same reason only after a day.
+The office's periodic board sweep (`policies.reconcile.every`) found open tickets whose status or assignee no longer matches what it knows (a ticket in review whose pull requests all merged, a blocked ticket whose blockers all closed, an active ticket nobody works on, a parent whose sub-tickets all closed, a backlog ticket of an approved initiative whose blockers all closed): the PM is woken once with the list and the facts for each, to put each right; a sweep that found none is traced and wakes no one. A ticket is listed again for the same reason only after a day.
 
 Listens to `board.stale`. Decides: wake `role:pm` (kind `reconcile`), on the first ticket listed, with the list; nothing for a sweep that found none.
 

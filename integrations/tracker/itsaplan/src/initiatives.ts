@@ -30,6 +30,9 @@ const TO_API: Record<InitiativeStatus, string> = {
   canceled: "canceled",
 };
 
+/** An initiative's status from the API's; one Its a Plan adds later counts as planned. */
+const statusOf = (status: string): InitiativeStatus => FROM_API[status] ?? "planned";
+
 /** The most initiatives one page of the listing has; a roadmap has far fewer milestones. */
 const PAGE = 100;
 
@@ -40,7 +43,11 @@ export function initiativeOfIssue(raw: ApiIssue): Pick<Issue, "initiative"> {
   }
 
   const ref: InitiativeRef | null = raw.initiative
-    ? { id: String(raw.initiative.id), title: raw.initiative.title }
+    ? {
+        id: String(raw.initiative.id),
+        title: raw.initiative.title,
+        status: statusOf(raw.initiative.status),
+      }
     : null;
 
   return { initiative: ref };
@@ -65,7 +72,7 @@ export function initiativeHelpers(
     id: String(raw.id),
     title: raw.title,
     description: raw.description,
-    status: FROM_API[raw.status] ?? "planned",
+    status: statusOf(raw.status),
     url: api.initiativeUrl(String(raw.id)),
     updatedAt: raw.updatedAt,
   });

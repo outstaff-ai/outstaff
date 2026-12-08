@@ -27,7 +27,12 @@ export function fakeInitiatives(now: () => Date, base: string) {
 
   const ref = (key: string): InitiativeRef | null => {
     const id = ticketInitiatives.get(key);
-    return id === undefined ? null : { id, title: named(id).title };
+    if (id === undefined) {
+      return null;
+    }
+
+    const { title, status } = named(id);
+    return { id, title, status };
   };
 
   return {

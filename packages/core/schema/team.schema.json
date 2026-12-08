@@ -2995,6 +2995,19 @@
         {
           "type": "object",
           "properties": {
+            "initiative_approved": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "initiative_approved"
+          ],
+          "additionalProperties": false,
+          "description": "The ticket's initiative is approved: its milestone is active, or its parent ticket is out of the backlog and still open (ready, active, in review or blocked). A ticket in neither is in no initiative, which is not approved (or, with false, it is not approved)."
+        },
+        {
+          "type": "object",
+          "properties": {
             "ticket_handed_back": {
               "type": "boolean"
             }

@@ -2,7 +2,7 @@ import type { StaticTicket } from "@outstaff/core";
 import { describe, expect, it } from "vitest";
 import { event, judge, t, traceOf, type World } from "./support.js";
 
-const M1 = { id: "7", title: "Foundations" };
+const M1 = { id: "7", title: "Foundations", status: "active" as const };
 
 /** ACME-21 closed, as the work state reports it. */
 const closed = (status: "done" | "canceled" = "done", ticket = "ACME-21") =>
@@ -57,7 +57,7 @@ describe("milestone_done_to_pm", () => {
 
     // A ticket of another milestone does not hold this one.
     const other = world({
-      "ACME-30": t("active", "sam", { initiative: { id: "8", title: "Next" } }),
+      "ACME-30": t("active", "sam", { initiative: { id: "8", title: "Next", status: "active" } }),
     });
 
     expect(judge("milestone_done_to_pm", closed(), other)).toEqual([

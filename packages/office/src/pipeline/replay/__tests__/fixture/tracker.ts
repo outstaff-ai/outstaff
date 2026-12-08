@@ -174,3 +174,40 @@ export const answeredAndAssigned: ReplayScenario = {
     },
   ],
 };
+
+const CHECKOUT = { id: "7", title: "Checkout", status: "active" as const };
+const LATER = { id: "8", title: "Loyalty", status: "planned" as const };
+
+/** ACME-220 closed: each of these waited in the backlog on it, in a different initiative. */
+const backlog: ReplayWorld = {
+  tickets: {
+    "ACME-220": ticket("done", "sam"),
+    "ACME-221": ticket("backlog", "sam", { initiative: CHECKOUT }),
+    "ACME-222": ticket("backlog", undefined, { initiative: CHECKOUT }),
+    "ACME-223": ticket("backlog", "sam", { initiative: LATER }),
+    "ACME-224": ticket("backlog", "noor", { parent: "ACME-225" }),
+    "ACME-225": ticket("active", "noor"),
+  },
+  roles: ROLES,
+};
+
+const unblocked = (id: string, key: string, second: number) =>
+  ev(id, "ticket.unblocked", "workstate", { ticket: key }, at(760, second), {
+    blocker: "ACME-220",
+    closedBy: { kind: "human", id: "ada-admin" },
+  });
+
+/**
+ * A human closes a ticket that four backlog tickets wait on (decision 0032). Those of an approved initiative start:
+ * the one an agent holds moves to ready and its agent is woken, the one nobody holds goes to the PM; the one of a
+ * planned milestone stays in the backlog.
+ */
+export const backlogUnblocked: ReplayScenario = {
+  title: "Backlog tickets whose blocker closed: approved initiatives start, others wait",
+  steps: [
+    { event: unblocked("s18-active-milestone", "ACME-221", 0), world: backlog },
+    { event: unblocked("s18-nobody-holds-it", "ACME-222", 1), world: backlog },
+    { event: unblocked("s18-planned-milestone", "ACME-223", 2), world: backlog },
+    { event: unblocked("s18-parent-started", "ACME-224", 3), world: backlog },
+  ],
+};

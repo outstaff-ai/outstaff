@@ -138,6 +138,13 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
         ),
       ),
     z
+      .strictObject({ initiative_approved: z.boolean() })
+      .meta(
+        d(
+          "The ticket's initiative is approved: its milestone is active, or its parent ticket is out of the backlog and still open (ready, active, in review or blocked). A ticket in neither is in no initiative, which is not approved (or, with false, it is not approved).",
+        ),
+      ),
+    z
       .strictObject({ ticket_handed_back: z.boolean() })
       .meta(
         d(

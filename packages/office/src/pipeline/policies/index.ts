@@ -43,6 +43,7 @@ import { policy as ticketCommentToMentionedAgent } from "./ticket_comment_to_men
 import { policy as ticketCommentToWaitingAgent } from "./ticket_comment_to_waiting_agent.js";
 import { policy as unblockedToBlockedAgent } from "./unblocked_to_blocked_agent.js";
 import { policy as unblockedToReady } from "./unblocked_to_ready.js";
+import { policy as unblockedBacklogToPm } from "./unblocked_backlog_to_pm.js";
 
 /** The built-in policies, one module each, in the order the trace lists them. */
 export const BUILT_IN_POLICIES: readonly Policy[] = [
@@ -75,6 +76,7 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   milestoneDoneToPm,
   unblockedToBlockedAgent,
   unblockedToReady,
+  unblockedBacklogToPm,
   blockedMaybeResolvedToPm,
   decisionGivenToPm,
   staleBoardToPm,

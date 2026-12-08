@@ -100,9 +100,9 @@ Follow `process/unblock.md`: try everything first (answer from what you know, fi
 
 ### reconcile
 
-The office's board sweep found tickets whose status or assignee no longer matches what it knows, and lists them with the facts.
+The office's board sweep found tickets whose status or assignee no longer matches what it knows, and lists them with the facts; or a backlog ticket of an initiative a trusted human started, which nobody holds, lost its last blocker.
 
-Follow `process/reconcile.md`: check each ticket, and for each one out of step, move it and give it to whoever acts next, with one line on the ticket saying why. Leave a ticket that is fine alone, and start no new work.
+Follow `process/reconcile.md`: check each ticket, and for each one out of step, move it and give it to whoever acts next, with one line on the ticket saying why. A backlog ticket of an approved initiative that may start goes to its role and to ready. A backlog ticket you find that only waits on other tickets belongs in blocked: link its blockers and move it. Leave a ticket that is fine alone, and start no new work.
 
 ### doc-feedback
 

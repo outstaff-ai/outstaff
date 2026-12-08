@@ -121,8 +121,8 @@ describe("unblocked_to_ready", () => {
   });
 
   it("leaves a ticket no longer blocked, or one an agent is blocked on, alone", () => {
-    expect(judge("unblocked_to_ready", unblocked(ADA), world("ready", "sam"))).toEqual({
-      failed: { ticket_status: ["blocked"] },
+    expect(judge("unblocked_to_ready", unblocked(ADA), world("ready", "sam"))).toMatchObject({
+      failed: { any: [{ ticket_status: ["blocked"] }, expect.anything()] },
     });
 
     expect(

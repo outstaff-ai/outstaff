@@ -3,6 +3,7 @@ import type { ApproverCandidate } from "#/policies/types.js";
 import { DEFAULT_FEEDBACK_FROM, DEFAULT_NEEDS_HUMAN_LABEL } from "./constants.js";
 import type { Check, ConditionChecks, ConditionKey, Ctx } from "./evaluate.types.js";
 import { roundOf, statusOf } from "./event-time.js";
+import { INITIATIVE_CHECKS } from "./initiative.js";
 import type { Condition, ConditionEvent, WorkflowPr } from "./types.js";
 
 /** The agents a comment names, first mention first: the handles the office put in `data.mentions`. */
@@ -235,11 +236,7 @@ const CHECKS: ConditionChecks = {
       detail: `ticket has ${plural(open.length, "open sub-ticket")}${open.length ? ` (${open.join(", ")})` : ""}, wanted ${wanted ? "some" : "none"}`,
     };
   },
-  in_milestone: (wanted, ctx) => {
-    const milestone = ctx.ticket ? ctx.state.initiativeOf(ctx.ticket) : undefined;
-    const shown = milestone ? `milestone ${milestone.title}` : "no milestone";
-    return { ok: (milestone !== undefined) === wanted, detail: `ticket in ${shown}` };
-  },
+  ...INITIATIVE_CHECKS,
   ticket_handed_back: (wanted, ctx) => {
     const back = ctx.ticket ? ctx.state.handedBack(ctx.ticket) : false;
     return {

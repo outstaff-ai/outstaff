@@ -229,6 +229,7 @@ export type Condition =
   | { ticket_handed_back: boolean }
   | { open_subtickets: boolean }
   | { in_milestone: boolean }
+  | { initiative_approved: boolean }
   | { blocked_agent: boolean }
   | { open_blockers: boolean }
   | { actor_in_round: boolean }

@@ -8,7 +8,7 @@ How to read it:
 - A merge re-checks the repository's other open pull requests and raises `pr.conflicted`, `pr.behind_base` or `pr.base_merged` for every pull request the merge changed something under; those rows say derived.
 - A change to the policies that changes a decision changes this file: review the difference like any other.
 
-**87 events** (5 derived from merges).
+**91 events** (5 derived from merges).
 
 ## A stacked pull request series merges
 
@@ -182,9 +182,18 @@ How to read it:
 | 86 | `agent.handed_back` acme-example/shop#45 by sam | (drop: nothing new for ada.admin: nothing of ACME-127 is open for review: its pull requests merged (acme-example/shop#45)) |
 | 87 | `pr.merge_checks_passed` acme-example/shop#45 | move ACME-127 to done (for sam) |
 
+## Backlog tickets whose blocker closed: approved initiatives start, others wait
+
+| # | Event | Decisions |
+| - | - | - |
+| 88 | `ticket.unblocked` ACME-221 by workstate | move ACME-221 to ready (for sam)<br>wake sam (assigned): _ACME-220, which blocked ACME-221, is closed, and no other ticket blocks it: ACME-221 is ready again. Work on it the way the repository asks._ |
+| 89 | `ticket.unblocked` ACME-222 by workstate | wake priya (reconcile): _ACME-220, which blocked ACME-222, is closed, and no other ticket blocks it. ACME-222 is in the backlog of an initiative a trusted human started, and nobody holds it, so it may start now. Check it (`ost ticket show ACME-222`): if it can start, assign it by role (`ost ticket assign ACME-222 role:<role>`) and move it to ready, saying why on it in one line. If it should still wait, leave it and say nothing. Start no other work._ |
+| 90 | `ticket.unblocked` ACME-223 by workstate | (drop: no policy matched) |
+| 91 | `ticket.unblocked` ACME-224 by workstate | move ACME-224 to ready (for noor)<br>wake noor (assigned): _ACME-220, which blocked ACME-224, is closed, and no other ticket blocks it: ACME-224 is ready again. Work on it the way the repository asks._ |
+
 ## Coalescing
 
-The pipeline's 47 wakes become 43 runs when wakes for the same person and subject within the window are folded together.
+The pipeline's 50 wakes become 46 runs when wakes for the same person and subject within the window are folded together.
 
 - sam, review_feedback on pr acme-example/shop#60: 3 events (replay:s3-changes, replay:s3-comment-1, replay:s3-comment-2)
 - kofi, assigned on ticket ACME-195: 2 events (replay:s13-answer, replay:s13-assigned); the assigned wake won over asked

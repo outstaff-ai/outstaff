@@ -4529,7 +4529,8 @@ async function agentIdle() {
 /**
  * 13c. a ticket that blocks two others: when the human closes it, both move to ready, as sam, the agent they are
  * assigned to, and sam is woken on each. Sam filed both himself, already blocked, so filing them woke no one; neither
- * names a repository, so each round only asks, as in 10b.
+ * names a repository, so each round only asks, as in 10b. It also blocks two backlog tickets of sam's (decision 0032):
+ * one in an active milestone starts the same way, and one in a planned milestone stays in the backlog.
  */
 async function unblockDependents() {
   await until("the agent idle", (s) =>
@@ -4560,6 +4561,39 @@ async function unblockDependents() {
     waiting13c.push(key);
   }
 
+  // Backlog tickets wait on the blocker too: one in a milestone a human started, one in a milestone only proposed
+  // (planned to the office; Its a Plan lists it apart from the planned ones, so later steps' next milestone is theirs).
+  const { id: started13c } = await stub("POST", "/_test/initiatives", {
+    title: "Fonts",
+    status: "active",
+  });
+
+  const { id: planned13c } = await stub("POST", "/_test/initiatives", {
+    title: "Typography",
+    status: "proposed",
+  });
+
+  const backlog13c: string[] = [];
+  for (const [title, initiative] of [
+    ["Set the font on the cart page", started13c],
+    ["Set the font on the receipts", planned13c],
+  ]) {
+    const { key } = await stub("POST", "/_test/tickets", {
+      title,
+      description: "which repo: unclear",
+      status: "Backlog",
+      assignee: "sam",
+      as: "sam",
+      initiative,
+    });
+
+    await stub("POST", `/_test/tickets/${blocker13c}/link`, { to: key });
+    backlog13c.push(key);
+  }
+
+  const [startable13c, later13c] = backlog13c;
+  waiting13c.push(startable13c!);
+
   // The office has to have read the blocker open: a ticket it first sees closed unblocks nothing.
   await officePolledTwice(`${blocker13c} and the tickets it blocks were filed`);
   assertEq(
@@ -4583,10 +4617,11 @@ async function unblockDependents() {
 
   for (const t of unblocked13c) {
     const moves = t.moves.map((m: Json) => `${m.by}:${m.from}>${m.to}`);
+    const from = t.key === startable13c ? "Backlog" : "Blocked";
     assertEq(
-      moves.filter((m: string) => m === "sam:Blocked>Ready").length,
+      moves.filter((m: string) => m === `sam:${from}>Ready`).length,
       1,
-      `${t.key} moved from blocked to ready once, as sam`,
+      `${t.key} moved from ${from.toLowerCase()} to ready once, as sam`,
     );
 
     assertIncludes(moves, "sam:Ready>In Progress", `${t.key} made active when sam's round started`);
@@ -4602,12 +4637,16 @@ async function unblockDependents() {
   await officePolledTwice(`${waiting13c.join(" and ")} worked on`);
   assertEq(
     JSON.stringify(wakesOf("sam").slice(samBefore13c)),
-    JSON.stringify(["assigned", "assigned"]),
+    JSON.stringify(["assigned", "assigned", "assigned"]),
     "closing the blocker woke sam once on each ticket it unblocked",
   );
 
+  const later = (await state()).tickets.find((x: Json) => x.key === later13c);
+  assertEq(later.status, "Backlog", `${later13c}, in a planned milestone, stayed in the backlog`);
+  assertSame(later.moves, [], `${later13c} was never moved`);
+
   step(
-    `unblock dependents: ${blocker13c} blocks ${waiting13c.join(" and ")} -> the human closed it -> both moved to ready as sam, and sam was woken on each`,
+    `unblock dependents: ${blocker13c} blocks ${waiting13c.join(", ")} and ${later13c} -> the human closed it -> all but ${later13c} (planned milestone) moved to ready as sam, and sam was woken on each`,
   );
 }
 
