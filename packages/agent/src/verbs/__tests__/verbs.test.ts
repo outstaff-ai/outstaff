@@ -1481,11 +1481,43 @@ describe("office verbs", () => {
     const r = await run("work", f.env, {}, { workItemId: "w1" });
     expect(r.text).toContain("* w1 [active] Fix checkout");
     expect(r.text).toContain(
-      `1. [SHOP-1 Fix checkout](${f.tracker.links.issue("SHOP-1")}) (running)`,
+      `Now:\n- [SHOP-1 Fix checkout](${f.tracker.links.issue("SHOP-1")}) (running)\n   * w1 [active] Fix checkout`,
     );
 
     expect(r.links).toEqual([f.tracker.links.issue("SHOP-1")]);
     expectLinks(r);
+  });
+
+  it("lists the queue numbered in the office's order and blocked work apart, with why and for how long", async () => {
+    const f = fakeEnv();
+    f.office.work = async () => [
+      { id: "w2", title: "Cart", status: "queued", ticketKey: "SHOP-2", ticketTitle: "Cart" },
+      { id: "w3", title: "Search", status: "queued", ticketKey: "SHOP-3", ticketTitle: "Search" },
+      {
+        id: "w4",
+        title: "Invoices",
+        status: "blocked",
+        ticketKey: "SHOP-4",
+        ticketTitle: "Invoices",
+        since: "2030-01-01T09:00:00Z",
+        why: "Needs the tax rules.",
+      },
+    ];
+
+    const r = await run("work", { ...f.env, now: () => new Date("2030-01-03T09:00:00Z") });
+    const issue = (key: string) => f.tracker.links.issue(key);
+    expect(r.text).toBe(
+      [
+        "Up next:",
+        `1. [SHOP-2 Cart](${issue("SHOP-2")})`,
+        "   - w2 [queued] Cart",
+        `2. [SHOP-3 Search](${issue("SHOP-3")})`,
+        "   - w3 [queued] Search",
+        "Blocked:",
+        `- [SHOP-4 Invoices](${issue("SHOP-4")}) (blocked for 2 days: Needs the tax rules.)`,
+        "   - w4 [blocked] Invoices",
+      ].join("\n"),
+    );
   });
 
   it("moves a queued work item", async () => {

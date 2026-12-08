@@ -1,5 +1,5 @@
 import { PortError } from "@outstaff/core";
-import { formatWorkGroups, groupWork } from "@outstaff/protocol";
+import { workSections } from "@outstaff/protocol";
 import { z } from "zod";
 import { uploadAttachments, uploadedLines } from "./attachments.js";
 import type { AgentEnv, Uploaded } from "./types.js";
@@ -73,7 +73,7 @@ export const work = defineVerb({
   cli: ["work", "list"],
   summary: "List your work items.",
   description:
-    "Lists the work the office has scheduled for you, one numbered line per ticket (or pull request without one) with the follow-ups on it, and under each line its work items with their ids.",
+    "Lists the work the office has scheduled for you by what happens next: Now (what runs), Up next (the queue, numbered in the order the office runs it), Waiting (with what it waits for) and Blocked (with why and for how long). One line per ticket (or pull request without one) with the follow-ups on it, and under each line its work items with their ids.",
   input: z.strictObject({}),
   args: [],
   examples: ["ost work list"],
@@ -83,12 +83,15 @@ export const work = defineVerb({
     );
 
     const ticketUrl = (key: string) => (env.tracker ? env.tracker.links.issue(key) : undefined);
-    const groups = groupWork(items);
-    const lines = formatWorkGroups(groups, ticketUrl).flatMap((line, n) => [
-      line,
-      ...groups[n]!.items.map(
-        (i) => `   ${i.current ? "*" : "-"} ${i.id} [${i.status}] ${i.title}`,
-      ),
+    const sections = workSections(items, ticketUrl, env.now?.() ?? new Date());
+    const lines = sections.flatMap((s) => [
+      `${s.heading}:`,
+      ...s.lines.flatMap((line, n) => [
+        line,
+        ...s.groups[n]!.items.map(
+          (i) => `   ${i.current ? "*" : "-"} ${i.id} [${i.status}] ${i.title}`,
+        ),
+      ]),
     ]);
 
     const rows = items.map((i) => ({ ...i, ticketUrl: i.ticketKey && ticketUrl(i.ticketKey) }));

@@ -1456,7 +1456,11 @@ async function* prStatus(number: string): AsyncGenerator<Action, string, string>
 async function* describeWork(): AsyncGenerator<Action, string, string> {
   yield { type: "shell", command: "CI=1 pnpm --version", cwd: homedir() };
   const work = yield { type: "tool", tool: "work", input: {} };
-  const first = work.split("\n")[0] ?? "";
+  // The first piece of work listed that is not this chat session (its item is marked `*`).
+  const lines = work.split("\n");
+  const first =
+    lines.find((l, n) => /^(- |\d+\. )/.test(l) && !lines[n + 1]?.startsWith("   *")) ?? "";
+
   return `Greetings live in greeting.txt on the main branch. Right now I am on: ${first}`;
 }
 

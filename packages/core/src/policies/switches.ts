@@ -29,7 +29,7 @@ export const POLICY_SWITCHES: readonly PolicySwitch[] = [
     off: false,
     kind: "agent",
     behaviour:
-      "Publish the agent's profile in chat (for Slack, the Home tab): its role, whether it is working or idle, and its current work grouped by ticket or pull request. It updates when the work changes and at least every 5 minutes while working.",
+      "Publish the agent's profile in chat (for Slack, the Home tab): its role, whether it is working or idle, and its work by what happens next: what runs, the queue in order, what waits and what is blocked. It updates when the work changes and at least every 5 minutes while working.",
     needs: "chat.agentProfile",
   },
   {

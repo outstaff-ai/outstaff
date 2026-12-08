@@ -1,5 +1,5 @@
 import { silentLogger, type AgentProfile } from "@outstaff/core";
-import { formatWorkGroups, groupWork, type WorkGroup } from "@outstaff/protocol";
+import { groupStatus, workSections, type WorkGroup } from "@outstaff/protocol";
 import type { ProfilePublisherOptions, ProfilePublisher } from "./types.js";
 
 /** How to talk to the agent, as #264 behaves: questions are answered right away, work is filed or joined. */
@@ -44,8 +44,8 @@ export function createProfilePublisher(opts: ProfilePublisherOptions): ProfilePu
 
   async function build(): Promise<AgentProfile> {
     const items = (await opts.office.work({})).filter((i) => i.kind !== "chat");
-    const groups = groupWork(items);
-    const active = groups.find((g) => g.items.some((i) => i.status === "active"));
+    const sections = workSections(items, ticketUrl, new Date(now()));
+    const active = sections.flatMap((s) => s.groups).find((g) => groupStatus(g) === "active");
     working = active !== undefined;
     if (working) {
       lastActive = now();
@@ -60,12 +60,10 @@ export function createProfilePublisher(opts: ProfilePublisherOptions): ProfilePu
       ...(active ? { current: groupHead(active, ticketUrl) } : {}),
       lastActiveAt: new Date(lastActive).toISOString(),
       hint: PROFILE_HINT,
-      sections: [
-        {
-          heading: "Current work",
-          lines: formatWorkGroups(groups, ticketUrl),
-        },
-      ],
+      // With no work at all, one empty section says so.
+      sections: sections.length
+        ? sections.map(({ heading, lines }) => ({ heading, lines }))
+        : [{ heading: "Current work", lines: [] }],
     };
   }
 

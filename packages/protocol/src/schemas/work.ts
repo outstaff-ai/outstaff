@@ -16,11 +16,15 @@ export const workSummarySchema = z.strictObject({
   prTitle: z.string().optional(),
   prUrl: z.string().optional(),
   current: z.boolean().optional().describe("True for the item the caller asked about."),
+  since: z
+    .string()
+    .optional()
+    .describe("For a waiting or blocked item: when it took that status (ISO-8601)."),
   why: z
     .string()
     .optional()
     .describe(
-      "Why the item waits, for a blocked item or a queued one held back before it is offered again, as the office recorded it: for example that its runs were lost and when it is retried.",
+      "Why the item waits, as the office recorded it, in one line: for a blocked item why it is blocked (for example that its runs were lost), for a waiting one what it waits for as its last round said, for a queued one held back before it is offered again when it is retried.",
     ),
 });
 

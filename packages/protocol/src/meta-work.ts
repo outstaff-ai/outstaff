@@ -13,7 +13,12 @@ export const WORK_MESSAGE_META = {
     summary: "Asks for the caller's work items.",
     replies: ["work_list_result", "error"],
   },
-  work_list_result: { from: "office", summary: "The caller's work items.", replies: [] },
+  work_list_result: {
+    from: "office",
+    summary:
+      "The caller's open work items in the order the office runs them: the running ones, then the queue in its order, then the waiting ones and the blocked ones.",
+    replies: [],
+  },
   work_status: {
     from: "agent",
     summary:

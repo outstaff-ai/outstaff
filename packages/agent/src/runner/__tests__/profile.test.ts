@@ -93,7 +93,7 @@ describe("profile publisher", () => {
     expect(PROFILE_HINT).toContain("turn it into a ticket, or add it to work I already have");
   });
 
-  it("shows the active item linked and the work grouped by ticket in queue order", async () => {
+  it("shows the active item linked and the work by what happens next, in the office's order", async () => {
     items = [
       item("w1", { status: "active", ticketKey: "ACME-1", ticketTitle: "Checkout" }),
       item("w2", {
@@ -105,6 +105,21 @@ describe("profile publisher", () => {
         prUrl: "https://git.acme.example/acme/app/pull/4",
       }),
       item("w3", { ticketKey: "ACME-2", ticketTitle: "Cart" }),
+      item("w4", { ticketKey: "ACME-3", ticketTitle: "Search" }),
+      item("w5", {
+        status: "waiting",
+        ticketKey: "ACME-4",
+        ticketTitle: "Payments",
+        since: "2030-01-01T07:00:00Z",
+        why: "Asked the architect which gateway to use.",
+      }),
+      item("w6", {
+        status: "blocked",
+        ticketKey: "ACME-5",
+        ticketTitle: "Invoices",
+        since: "2029-12-11T10:00:00Z",
+        why: "Needs the tax rules from a human.",
+      }),
       item("c1", { kind: "chat", status: "active", title: "Chat" }),
     ];
 
@@ -114,9 +129,32 @@ describe("profile publisher", () => {
 
     expect(p.status).toBe("working");
     expect(p.current).toEqual({ title: "ACME-1 Checkout", url: "https://t.acme.example/ACME-1" });
-    expect(p.sections![0]!.lines).toEqual([
-      "1. [ACME-1 Checkout](https://t.acme.example/ACME-1) (running; queued: addressing review on [PR #4](https://git.acme.example/acme/app/pull/4))",
-      "2. [ACME-2 Cart](https://t.acme.example/ACME-2)",
+    expect(p.sections).toEqual([
+      {
+        heading: "Now",
+        lines: [
+          "- [ACME-1 Checkout](https://t.acme.example/ACME-1) (running; queued: addressing review on [PR #4](https://git.acme.example/acme/app/pull/4))",
+        ],
+      },
+      {
+        heading: "Up next",
+        lines: [
+          "1. [ACME-2 Cart](https://t.acme.example/ACME-2)",
+          "2. [ACME-3 Search](https://t.acme.example/ACME-3)",
+        ],
+      },
+      {
+        heading: "Waiting",
+        lines: [
+          "- [ACME-4 Payments](https://t.acme.example/ACME-4) (waiting for 3 h: Asked the architect which gateway to use.)",
+        ],
+      },
+      {
+        heading: "Blocked",
+        lines: [
+          "- [ACME-5 Invoices](https://t.acme.example/ACME-5) (blocked for 3 weeks: Needs the tax rules from a human.)",
+        ],
+      },
     ]);
   });
 
