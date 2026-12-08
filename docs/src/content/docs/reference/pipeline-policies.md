@@ -696,7 +696,7 @@ Apply it as `process/unblock.md` says under "Applying a human's decision": recor
 
 ### stale_board_to_pm
 
-The office's periodic board sweep (`policies.reconcile.every`) found open tickets whose status or assignee no longer matches what it knows (a ticket in review whose pull requests all merged, a blocked ticket whose blockers all closed, an active ticket nobody works on, a parent whose sub-tickets all closed): the PM is woken once with the list and the facts for each, to put each right; a sweep that found none is traced and wakes no one. A ticket is listed again for the same reason only after a day.
+The office's periodic board sweep (`policies.reconcile.every`) found open tickets whose status or assignee no longer matches what it knows (a ticket in review whose pull requests all merged, a blocked ticket whose blockers all closed, an active ticket nobody works on, a parent whose sub-tickets all closed, a backlog ticket of an approved initiative whose blockers all closed): the PM is woken once with the list and the facts for each, to put each right; a sweep that found none is traced and wakes no one. A ticket is listed again for the same reason only after a day.
 
 Listens to `board.stale`. Decides: wake `role:pm` (kind `reconcile`), on the first ticket listed, with the list; nothing for a sweep that found none.
 
