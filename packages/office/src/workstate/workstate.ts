@@ -16,6 +16,8 @@ import { createTimedWork } from "./timed-work.js";
 import { isOpen, visible } from "./open.js";
 import { createPrs } from "./prs.js";
 import { readyTickets, ticketStatusAt } from "./ready.js";
+import { backlogView } from "./backlog.js";
+import { createProposals } from "./proposals.js";
 import { createRequesters } from "./requesters.js";
 import { createRescan } from "./rescan.js";
 import { repeating } from "./repeat.js";
@@ -100,6 +102,8 @@ export async function createWorkState(opts: WorkstateOptions): Promise<WorkState
   const { saveDoc, touchDoc, linkDoc } = createDocs(core);
   const { followMerges } = createTimedWork(core, unblockOps);
   const { refreshPr, ticketOfDraft } = prOps;
+  const decisions = createDecisions(core, ticketOps);
+  const proposals = createProposals(core);
   const { deliver, handle } = createEvents(core, {
     ...ticketOps,
     ...unblockOps,
@@ -109,7 +113,10 @@ export async function createWorkState(opts: WorkstateOptions): Promise<WorkState
     touchDoc,
     linkDoc,
     followMerges,
-    ...createDecisions(core, ticketOps),
+    async onAnswer(ctx, event) {
+      await proposals.noteProposal(event);
+      await decisions.onAnswer(ctx, event);
+    },
   });
 
   const silenced = createSilenced(core);
@@ -269,6 +276,8 @@ export async function createWorkState(opts: WorkstateOptions): Promise<WorkState
 
     currentWork: (person) => currentWork(core, person),
     readyTickets: (person) => readyTickets(core, person),
+    backlog: () => backlogView(core),
+    proposals: proposals.proposals,
     silencedAt: (ticket, person) => silencedAt(core, ticket, person),
     waitingOn: (ticket, human, at) => waiting.waitingOn(ticket, human, at),
     heard: (event) =>

@@ -1,6 +1,8 @@
 import { policyOn, type WorkflowEvent } from "@outstaff/core";
 import type { IdlePull, IdlePullOptions } from "./office-idle.types.js";
 import type { PipelineEvent } from "@outstaff/policy";
+import { createCapacity } from "./office-capacity.js";
+import type { CapacityVia } from "./office-capacity.types.js";
 import { CHAT_KIND } from "./scheduler/index.js";
 
 const TRIGGER = "automation";
@@ -91,18 +93,25 @@ export function createIdlePull(opts: IdlePullOptions): IdlePull {
     await pipeline.judge(event);
   };
 
-  // Never throws: a failed check is logged, and the next hand-back, tick or connect checks again.
-  const run = (people: () => Iterable<string>) =>
-    serial(async () => {
-      if (!policyOn(team.policies, "pull_ready")) {
-        return;
-      }
+  const capacity = createCapacity(opts);
 
+  /** The idle pull, when on, then whether the team has capacity for the PM to look at the backlog. */
+  const pullThenCapacity = async (people: string[], via: CapacityVia) => {
+    await workState.refreshWorkers();
+    if (policyOn(team.policies, "pull_ready")) {
+      for (const person of people) {
+        await raise(person);
+      }
+    }
+
+    await capacity.check(people, via);
+  };
+
+  // Never throws: a failed check is logged, and the next hand-back, tick or connect checks again.
+  const run = (people: () => Iterable<string>, via: CapacityVia = "idle") =>
+    serial(async () => {
       try {
-        await workState.refreshWorkers();
-        for (const person of people()) {
-          await raise(person);
-        }
+        await pullThenCapacity([...people()], via);
       } catch (error) {
         logger.warn("idle pull failed", { error: String(error) });
       }
@@ -123,6 +132,11 @@ export function createIdlePull(opts: IdlePullOptions): IdlePull {
     check: (person) => run(() => [person]),
     sweep: () => run(() => agents),
     async afterEvent(event) {
+      if (event.type === "board.stale") {
+        await run(() => agents, "sweep");
+        return;
+      }
+
       const person = agentOf(event);
       if (person) {
         await run(() => [person]);

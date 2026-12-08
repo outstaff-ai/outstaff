@@ -57,6 +57,7 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`hand_back_blocked_to_pm`](#hand_back_blocked_to_pm) | `agent.handed_back` | act for `actor`: move the ticket to `blocked`, assign it to `role:pm`; then wake `role:pm` (kind `unblock`), when the PM is not the blocked agent, unless the agent handed the ticket over to someone else; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
 | [`notify_human_on_handoff`](#notify_human_on_handoff) | `agent.handed_back`, `ticket.assigned`, `pr.opened`, `pr.ready_for_review`, `pr.review_submitted` | notify the human in chat (a direct message, or a reply in the chat thread with them the ticket's work is tied to), as the agent: the requester on a hand-back as done (or the human the agent handed the ticket over to; nothing more when the round posts its own result in a chat thread with that human; nothing at all when the ticket's pull requests are all merged with none open, or the round found the ticket in review and left no pull request open for review with a head the last notice did not name), with every other ticket of the item the hand-back puts in review, the assignee when an agent gives a ticket in review or blocked to a human (not the echo of an office act, nor the agent blocked on it), the requester of the ticket of an agent's pull request opened for review or marked ready; a review notice naming a pull request a peer reviews and has not approved waits, and goes on the peer's approval (`pr.review_submitted`) to the human the ticket is with, else its requester, or with the author's next hand-back once the peer reached `policies.review.max_rounds` without approving; on `policies.notify_handoff` |
 | [`idle_pulls_next`](#idle_pulls_next) | `agent.idle` | wake `actor` (kind `assigned`), with its next ready ticket (for a sub-ticket, on its parent) |
+| [`idle_capacity_to_pm`](#idle_capacity_to_pm) | `agent.idle` | wake `role:pm` (kind `capacity`) |
 
 ## Policies
 
@@ -941,12 +942,40 @@ Listens to `agent.idle`. Decides: wake `actor` (kind `assigned`), with its next 
 
 On only while `policies.pull_ready` is on.
 
-When: always.
+When:
+
+- not:
+  - `work_kind: capacity`
 
 Instruction:
 
 ```text
 You have nothing queued. Your next ready work is {{next.ticket}}. Work on it the way the repository asks.
+```
+
+### idle_capacity_to_pm
+
+The team has capacity (decision 0032): an agent that worked went idle with nothing ready for it, or the board sweep found agents idle, and the backlog has a ticket that can start. The office raises this `agent.idle` (kind `capacity`) at most once per idle stretch, not again until an agent has worked since, and only while `policies.backlog.capacity` is on. The PM is woken once, on the first ticket listed, to move the backlog tickets of approved initiatives (milestone active, or parent ticket out of the backlog) to ready and tell a trusted human afterwards, or, with none, to propose the next initiative to a trusted human. An initiative proposed within `policies.backlog.repropose_days` and not approved is left out of the list.
+
+Listens to `agent.idle`. Decides: wake `role:pm` (kind `capacity`).
+
+On only while `policies.backlog.capacity` is on.
+
+When:
+
+- `work_kind: capacity`
+
+Instruction:
+
+```text
+The team has capacity: {{actor.id}} is idle and nothing is ready for it. Look at the backlog as `process/capacity.md` says.
+Backlog tickets of approved initiatives that may start now:
+{{startable}}
+Initiatives no human approved yet that are not fully blocked (their tickets that may start):
+{{candidates}}
+What you proposed lately (do not propose these again unless a human asks):
+{{proposed}}
+When some may start, assign each by role and move it to ready, then tell a trusted human in one comment what started and why. With none, propose the next initiative to a trusted human in one `Proposal:` comment, and move nothing.
 ```
 
 ## Events
@@ -1029,3 +1058,6 @@ An instruction or note may use these placeholders, written `{{name}}`. One the e
 - `decided`
 - `by`
 - `note`
+- `startable`
+- `candidates`
+- `proposed`

@@ -5,6 +5,7 @@ import { customIssue } from "./issues.js";
 import {
   acknowledgeSchema,
   agentLoopGuardSchema,
+  backlogSchema,
   feedbackSchema,
   handBackSchema,
   reviewSchema,
@@ -52,6 +53,7 @@ export const policiesSchema = z
     hand_back: handBackSchema,
     review: reviewSchema,
     tickets: ticketsSchema,
+    backlog: backlogSchema,
     notify_handoff: z
       .boolean()
       .default(true)

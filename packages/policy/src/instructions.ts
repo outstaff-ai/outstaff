@@ -8,6 +8,7 @@ import {
   type EvaluationContext,
   type PrRef,
 } from "@outstaff/core";
+import { capacityVariables } from "./capacity-lines.js";
 import type { MergeCause } from "./events.types.js";
 
 /** What a pull request event says is wrong with the pull request, for the `pr.problem` variable. */
@@ -45,6 +46,9 @@ export const INSTRUCTION_VARIABLES = [
   "decided",
   "by",
   "note",
+  "startable",
+  "candidates",
+  "proposed",
 ] as const;
 
 const isCause = (v: unknown): v is MergeCause =>
@@ -221,6 +225,7 @@ export function instructionVariables(
     decided: event.type === "ticket.decision_given" ? decidedOf(event.data["tickets"]) : "",
     by: stringOf(event.data["by"]),
     note: quoted(stringOf(event.data["note"])),
+    ...capacityVariables(event.data),
   };
 }
 

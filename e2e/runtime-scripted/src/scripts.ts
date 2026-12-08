@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import type { Feedback, ItemContext } from "./prompt.js";
+import { approvedProposal, capacity } from "./capacity.js";
 import { askToConfirm, splitOnAnswer } from "./confirm.js";
 import { handBack } from "./handback.js";
 import { answerTeammate, decideTopic, decideWithPm, teammateInChat } from "./decide.js";
@@ -1228,8 +1229,16 @@ async function* takeIfStillBlocked(
   }
 }
 
-/** A comment on a ticket in backlog, or a human's answer to what the agent asked them: a round of its own. */
+/**
+ * A comment on a ticket in backlog, or a human's answer to what the agent asked them (approving the PM's proposal, among
+ * them): a round of its own.
+ */
 function commentRound(ctx: ItemContext, key: string, body: string): Script | undefined {
+  const approved = approvedProposal(ctx, key, body);
+  if (approved) {
+    return approved;
+  }
+
   if (ctx.backlog) {
     return answerOnBacklog(key, body);
   }
@@ -2436,5 +2445,6 @@ export const SCRIPTS: Record<string, (ctx: ItemContext) => Script> = {
   question: (ctx) =>
     /Its plan: /.test(ctx.question?.text ?? "") ? placeFeature(ctx) : answerTeammate(ctx),
   milestone: milestoneDone,
+  capacity,
   chat,
 };

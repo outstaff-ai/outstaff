@@ -12,6 +12,7 @@ import { policy as handBackBlocked } from "./hand_back_blocked.js";
 import { policy as handBackBlockedToPm } from "./hand_back_blocked_to_pm.js";
 import { policy as handBackDone } from "./hand_back_done.js";
 import { policy as handBackSilentRestores } from "./hand_back_silent_restores.js";
+import { policy as idleCapacityToPm } from "./idle_capacity_to_pm.js";
 import { policy as idlePullsNext } from "./idle_pulls_next.js";
 import { policy as linkDocOnTicket } from "./link_doc_on_ticket.js";
 import { policy as linkReviewComment } from "./link_review_comment.js";
@@ -93,6 +94,7 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   // After the hand-back policies: the message tells the human what they decided.
   notifyHumanOnHandoff,
   idlePullsNext,
+  idleCapacityToPm,
 ];
 
 /** Built-in policies that are on only while a team setting other than a switch asks for them. */
@@ -113,6 +115,7 @@ export const POLICY_ON_WHEN: Readonly<
 export const POLICY_SWITCH_OF: Readonly<Record<string, string>> = {
   merge_ready: "merge.on_approval",
   idle_pulls_next: "pull_ready",
+  idle_capacity_to_pm: "backlog.capacity",
   notify_human_on_handoff: "notify_handoff",
   blocked_maybe_resolved_to_pm: "recheck_blocked",
   decision_given_to_pm: "recheck_blocked",

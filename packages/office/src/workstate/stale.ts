@@ -1,4 +1,5 @@
-import { initiativeApproval, type ApprovalState } from "@outstaff/core";
+import { initiativeApproval } from "@outstaff/core";
+import { approvalOf } from "./backlog.js";
 import type { WorkstateCore } from "./core.types.js";
 import { recoveryLine } from "./block-nudges.js";
 import { isTerminal } from "./derive.js";
@@ -59,13 +60,6 @@ function blockersClosed(t: TicketRecord): Finding {
   const list = blockers.map((b) => `${b.key} ${b.status}`).join(", ");
   return { reason: "blockers_closed", facts: `every ticket blocking it is closed: ${list}` };
 }
-
-/** Approval as the work state's records have it: each ticket's milestone and parent as the tracker last said. */
-const approvalOf = (core: WorkstateCore): ApprovalState => ({
-  initiativeOf: (key) => core.tickets.get(key)?.initiative,
-  parentOf: (key) => core.tickets.get(key)?.parent,
-  ticketStatus: (key) => core.tickets.get(key)?.status,
-});
 
 /** In the backlog of an approved initiative (decision 0032), and every linked blocker is closed: it may start. */
 function backlog({ core }: Look, t: TicketRecord): Finding {

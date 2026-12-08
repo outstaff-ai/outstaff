@@ -145,9 +145,8 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
     await track(idle.afterEvent(event));
   });
 
-  workState.onEvent(async (event, meta) => {
-    await judge(event, meta);
-  });
+  // The board sweep is also a moment to check whether the team has capacity.
+  workState.onEvent((event, meta) => judge(event, meta).then(() => track(idle.afterEvent(event))));
 
   const roles = roleInfo(input.catalog);
 

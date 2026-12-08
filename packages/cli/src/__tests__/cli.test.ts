@@ -335,6 +335,7 @@ policies.hand_back.fallback        first_human           team.yaml
 policies.tickets.prs_per_ticket    one                   team.yaml
 policies.pull_ready                true                  default
 policies.recheck_blocked           true                  default
+policies.backlog.capacity          true                  default
 policies.notify_handoff            true                  default
 policies.merge.on_approval         false                 default
 `);

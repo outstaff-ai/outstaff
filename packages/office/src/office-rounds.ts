@@ -11,6 +11,7 @@ const ANSWERS = new Set([
   "unblock",
   "milestone",
   "reconcile",
+  "capacity",
   ...PEER_REVIEW_KINDS,
 ]);
 

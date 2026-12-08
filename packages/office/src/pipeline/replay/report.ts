@@ -1,8 +1,9 @@
 import { subjectOf } from "#/pipeline/describe.js";
 import type { ReplayResult, ReplayRow } from "./replay.types.js";
 
+/** One table cell: its lines, and the lines within one (an instruction that lists), joined with breaks. */
 const cell = (lines: string[]) =>
-  (lines.length > 0 ? lines.join("<br>") : "-").replaceAll("|", "\\|");
+  (lines.length > 0 ? lines.join("<br>") : "-").replaceAll("|", "\\|").replaceAll("\n", "<br>");
 
 function eventCell(row: ReplayRow): string {
   const e = row.event;

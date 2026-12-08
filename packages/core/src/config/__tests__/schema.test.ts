@@ -140,6 +140,7 @@ describe("parseTeamConfig", () => {
         max_rounds: 3,
       },
       tickets: { prs_per_ticket: "one" },
+      backlog: { capacity: true, repropose_days: 7 },
       notify_handoff: true,
       pull_ready: true,
       recheck_blocked: true,

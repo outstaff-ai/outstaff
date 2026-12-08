@@ -183,3 +183,31 @@ export const reviewSchema = z
     max_rounds: DEFAULT_REVIEW_MAX_ROUNDS,
   }))
   .meta(d("Peer review of agents' pull requests."));
+
+export const backlogSchema = z
+  .strictObject({
+    capacity: z
+      .boolean()
+      .default(true)
+      .meta(
+        d(
+          "Wake the PM (kind capacity) when the team has capacity: an agent that just worked goes idle with nothing ready for it, or the board sweep finds agents idle, and the backlog holds a ticket that can start. The PM moves backlog tickets of approved initiatives (milestone active, or parent ticket out of the backlog) to ready and tells a trusted human afterwards, or, when there are none, proposes a new initiative to a trusted human. At most once per idle stretch: not again until an agent has worked since. Default on.",
+        ),
+      ),
+    repropose_days: z
+      .int()
+      .min(1)
+      .max(365)
+      .default(7)
+      .meta(
+        d(
+          "Days an initiative the PM proposed, and a trusted human has not approved, is left out of the next proposals. Default 7.",
+        ),
+      ),
+  })
+  .default({ capacity: true, repropose_days: 7 })
+  .meta(
+    d(
+      "What the PM does with the backlog when the team has capacity (decision 0032): start work in approved initiatives, or propose the next one.",
+    ),
+  );
