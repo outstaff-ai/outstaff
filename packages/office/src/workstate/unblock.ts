@@ -13,11 +13,17 @@ type Actor = WorkflowEvent["actor"];
 const closedNow = (prev: TicketRecord | undefined, rec: TicketRecord | undefined) =>
   prev !== undefined && !prev.goneAt && !isTerminal(prev.status) && isTerminal(rec?.status);
 
-/** A blocked ticket none of whose blockers is still open. */
+/**
+ * The statuses a ticket waits on its blockers in: blocked, or the backlog, where a ticket of an approved initiative
+ * starts when its blockers close (decision 0032; the policies judge the approval).
+ */
+const WAITING = new Set(["blocked", "backlog"]);
+
+/** A blocked or backlog ticket none of whose blockers is still open. */
 const nothingBlocks = (rec: TicketRecord | undefined): rec is TicketRecord =>
   rec !== undefined &&
   !rec.goneAt &&
-  rec.status === "blocked" &&
+  WAITING.has(rec.status ?? "") &&
   (rec.blockedBy ?? []).every((b) => isTerminal(b.status));
 
 /** Who closed the ticket: the actor of the move that closed it, else who the caller says changed it. */
@@ -53,6 +59,11 @@ export function createUnblock(core: WorkstateCore, ticketOps: TicketOps): Unbloc
    */
   const sharedParent = async (rec: TicketRecord, blocker: TicketRecord) => {
     if (!rec.parent || rec.parent !== blocker.parent) {
+      // A backlog ticket's parent decides whether its initiative is approved: read it as it is now.
+      if (rec.parent && rec.status === "backlog") {
+        await refreshTicket(rec.parent);
+      }
+
       return {};
     }
 

@@ -14,10 +14,11 @@ export interface Initiative {
   updatedAt: string;
 }
 
-/** The initiative a ticket belongs to, as a ticket read names it. */
+/** The initiative a ticket belongs to, as a ticket read names it, with where it stood at that read. */
 export interface InitiativeRef {
   id: string;
   title: string;
+  status: InitiativeStatus;
 }
 
 export interface NewInitiative {

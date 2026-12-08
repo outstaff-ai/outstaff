@@ -1445,6 +1445,11 @@ An extra condition that must hold as well: narrows the policy, never widens it.
 - Type: `boolean`
 - Required
 
+#### pipeline.policies.<key>.when.initiative_approved
+
+- Type: `boolean`
+- Required
+
 #### pipeline.policies.<key>.when.ticket_handed_back
 
 - Type: `boolean`

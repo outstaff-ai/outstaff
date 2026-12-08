@@ -5,7 +5,7 @@ sidebar:
   order: 27
 ---
 
-**Status:** accepted. Amends [0023](/decisions/0023-ticket-closes-after-merge-checks/): a failed merge is no longer final, and a ticket whose merge failed may close without a new merge. Amended by [0034](/decisions/0034-one-decision-unblocks-every-ticket/): a human's answer naming blocked tickets wakes the PM once with all of them, instead of a recheck per ticket the human holds.
+**Status:** accepted. Amends [0023](/decisions/0023-ticket-closes-after-merge-checks/): a failed merge is no longer final, and a ticket whose merge failed may close without a new merge. Amended by [0034](/decisions/0034-one-decision-unblocks-every-ticket/): a human's answer naming blocked tickets wakes the PM once with all of them, instead of a recheck per ticket the human holds. Extended by [0032](/decisions/0032-pm-keeps-the-team-busy/): a backlog ticket of an approved initiative whose last blocker closes starts like a blocked one.
 
 ## Context
 

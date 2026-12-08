@@ -8,7 +8,7 @@ export interface StaleTicket {
   /** Who it is assigned to, by the work state's id. */
   assignee?: string;
 
-  /** `prs_finished`, `nothing_to_review`, `blockers_closed`, `check_passed`, `idle_with_human`, `stranded`, `subtickets_settled` or `decided`. */
+  /** `prs_finished`, `nothing_to_review`, `blockers_closed`, `check_passed`, `idle_with_human`, `stranded`, `subtickets_settled`, `decided` or `backlog_startable`. */
   reason: string;
   facts: string;
 }

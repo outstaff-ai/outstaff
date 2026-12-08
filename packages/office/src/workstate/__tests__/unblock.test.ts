@@ -136,6 +136,37 @@ describe("work state: closing a ticket unblocks the tickets it blocks", () => {
     expect(unblocked()).toEqual([]);
   });
 
+  it("raises it on a backlog ticket too, with its milestone and its parent read as they are now", async () => {
+    const blocker = await ticket("Pick the plan", "active");
+    const parent = await ticket("Checkout", "backlog");
+    const [inMilestone, inParent] = [
+      await ticket("Pay", "backlog"),
+      await ticket("Ship", "backlog"),
+    ];
+
+    const m = await tracker.createInitiative!({ title: "Checkout" });
+    await tracker.setInitiative!(inMilestone, m.id);
+    await tracker.setParent!(inParent, parent);
+    await tracker.link(blocker, inMilestone, "blocks");
+    await tracker.link(blocker, inParent, "blocks");
+    await Promise.all([moved(blocker), moved(inMilestone), moved(inParent), moved(parent)]);
+
+    // A human starts the initiatives after the office last read the tickets.
+    await tracker.updateInitiative!(m.id, { status: "active" });
+    await tracker.transition(parent, "ready");
+
+    await close(blocker);
+
+    expect(unblocked().map((u) => u.ticket)).toEqual([inMilestone, inParent]);
+    expect(ws.ticket(inMilestone)?.initiative).toEqual({
+      id: m.id,
+      title: "Checkout",
+      status: "active",
+    });
+
+    expect(ws.ticket(parent)?.status).toBe("ready");
+  });
+
   it("names the agent the office read the ticket for, after its act closed it", async () => {
     const blocker = await ticket("Blocker", "review");
     const blocked = await ticket("Blocked", "blocked");

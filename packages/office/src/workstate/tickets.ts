@@ -64,7 +64,9 @@ function parentOf(issue: Issue, prev?: TicketRecord): Pick<TicketRecord, "parent
 /** The initiative the tracker gives; `null` is none, and a read that does not say (a listing) keeps the one known. */
 function initiativeOf(issue: Issue, prev?: TicketRecord): Pick<TicketRecord, "initiative"> {
   const initiative = issue.initiative === undefined ? prev?.initiative : issue.initiative;
-  return initiative ? { initiative: { id: initiative.id, title: initiative.title } } : {};
+  return initiative
+    ? { initiative: { id: initiative.id, title: initiative.title, status: initiative.status } }
+    : {};
 }
 
 /** When the tracker says the event happened, if it says. */

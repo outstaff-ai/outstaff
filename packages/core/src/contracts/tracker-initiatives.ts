@@ -69,10 +69,18 @@ export function trackerInitiativeCases(get: () => ContractSetup<Tracker, Tracker
       const moved = await s.subject.createIssue({ title: "Moved in", body: "" });
       expect((await s.subject.getIssue(moved.key)).initiative).toBeNull();
       const put = await s.subject.setInitiative!(moved.key, milestone.id);
-      expect(put.initiative).toEqual({ id: milestone.id, title: "Acme milestone" });
+      expect(put.initiative).toEqual({
+        id: milestone.id,
+        title: "Acme milestone",
+        status: "planned",
+      });
+
+      // A ticket read names where its initiative stands now.
+      await s.subject.updateInitiative!(milestone.id, { status: "active" });
       expect((await s.subject.getIssue(born.key)).initiative).toEqual({
         id: milestone.id,
         title: "Acme milestone",
+        status: "active",
       });
 
       const keys = (await s.subject.listIssues({ initiative: milestone.id })).map((i) => i.key);

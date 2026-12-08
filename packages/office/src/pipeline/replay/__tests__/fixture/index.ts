@@ -4,7 +4,7 @@ import { ciFailure, otherPrEvents, reviewRound } from "./reviews.js";
 import { mergedWhileMerging, stackedMerge, unrelatedConflict } from "./merges.js";
 import { peerReview, reReview } from "./peers.js";
 import { chat, docComments, handBacks, idle, silentLoop } from "./office.js";
-import { answeredAndAssigned, assignments, ticketComments } from "./tracker.js";
+import { answeredAndAssigned, assignments, backlogUnblocked, ticketComments } from "./tracker.js";
 
 /** About fifty acme events, in the order a day of the team's work would raise them. */
 export const ACME_REPLAY: ReplayScenario[] = [
@@ -25,4 +25,5 @@ export const ACME_REPLAY: ReplayScenario[] = [
   peerReview,
   reReview,
   mergedWhileMerging,
+  backlogUnblocked,
 ];

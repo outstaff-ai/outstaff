@@ -142,6 +142,52 @@ describe("work state: the board sweep", () => {
     expect(swept()).toHaveLength(2);
   });
 
+  it("lists a backlog ticket of an approved initiative whose blockers all closed, and no other backlog ticket", async () => {
+    const blocker = await ticket("Blocker", "done");
+    const active = await tracker.createInitiative!({ title: "Checkout", status: "active" });
+    const planned = await tracker.createInitiative!({ title: "Later" });
+    const started = await ticket("Started", "ready");
+    const [inActive, inStarted, inPlanned, inNone, open] = [
+      await ticket("In the active milestone", "backlog"),
+      await ticket("Under the ready parent", "backlog"),
+      await ticket("In the planned milestone", "backlog"),
+      await ticket("In no initiative", "backlog"),
+      await ticket("Still waits", "backlog"),
+    ];
+
+    await tracker.setInitiative!(inActive, active.id);
+    await tracker.setInitiative!(inPlanned, planned.id);
+    await tracker.setInitiative!(open, active.id);
+    await tracker.setParent!(inStarted, started);
+    for (const key of [inActive, inStarted, inPlanned, inNone]) {
+      await tracker.link(blocker, key, "blocks");
+    }
+
+    await tracker.link(started, open, "blocks");
+    // In an active milestone with no blocker: no close left it out of step.
+    await tracker.setInitiative!(await ticket("No blocker", "backlog"), active.id);
+    for (const key of [inActive, inStarted, inPlanned, inNone, open]) {
+      await moved(key);
+    }
+
+    await sweep();
+    const listed = swept()[0]!.tickets as { ticket: string; reason: string; facts: string }[];
+    expect(listed).toEqual([
+      {
+        ticket: inActive,
+        status: "backlog",
+        reason: "backlog_startable",
+        facts: `every ticket blocking it is closed: ${blocker} done, and its initiative is approved: milestone Checkout is active`,
+      },
+      {
+        ticket: inStarted,
+        status: "backlog",
+        reason: "backlog_startable",
+        facts: `every ticket blocking it is closed: ${blocker} done, and its initiative is approved: parent ${started} is ready`,
+      },
+    ]);
+  });
+
   it("lists a block that sat with a human, a stranded active ticket, a parent out of step, and a review with nobody", async () => {
     const dana = await tracker.seed.member({ name: "Dana", username: "dana" });
     const sam = await tracker.seed.member({ name: "Sam", username: "sam", kind: "agent" });

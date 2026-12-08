@@ -1,4 +1,4 @@
-import type { Condition, ConditionCheck, EvaluationContext } from "./types.js";
+import type { Condition, ConditionCheck, EvaluationContext, WorkflowState } from "./types.js";
 
 export type Ctx = EvaluationContext;
 
@@ -18,3 +18,6 @@ export type ConditionValue<K extends ConditionKey> = Extract<Condition, Record<K
 export type ConditionChecks = {
   [K in ConditionKey]: (wanted: ConditionValue<K>, ctx: Ctx) => Check;
 };
+
+/** What an initiative's approval reads of the state: the ticket's milestone, its parent and the parent's status. */
+export type ApprovalState = Pick<WorkflowState, "initiativeOf" | "parentOf" | "ticketStatus">;

@@ -90,7 +90,7 @@ describe("work state: a ticket it had read open closing raises ticket.closed", (
     const { key } = await tracker.createIssue({ title: "Store", body: "", initiative: m.id });
     const loose = await ticket("ready");
     await moved(key);
-    expect(ws.initiativeOf(key)).toEqual({ id: m.id, title: "Foundations" });
+    expect(ws.initiativeOf(key)).toEqual({ id: m.id, title: "Foundations", status: "active" });
     expect(ws.initiativeTickets(m.id)).toEqual([key]);
     expect(ws.initiativeOf(loose)).toBeUndefined();
 
