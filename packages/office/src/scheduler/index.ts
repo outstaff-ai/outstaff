@@ -3,3 +3,4 @@ export * from "./policy.js";
 export * from "./scheduler.js";
 export type * from "./policy.types.js";
 export type * from "./types.js";
+export type * from "./lost.types.js";

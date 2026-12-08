@@ -3,6 +3,7 @@ export const name = "@outstaff/core";
 export { CONFIG_CODES } from "./config/codes.js";
 export { teamConfigSchema } from "./config/schema.js";
 export { TEAM_FILE_VERSION } from "./config/team-file-version.js";
+export { DEFAULT_LOST_RUNS } from "./config/scheduler-schema.js";
 export { adapterRefSchema } from "./config/integrations-schema.js";
 export { compileTicketLink, TICKET_KEY } from "./config/ticket-link.js";
 export { grantTokenKeys, networkGrants, networkSchema, originOf } from "./config/network.js";

@@ -45,6 +45,7 @@ import type {
   usageTotalsSchema,
 } from "./schemas/usage.js";
 import type {
+  agentStartSchema,
   filedSchema,
   queuedReportSchema,
   workStateSchema,
@@ -80,6 +81,7 @@ export type ContextRecentPr = z.infer<typeof contextRecentPrSchema>;
 export type ContextDoc = z.infer<typeof contextDocSchema>;
 export type ContextChat = z.infer<typeof contextChatSchema>;
 export type WorkSummary = z.infer<typeof workSummarySchema>;
+export type AgentStart = z.infer<typeof agentStartSchema>;
 export type WorkState = z.infer<typeof workStateSchema>;
 export type Filed = z.infer<typeof filedSchema>;
 export type Attached = PayloadOf<"work_attach_result">;

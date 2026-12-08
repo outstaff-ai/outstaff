@@ -95,7 +95,7 @@ export async function chatContext(
   try {
     sections.push(
       "",
-      "Your current work, one line per ticket or pull request:",
+      "Your current work, one line per ticket or pull request. An item that waits says why, as the office recorded it: a blocked item holds up nothing behind it, so when asked about one, give that reason, never guess:",
       ...describe((await office.work({ workItemId: offer.workItem.id })).filter((w) => !w.current)),
       "",
       "Their state:",

@@ -1,6 +1,7 @@
 import type { Logger, TeamConfig, Tracker } from "@outstaff/core";
 import type { Filed, Link } from "@outstaff/protocol";
 import type { ChatDesk } from "#/protocol/source.types.js";
+import type { LostSummary } from "#/scheduler/lost.types.js";
 import type { Scheduler } from "#/scheduler/types.js";
 import type { Store, WorkItem } from "#/store/types.js";
 import type { Clock } from "#/types.js";
@@ -49,9 +50,10 @@ export interface ChatRequests extends Omit<ChatDesk, "message" | "cursors"> {
   /**
    * An item the scheduler blocked (the agent did not hand it back): queues the report its agent owes the requester,
    * so the agent posts it as itself (the thread of a chat item, else a direct message), live if connected and
-   * otherwise on its next connection. Without a chat thread, only when the blocked agent reports blocked work itself.
+   * otherwise on its next connection. Without a chat thread, only when the blocked agent reports blocked work itself;
+   * work blocked for lost runs (`lost`) is always reported, to the requester, since no one else can see it stopped.
    */
-  blocked(item: WorkItem, reason: string): Promise<void>;
+  blocked(item: WorkItem, reason: string, lost?: LostSummary): Promise<void>;
 
   /**
    * Records the hand-back of an item whose requester is to hear how it ended: the chat result of a chat item, and

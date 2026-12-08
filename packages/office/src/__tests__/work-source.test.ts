@@ -77,6 +77,73 @@ describe("work source: failed runs", () => {
   });
 });
 
+describe("work source: runs lost to agent restarts", () => {
+  let store: Store;
+  let clock: ManualClock;
+  let blocked: BlockNotice[];
+
+  beforeEach(async () => {
+    clock = manualClock();
+    store = await openStore("sqlite://:memory:", { now: () => clock.now() });
+    blocked = [];
+  });
+
+  afterEach(async () => {
+    await store.close();
+  });
+
+  it("gives the agent's last exit as the reason, blocks on the limit, says why in the list, and retries on a redeploy", async () => {
+    const lostTeam = { ...team, scheduler: { lost_runs: { max_losses: 2, backoff_seconds: [5] } } };
+    const scheduler = createScheduler({ store, team: lostTeam, clock });
+    const source = schedulerWorkSource({
+      scheduler,
+      store,
+      team,
+      onBlocked: (b) => void blocked.push(b),
+    });
+
+    const a = await scheduler.enqueue({
+      person: "ann",
+      kind: "task",
+      title: "a",
+      trigger: "human",
+    });
+
+    const start = (deployment: string) => ({
+      at: clock.now().toISOString(),
+      deployment,
+      lastExit: {
+        at: "2030-01-01T00:00:00.000Z",
+        reason: "out of memory: 2.0 GiB of its 2.0 GiB limit in use when last seen",
+        oom: true,
+      },
+    });
+
+    for (let i = 0; i < 2; i++) {
+      expect((await source.next("ann"))?.workItem.id).toBe(a.id);
+      await source.accept("ann", a.id, { runtime: "claude", level: "mid", model: "sonnet" });
+      expect(await source.reconcile("ann", [], start("d1"))).toEqual([]);
+      clock.advance(5_000);
+    }
+
+    expect((await store.listRuns(a.id))[0]?.error).toBe(
+      "the agent restarted without this item running: its previous process ran out of memory: 2.0 GiB of its 2.0 GiB limit in use when last seen (last seen at 2030-01-01T00:00:00.000Z).",
+    );
+
+    expect(blocked).toEqual([
+      expect.objectContaining({ code: "lost", lost: expect.objectContaining({ losses: 2 }) }),
+    ]);
+
+    const [listed] = await source.list("ann", {});
+    expect(listed).toMatchObject({ status: "blocked" });
+    expect(listed?.why).toMatch(/^Runs lost 2 times in a row; the last: the agent restarted /);
+
+    await source.reconcile("ann", [], start("d2"));
+    expect((await store.getItem(a.id))?.status).toBe("queued");
+    expect((await source.next("ann"))?.workItem.id).toBe(a.id);
+  });
+});
+
 describe("work source: a chat session beside running work", () => {
   it("offers the running work's subjects and journal with the session", async () => {
     const clock = manualClock();

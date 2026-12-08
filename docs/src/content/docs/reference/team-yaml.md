@@ -981,12 +981,56 @@ How the office runs the work queue.
 
 ### scheduler.stale_run_after_minutes
 
-Minutes an active work item may go without a heartbeat from its agent before the office ends its run as stale and queues it again: a run the agent lost, or an offer nobody accepted. A running agent beats every 15 seconds. The second stale run in a row blocks the item. Default 5.
+Minutes an active work item may go without a heartbeat from its agent before the office ends its run as stale and queues it again: a run the agent lost, or an offer nobody accepted. A running agent beats every 15 seconds. A stale run counts as a lost run (scheduler.lost_runs). Default 5.
 
 - Type: `integer`
 - Optional
 - Minimum 1
 - Maximum 1440
+
+### scheduler.lost_runs
+
+How the office retries a work item whose run was lost: its agent restarted without it (a crash or an out-of-memory kill), or went silent. The item keeps its session and worktree, so the agent picks up where it was.
+
+- Type: `object`
+- Optional
+- Default: `{"max_losses":3,"backoff_seconds":[60,300],"quiet_minutes":60}`
+
+#### scheduler.lost_runs.max_losses
+
+Runs of one work item lost in a row after which the item is blocked for lost runs and a human is told. Default 3: the third loss blocks.
+
+- Type: `integer`
+- Optional
+- Default: `3`
+- Minimum 1
+- Maximum 20
+
+#### scheduler.lost_runs.backoff_seconds
+
+How long a work item waits after each lost run before it is offered again: the first entry after the first loss, the second after the second, and the last for every loss after that. Default [60, 300].
+
+- Type: `list of integer`
+- Optional
+- Default: `[60,300]`
+- Minimum items 1
+
+#### scheduler.lost_runs.backoff_seconds[]
+
+- Type: `integer`
+- Optional
+- Minimum 1
+- Maximum 86400
+
+#### scheduler.lost_runs.quiet_minutes
+
+Minutes with no restart of its agent after which an item blocked for lost runs is retried by itself, once for each deployment of the agent's container, while its ticket is still active or in review with the agent. A redeployed container (another image, memory limit, environment or container) retries it at once. 0 turns the quiet retry off. Default 60.
+
+- Type: `integer`
+- Optional
+- Default: `60`
+- Minimum 0
+- Maximum 10080
 
 ## tools
 
@@ -1672,7 +1716,7 @@ What happens to a ticket when an agent hands its work back.
 
 #### policies.hand_back.blocked_notify
 
-Who tells the requester about blocked work that did not come from chat: agent has the blocked agent tell them itself, in its own direct message; pm leaves it to the team's PM, who gives the ticket to the requester, saying what is needed, only when it cannot unblock it, and the blocked agent sends nothing. Either way a blocked ticket goes to the PM to unblock when the team has one; this only decides who sends the chat message. Without a PM role the agent always does. The office never posts to people. Default pm.
+Who tells the requester about blocked work that did not come from chat: agent has the blocked agent tell them itself, in its own direct message; pm leaves it to the team's PM, who gives the ticket to the requester, saying what is needed, only when it cannot unblock it, and the blocked agent sends nothing. Either way a blocked ticket goes to the PM to unblock when the team has one; this only decides who sends the chat message. Without a PM role the agent always does. Work the office blocked for lost runs (scheduler.lost_runs) is always told by the agent. The office never posts to people. Default pm.
 
 - Type: `string`
 - Optional

@@ -1,7 +1,18 @@
+import { stillTheirs } from "./office-lost-runs.js";
+import { stoppedWork } from "./pipeline/office-pipeline.js";
 import { mergeRepo, type Scheduler } from "./scheduler/index.js";
 import type { Store, WorkItem } from "./store/types.js";
 import { recipeFor } from "./recipes.js";
 import type { WorkState } from "./workstate/index.js";
+
+/**
+ * What the scheduler asks the office before work starts again: whether a queued item must not start any more (its
+ * ticket closed), and whether one blocked for lost runs may be retried by itself (its ticket still the agent's).
+ */
+export const startChecks = (deps: { store: Store; workState: WorkState }) => ({
+  stopped: stoppedWork(deps),
+  stillTheirs: stillTheirs(deps.store, deps.workState),
+});
 
 /** The people whose merge waits in the repository of a merge that just ended: they may start theirs now. */
 async function waitingMerges(store: Store, ended: WorkItem): Promise<Set<string>> {

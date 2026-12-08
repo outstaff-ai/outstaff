@@ -10,7 +10,8 @@ import {
   peakWindow,
   planMove,
   priorityFor,
-  staleVerdict,
+  isStale,
+  lostBackoffMs,
   trailingStale,
   usageVerdict,
 } from "#/scheduler/policy.js";
@@ -205,20 +206,13 @@ describe("usage verdict", () => {
   });
 });
 
-describe("stale verdict", () => {
+describe("stale runs", () => {
   const now = new Date("2030-01-01T00:20:00.000Z");
-  const base = { now, staleMs: 10 * 60_000, trailingStaleRuns: 0 };
+  const base = { now, staleMs: 10 * 60_000 };
 
-  it("is ok within the window", () => {
-    expect(staleVerdict({ ...base, lastActivity: new Date("2030-01-01T00:10:01.000Z") })).toBe(
-      "ok",
-    );
-  });
-
-  it("retries once, then blocks", () => {
-    const lastActivity = new Date("2030-01-01T00:10:00.000Z");
-    expect(staleVerdict({ ...base, lastActivity })).toBe("retry");
-    expect(staleVerdict({ ...base, lastActivity, trailingStaleRuns: 1 })).toBe("block");
+  it("is stale once the window passed with no heartbeat", () => {
+    expect(isStale({ ...base, lastActivity: new Date("2030-01-01T00:10:01.000Z") })).toBe(false);
+    expect(isStale({ ...base, lastActivity: new Date("2030-01-01T00:10:00.000Z") })).toBe(true);
   });
 
   it("counts trailing stale runs, ignoring the open run", () => {
@@ -230,6 +224,13 @@ describe("stale verdict", () => {
     expect(trailingStale(["stale", "ok", null])).toBe(0);
     expect(trailingStale(["ok", "stale", "stale"])).toBe(2);
     expect(trailingStale(["stale", "ok"])).toBe(0);
+  });
+});
+
+describe("lostBackoffMs", () => {
+  it("waits each entry in turn after the n-th lost run, the last one past the end", () => {
+    const policy = { backoff_seconds: [60, 300] };
+    expect([1, 2, 3, 9].map((n) => lostBackoffMs(n, policy) / 1000)).toEqual([60, 300, 300, 300]);
   });
 });
 

@@ -5,6 +5,8 @@ import type { WorkItem } from "#/store/types.js";
 import type { ChatDeskOptions, ChatRequests } from "./desk.types.js";
 import { CHAT_ORIGIN_SUBJECT, readOrigin, threadsOf } from "./origin.js";
 import { createReportQueue } from "./pending.js";
+import { itemTicket } from "#/item-ticket.js";
+import { lostNoticeText } from "./lost-notice.js";
 import type { ChatOriginRecord } from "./types.js";
 
 export const PM_ROLE = "pm";
@@ -168,24 +170,24 @@ export function createReports(opts: ChatDeskOptions): Reports {
       await reports.settle(person, workItemId, entry.key);
     },
 
-    async blocked(item, reason) {
+    async blocked(item, reason, lost) {
       const origin = await readOrigin(store, item.id);
-      // The thread a human asked in always gets its agent's reply; other work only when the agent reports it.
-      if (
-        !clock ||
-        origin?.filed ||
-        !reportsBlocked(item, origin) ||
-        (!origin && SILENT_KINDS.has(item.kind))
-      ) {
+      // The thread a human asked in always gets its agent's reply; other work only when the agent reports it, or when
+      // its runs were lost, which nobody else sees.
+      const told = lost !== undefined || reportsBlocked(item, origin);
+      if (!clock || origin?.filed || !told || (!origin && !lost && SILENT_KINDS.has(item.kind))) {
         return;
       }
 
-      const key = `${await claimKey(item, "blocked")}:${clock.now().toISOString()}`;
+      // A block for lost runs is told once per block (its last run); others once per call.
+      const run = await claimKey(item, "blocked");
       await reports.add(item.person, {
         itemId: item.id,
-        key,
+        key: lost ? run : `${run}:${clock.now().toISOString()}`,
         kind: "blocked",
-        summary: firstLine(reason, 200),
+        summary: lost
+          ? lostNoticeText((await itemTicket(store, item)) ?? item.title, lost)
+          : firstLine(reason, 200),
         links: [],
         at: clock.now().toISOString(),
       });

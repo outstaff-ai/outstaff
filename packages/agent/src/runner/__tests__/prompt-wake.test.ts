@@ -437,7 +437,7 @@ describe("buildWorkPrompt wake context", () => {
 
     expect(prompt).toContain(
       [
-        "Your own work now, the running items first, then your queue in the order it runs, then what waits. When the message is about something one of these already covers (the same failure, the same change), it is that work: attach the request to it with `ost work attach <its ticket or pull request> --confirmed`; never file a ticket for it. A merged pull request whose merge checks failed leaves its ticket open: attach to that ticket.",
+        "Your own work now, the running items first, then your queue in the order it runs, then what waits. When the message is about something one of these already covers (the same failure, the same change), it is that work: attach the request to it with `ost work attach <its ticket or pull request> --confirmed`; never file a ticket for it. A merged pull request whose merge checks failed leaves its ticket open: attach to that ticket. An item that waits says why, as the office recorded it: a blocked item holds up nothing behind it, so when asked about one, give that reason, never guess.",
         "  - w1: assigned on ACME-106, active: Add the banner",
         "  - w2: merge_checks_failed on acme/app#86 (ACME-107), queued: merge checks failed: PR #86 https://git.acme.example/acme/app/pull/86",
         "  - w3: work, queued: Tidy the notes",

@@ -217,7 +217,8 @@ function failedChecksLines(checks: ContextFailedCheck[] | undefined): string[] {
 function workLine(w: WorkSummary): string {
   const on = w.pr ?? w.ticketKey;
   const ticket = w.pr && w.ticketKey ? ` (${w.ticketKey})` : "";
-  return `  - ${w.id}: ${w.kind ?? "work"}${on ? ` on ${on}${ticket}` : ""}, ${w.status}: ${w.title}${link(w.prUrl)}`;
+  const waits = w.why ? ` (why: ${w.why})` : "";
+  return `  - ${w.id}: ${w.kind ?? "work"}${on ? ` on ${on}${ticket}` : ""}, ${w.status}: ${w.title}${link(w.prUrl)}${waits}`;
 }
 
 /** For a chat session: the agent's own work, so a request one of its rounds already covers is attached to it. */
@@ -225,7 +226,7 @@ function workLines(work: WorkSummary[] | undefined): string[] {
   return work?.length
     ? [
         "",
-        "Your own work now, the running items first, then your queue in the order it runs, then what waits. When the message is about something one of these already covers (the same failure, the same change), it is that work: attach the request to it with `ost work attach <its ticket or pull request> --confirmed`; never file a ticket for it. A merged pull request whose merge checks failed leaves its ticket open: attach to that ticket.",
+        "Your own work now, the running items first, then your queue in the order it runs, then what waits. When the message is about something one of these already covers (the same failure, the same change), it is that work: attach the request to it with `ost work attach <its ticket or pull request> --confirmed`; never file a ticket for it. A merged pull request whose merge checks failed leaves its ticket open: attach to that ticket. An item that waits says why, as the office recorded it: a blocked item holds up nothing behind it, so when asked about one, give that reason, never guess.",
         ...work.map(workLine),
       ]
     : [];

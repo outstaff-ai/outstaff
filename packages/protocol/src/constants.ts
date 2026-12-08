@@ -1,5 +1,5 @@
 /** Bumped on any incompatible change to the messages below. Both sides must match exactly. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export const WORK_STATUSES = [
   "queued",

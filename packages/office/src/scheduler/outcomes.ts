@@ -1,7 +1,8 @@
 import type { WorkItem } from "#/store/types.js";
 import type { SchedulerDeps } from "./checks.types.js";
 import { ABANDONED, INTERRUPTED } from "./constants.js";
-import { backoffMs, orderQueue, trailingStale } from "./policy.js";
+import { loseRun, unblockItem } from "./lost.js";
+import { backoffMs, orderQueue } from "./policy.js";
 import type { AbandonResult, BlockNotice, FailResult, FinishInput, RetryRequest } from "./types.js";
 
 export async function finishItem(
@@ -118,16 +119,9 @@ export async function retryItem(
     return null;
   }
 
-  await store.clearLoopGuard(itemId);
-  const queued = await store.updateItem(itemId, {
-    status: "queued",
-    failures: 0,
-    notBefore: null,
-  });
-
-  await store.appendJournal(
-    itemId,
-    "scheduler",
+  const queued = await unblockItem(
+    deps,
+    item,
     `Retried on request by ${request.by} (${request.signal}).`,
   );
 
@@ -152,13 +146,7 @@ export async function abandonItem(
 
   const run = await deps.checks.openRun(itemId);
   if (run) {
-    await store.finishRun(run.id, { outcome: ABANDONED, error: reason });
-    // An agent that keeps losing the item's run (a crash loop) does not get it again and again.
-    const runs = await store.listRuns(itemId);
-    if (trailingStale(runs.map((r) => r.outcome)) > 1) {
-      const blocked = await deps.checks.blockItem(item, `Lost again: ${reason}`, "stale");
-      return { item: blocked.item, blocked };
-    }
+    return loseRun(deps, item, run, ABANDONED, reason);
   }
 
   const queued = await store.updateItem(itemId, { status: "queued" });

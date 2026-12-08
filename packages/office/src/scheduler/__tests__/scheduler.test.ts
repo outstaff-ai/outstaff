@@ -802,29 +802,42 @@ describe.each(harnesses)("scheduler on %s", (_name, makeHarness) => {
         { outcome: "abandoned", error: "the agent lost it." },
       ]);
 
-      expect((await store.readJournal(a.id)).map((j) => j.text)).toContain(
-        "Requeued: the agent lost it.",
+      expect((await store.readJournal(a.id)).at(-1)?.text).toBe(
+        "Run lost (1 of 3 in a row blocks it): the agent lost it. Offered again after 2030-01-01T00:01:00.000Z.",
       );
 
       expect(await store.countLoopGuard(a.id, 3_600_000)).toBe(1);
       expect(await sched.abandon(a.id, "again")).toBeNull();
     });
 
-    it("block an item whose run the agent lost twice in a row, and requeue an offer it never took", async () => {
+    const loseAndWait = async (id: string, wait: number) => {
+      await sched.offer(id);
+      await sched.startRun(id);
+      expect((await sched.abandon(id, "lost."))?.blocked).toBeUndefined();
+      expect(await sched.offer(id)).toMatchObject({ started: false, reason: "backoff" });
+      clock.advance(wait * 1000);
+    };
+
+    it("block an item whose run the agent lost three times in a row, and requeue an offer it never took", async () => {
       const a = await add("a");
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < 3; i++) {
         await sched.offer(a.id);
         expect((await sched.abandon(a.id, "never taken."))?.blocked).toBeUndefined();
       }
 
-      await sched.offer(a.id);
-      await sched.startRun(a.id);
-      expect((await sched.abandon(a.id, "lost."))?.blocked).toBeUndefined();
+      expect((await store.getItem(a.id))?.notBefore).toBeNull();
+      await loseAndWait(a.id, 60);
+      await loseAndWait(a.id, 300);
 
       await sched.offer(a.id);
       await sched.startRun(a.id);
       const lost = await sched.abandon(a.id, "lost.");
-      expect(lost?.blocked).toMatchObject({ code: "stale", reason: "Lost again: lost." });
+      expect(lost?.blocked).toMatchObject({
+        code: "lost",
+        lost: { losses: 3, cause: "lost.", quietMinutes: 60 },
+      });
+
+      expect(lost?.blocked?.reason).toMatch(/^Runs lost 3 times in a row; the last: lost\. /);
       expect((await store.getItem(a.id))?.status).toBe("blocked");
     });
 
@@ -839,7 +852,7 @@ describe.each(harnesses)("scheduler on %s", (_name, makeHarness) => {
   });
 
   describe("stale runs", () => {
-    it("retries once, then blocks with a reason", async () => {
+    it("count as lost runs: retried after a backoff, then blocked for lost runs", async () => {
       const a = await add("a");
       await sched.markActive(a.id);
       clock.advance(9 * 60_000);
@@ -851,14 +864,21 @@ describe.each(harnesses)("scheduler on %s", (_name, makeHarness) => {
       expect((await store.getItem(a.id))?.status).toBe("queued");
       expect((await store.listRuns(a.id))[0]).toMatchObject({ outcome: "stale" });
 
-      const again = await runNext();
-      expect(again.id).toBe(a.id);
-      expect((await store.getItem(a.id))?.attempts).toBe(2);
-      clock.advance(11 * 60_000);
-      const second = await sched.tick();
-      expect(second.blocked).toHaveLength(1);
-      expect(second.blocked[0]).toMatchObject({ code: "stale", item: { status: "blocked" } });
-      expect(second.blocked[0]?.reason).toMatch(/Stale again/);
+      for (const attempt of [2, 3]) {
+        clock.advance(5 * 60_000);
+        await sched.tick();
+        expect((await runNext()).id).toBe(a.id);
+        expect((await store.getItem(a.id))?.attempts).toBe(attempt);
+        clock.advance(11 * 60_000);
+        const tick = await sched.tick();
+        expect(tick.blocked).toHaveLength(attempt === 3 ? 1 : 0);
+      }
+
+      const blocked = (await store.listItems({ status: "blocked" }))[0];
+      expect(blocked?.id).toBe(a.id);
+      expect((await store.readJournal(a.id)).at(-1)?.text).toMatch(
+        /^Blocked: Runs lost 3 times in a row; the last: the agent sent no heartbeat for 10 minutes\. /,
+      );
     });
 
     it("go stale after the team's minutes, five by default", async () => {
@@ -884,6 +904,8 @@ describe.each(harnesses)("scheduler on %s", (_name, makeHarness) => {
       await store.updateItem(a.id, { sessionId: "s-1" });
       clock.advance(11 * 60_000);
       await sched.tick();
+      expect((await sched.next("ann"))?.title).toBe("b");
+      clock.advance(60_000);
       const next = await sched.next("ann");
       expect(next).toMatchObject({ id: a.id, status: "queued", sessionId: "s-1" });
     });
@@ -901,9 +923,13 @@ describe.each(harnesses)("scheduler on %s", (_name, makeHarness) => {
     it("forgives an earlier stale run after a good one", async () => {
       const a = await add("a");
       await sched.markActive(a.id);
-      clock.advance(11 * 60_000);
-      await sched.tick();
-      await runNext();
+      for (let i = 0; i < 2; i++) {
+        clock.advance(11 * 60_000);
+        await sched.tick();
+        clock.advance(5 * 60_000);
+        await runNext();
+      }
+
       await sched.finish(a.id, { outcome: "ok", status: "queued" });
       await runNext();
       clock.advance(11 * 60_000);

@@ -9,6 +9,7 @@ import { roleOverridesSchema } from "./network.js";
 import { humanSchema, peopleSchema } from "./people-schema.js";
 import { policiesSchema } from "./policies-schema.js";
 import { repoSchema } from "./repo-schema.js";
+import { schedulerSchema } from "./scheduler-schema.js";
 import { d, slug, SLUG } from "./schema-meta.js";
 import { teamFileVersionSchema } from "./team-file-version.js";
 import { workflowSchema } from "./workflow-schema.js";
@@ -165,21 +166,7 @@ export const teamConfigSchema = z
       })
       .optional()
       .meta(d("Settings of every agent's own container.")),
-    scheduler: z
-      .strictObject({
-        stale_run_after_minutes: z
-          .int()
-          .min(1)
-          .max(1440)
-          .optional()
-          .meta(
-            d(
-              "Minutes an active work item may go without a heartbeat from its agent before the office ends its run as stale and queues it again: a run the agent lost, or an offer nobody accepted. A running agent beats every 15 seconds. The second stale run in a row blocks the item. Default 5.",
-            ),
-          ),
-      })
-      .optional()
-      .meta(d("How the office runs the work queue.")),
+    scheduler: schedulerSchema,
     tools: toolsSchema
       .optional()
       .meta(d("Tools every agent of the team installs at start, with the commands they may run.")),

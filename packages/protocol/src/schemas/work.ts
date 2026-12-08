@@ -16,7 +16,45 @@ export const workSummarySchema = z.strictObject({
   prTitle: z.string().optional(),
   prUrl: z.string().optional(),
   current: z.boolean().optional().describe("True for the item the caller asked about."),
+  why: z
+    .string()
+    .optional()
+    .describe(
+      "Why the item waits, for a blocked item or a queued one held back before it is offered again, as the office recorded it: for example that its runs were lost and when it is retried.",
+    ),
 });
+
+/** How the agent's process started, sent with every `hello` of that process. */
+export const agentStartSchema = z
+  .strictObject({
+    at: z.string().describe("When this agent process started (ISO-8601)."),
+    deployment: z
+      .string()
+      .min(1)
+      .max(100)
+      .describe(
+        "Names the container the agent runs in as it was deployed: it changes when the container is redeployed (another container, image, memory limit or environment) and stays the same when the same container restarts.",
+      ),
+    lastExit: z
+      .strictObject({
+        at: z
+          .string()
+          .describe("When the previous process of this agent was last seen alive (ISO-8601)."),
+        reason: z
+          .string()
+          .min(1)
+          .max(300)
+          .describe("How it ended, as far as the agent can tell, for example `out of memory`."),
+        oom: z.boolean().describe("Whether it most likely ran out of memory."),
+      })
+      .optional()
+      .describe(
+        "Set when the previous process of this agent ended without shutting down (killed, crashed or out of memory), so the runs it had were lost.",
+      ),
+  })
+  .describe(
+    "The agent process this connection comes from. The office counts a restart once per process, retries work blocked for lost runs when the deployment changed, and gives the last exit as the reason a run was lost.",
+  );
 
 /** The state of one work item as its asker may see it. Items of someone else are only `not_yours`. */
 export const workStateSchema = z.strictObject({

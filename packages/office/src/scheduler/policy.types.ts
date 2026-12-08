@@ -31,8 +31,6 @@ export interface RunBlock {
   reason: string;
 }
 
-export type StaleVerdict = "ok" | "retry" | "block";
-
 export interface RetryPolicy {
   base_minutes: number;
   cap_minutes: number;
