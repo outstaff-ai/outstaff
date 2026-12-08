@@ -2286,6 +2286,9 @@ async function* refusalOf(action: Action): AsyncGenerator<Action, string, string
   return "";
 }
 
+/** The gate a peer's first review waits at, open unless the driver closed it. */
+export const PEER_REVIEW_GATE = "peer_review";
+
 /** The must-fix a peer's first review asks for, so the loop has a round to run (decision 0030). */
 export const PEER_MUST_FIX =
   "Must-fix: say in the pull request description how the balance is checked, so the human reviewing it knows.";
@@ -2333,6 +2336,8 @@ export async function* peerReview(ctx: ItemContext): Script {
     return yield* scopedReview(ctx, ctx.scope);
   }
 
+  // The driver may hold the review while it runs, to see what waits in the reviewer's queue meanwhile.
+  yield { type: "gate", name: PEER_REVIEW_GATE };
   const number = need(ctx.pr, "the pull request");
   const repo = ctx.repo ?? "shop";
   const diff = yield { type: "tool", tool: "pr_diff", input: { repo, number } };

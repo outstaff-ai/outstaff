@@ -47,3 +47,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0036](/decisions/0036-review-stays-with-the-agent/)          | A ticket in review stays with the agent who did the work                                     |
 | [0037](/decisions/0037-peer-review-by-path/)                  | A pull request that changes another role's paths gets that role's review                     |
 | [0038](/decisions/0038-lost-runs-retry-and-tell/)             | A run lost to an agent restart is retried, then blocked and told                             |
+| [0039](/decisions/0039-work-in-flight-before-new-work/)       | Work in flight runs before new work                                                          |

@@ -2,6 +2,7 @@ import type { TeamConfig } from "@outstaff/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { manualClock } from "#/clock.js";
 import { COALESCE_SUBJECT } from "#/scheduler/enqueue.js";
+import { PRIORITY } from "#/scheduler/policy.js";
 import { createScheduler } from "#/scheduler/scheduler.js";
 import type { Coalesce, EnqueueInput } from "#/scheduler/types.js";
 import { openStore } from "#/store/open.js";
@@ -104,6 +105,28 @@ describe("coalescing in the scheduler's enqueue", () => {
     );
 
     expect(folds).toEqual([assigned.id]);
+  });
+
+  it("raises the held item to the group of a more urgent wake folded into it, never lowers it", async () => {
+    const { store: s, scheduler, wake } = await setup();
+    const comment = await scheduler.enqueue({
+      ...wake(0),
+      kind: "ticket_comment",
+      trigger: "agent",
+    });
+
+    expect(comment.priority).toBe(PRIORITY.newWork);
+    const failed = await scheduler.enqueue({
+      ...wake(10),
+      kind: "ci_failed",
+      trigger: "automation",
+    });
+
+    expect(failed).toMatchObject({ id: comment.id, priority: PRIORITY.inFlight });
+    await scheduler.enqueue({ ...wake(20), kind: "asked", trigger: "agent" });
+    expect((await s.getItem(comment.id))?.priority).toBe(PRIORITY.inFlight);
+    await scheduler.enqueue({ ...wake(30), kind: "ticket_comment", trigger: "human" });
+    expect((await s.getItem(comment.id))?.priority).toBe(PRIORITY.human);
   });
 
   it("releases the held item when its window closes, and tells the person", async () => {

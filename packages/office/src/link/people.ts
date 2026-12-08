@@ -1,5 +1,6 @@
 import { WAKE_SUBJECT } from "#/pipeline/live/wake.js";
 import type { WakeReason } from "#/pipeline/live/live.types.js";
+import { orderQueue } from "#/scheduler/policy.js";
 import type { Run, WorkItem } from "#/store/types.js";
 import { runtimeOf } from "@outstaff/core";
 import type { LinkPerson, LinkRole, ScheduledBy } from "@outstaff/protocol";
@@ -15,10 +16,6 @@ const view = (i: WorkItem) => ({
   title: i.title,
   subject: i.subject,
 });
-
-/** Queue order: priority, then place, then age, as the scheduler takes them. */
-const byQueue = (a: WorkItem, b: WorkItem) =>
-  a.priority - b.priority || a.position - b.position || a.createdAt.localeCompare(b.createdAt);
 
 async function reason(
   deps: Deps,
@@ -73,7 +70,8 @@ export async function listPeople(deps: Deps): Promise<LinkPerson[]> {
     deps.team.people.map(async (p): Promise<LinkPerson> => {
       const items = await deps.store.listItems({ person: p.handle });
       const active = items.filter((i) => i.status === "active");
-      const queued = items.filter((i) => i.status === "queued").toSorted(byQueue);
+      // In the order the scheduler takes them, so the link's queue is the one the agent runs.
+      const queued = orderQueue(items.filter((i) => i.status === "queued"));
       return {
         handle: p.handle,
         name: p.name,

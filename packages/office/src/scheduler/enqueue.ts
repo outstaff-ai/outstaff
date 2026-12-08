@@ -91,6 +91,16 @@ async function create(
   return coalesce ? hold(deps, created, coalesce, until) : created;
 }
 
+/** A held item a more urgent wake folded into takes that wake's group: the run is its work too. */
+async function raise(
+  store: Store,
+  item: WorkItem,
+  wake: Pick<EnqueueInput, "priority" | "trigger" | "kind">,
+): Promise<WorkItem> {
+  const priority = wake.priority ?? priorityFor(wake.trigger, wake.kind);
+  return priority < item.priority ? store.updateItem(item.id, { priority }) : item;
+}
+
 /** What a wake meets in its window: a held item to fold into, or one it takes over, with what moves it across. */
 type Met =
   | { fold: WorkItem }
@@ -132,7 +142,7 @@ export async function enqueueItem(
   const met = await meet(store, rest.coalesce);
   if (met && "fold" in met) {
     await rest.coalesce!.fold(met.fold);
-    return met.fold;
+    return raise(store, met.fold, rest);
   }
 
   const created = await create(deps, rest, met?.until);

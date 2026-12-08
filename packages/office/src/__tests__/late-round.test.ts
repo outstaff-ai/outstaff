@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readOrigin } from "#/chat/origin.js";
 import { harness } from "#/messaging/__tests__/test-support.js";
 import { createOfficeRounds } from "#/office-rounds.js";
+import { PRIORITY } from "#/scheduler/policy.js";
 import type { WorkItem } from "#/store/types.js";
 import {
   addFeedback,
@@ -123,7 +124,7 @@ describe("one round for what reached an item while it ran", () => {
     expect((await queued()).map((i) => i.id)).toEqual([item.id]);
   });
 
-  it("still starts an answer follow-up of a finished item for answers alone, in its session", async () => {
+  it("still starts an answer follow-up of a finished item for answers alone, in its session, as work in flight", async () => {
     const { h, item, handBack, queued, text } = await setup({ chat: false });
     await handBack("done");
     const [next, ...more] = await queued();
@@ -133,6 +134,8 @@ describe("one round for what reached an item while it ran", () => {
       title: `Answer from mira, noor: ${item.title}`,
       trigger: "agent",
       sessionId: "sess-1",
+      // It finishes work already started, so it goes ahead of new work.
+      priority: PRIORITY.inFlight,
     });
 
     expect(await text(next!)).toContain("Answer one.");
