@@ -136,17 +136,17 @@ The scheduler decides which work item each person runs next. It keeps no state o
 
 ### Priority
 
-Lower numbers run first. The class comes from what triggered the item:
+Lower numbers run first. A human's item goes by who caused it, so a human can always redirect an agent; an agent's or the office's goes by what the work is, so work already started is finished before new work starts ([decision 0039](/decisions/0039-work-in-flight-before-new-work/)):
 
-| Priority | Class                                              |
-| -------- | -------------------------------------------------- |
-| 0        | human chat (a human-triggered item of kind `chat`) |
-| 10       | human-triggered                                    |
-| 50       | agent-triggered                                    |
-| 60       | automation                                         |
-| 80       | scheduled                                          |
+| Priority | Group                                                                                                                                                                                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0        | human chat (a human-triggered item of kind `chat`)                                                                                                                                                                                                                                     |
+| 10       | human-triggered, any other kind                                                                                                                                                                                                                                                        |
+| 40       | work in flight, triggered by an agent or automation: peer work (`review`, `re_review`, `question`, the PM's `unblock`), the agent's rounds on its own pull requests (`ci_failed`, `review_feedback`, `rebase`, `merge`, `merge_checks_failed`, `merged_feedback`), and `ticket_closed` |
+| 60       | new work, triggered by an agent or automation: any other kind (`assigned`, `unblocked`, an idle pull, `asked`, `ticket_comment`, `doc_feedback`, `milestone`, `reconcile`, ...)                                                                                                        |
+| 80       | scheduled                                                                                                                                                                                                                                                                              |
 
-Within a class, items run by explicit position, then by creation time. A new item goes after the person's queued items, so a class is first-in first-out until someone moves an item.
+Within a group, items run by explicit position, then by creation time. A new item goes after the person's queued items, so a group is first-in first-out, whoever queued each item, until someone moves an item. A follow-up round that carries what reached a finished item while it ran is work in flight, or the group of that item when it is more urgent. A wake folded into a held item of a later group raises the item to its own group. Nothing interrupts a running round: the order decides what starts when it ends. The office link lists each person's queue in this order (`people[].queue`).
 
 ### One active item per person, and chat sessions beside it
 
@@ -168,7 +168,7 @@ Wakes for the same person and subject that come close together become one run: a
 
 ### Reordering
 
-`move(itemId, { before } | { after } | { last })` is the explicit reorder operation behind `ost work move <item> --before|--after <item>`. Only queued items of the same person can be moved. The queue is renumbered and stored, so the order survives restarts. If the target is in a different priority class, the moved item takes the nearest class that keeps the order valid.
+`move(itemId, { before } | { after } | { last })` is the explicit reorder operation behind `ost work move <item> --before|--after <item>`. Only queued items of the same person can be moved. The queue is renumbered and stored, so the order survives restarts. If the target is in a different group, the moved item takes the nearest group that keeps the order valid, and later items of its new group queue behind it, so a human's reorder stands.
 
 ### Loop guard
 

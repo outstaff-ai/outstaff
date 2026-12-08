@@ -1,7 +1,7 @@
 import { CHAT_ORIGIN_SUBJECT, readOrigin } from "./chat/origin.js";
 import type { ChatOriginRecord } from "./chat/types.js";
 import type { LateInput, LateRoundOptions } from "./late-round.types.js";
-import { CHAT_KIND } from "#/scheduler/policy.js";
+import { CHAT_KIND, PRIORITY, priorityFor } from "#/scheduler/policy.js";
 import type { Conversation, Store, WorkItem } from "./store/types.js";
 import { addFeedback, deliverFeedback, FOLLOW_UP_SUBJECT } from "./work-feedback.js";
 
@@ -80,7 +80,8 @@ async function queueFollowUp(opts: LateRoundOptions, item: WorkItem, late: LateI
     kind: item.kind,
     title: fed ? item.title : `Answer from ${answerers(late.answers)}: ${item.title}`,
     trigger: fed ? item.trigger : "agent",
-    ...(fed ? { priority: item.priority } : {}),
+    // It finishes work already started: work in flight, unless the item it follows was more urgent.
+    priority: Math.min(fed ? item.priority : priorityFor("agent", item.kind), PRIORITY.inFlight),
     parentId: item.id,
     ...(item.subject ? { subject: item.subject } : {}),
     init: (created) => carry(opts.store, item, created, late),

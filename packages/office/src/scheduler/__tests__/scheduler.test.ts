@@ -136,11 +136,11 @@ describe.each(harnesses)("scheduler on %s", (_name, makeHarness) => {
   };
 
   describe("priorities", () => {
-    it("runs chat, human, agent, automation, schedule in that order", async () => {
-      await add("sched", "schedule");
-      await add("auto", "automation");
-      await add("agent", "agent");
-      await add("human", "human");
+    it("runs chat, other human work, work in flight, new work, schedule in that order", async () => {
+      await add("sched", "schedule", { kind: "review" });
+      await add("new", "agent", { kind: "assigned" });
+      await add("in flight", "automation", { kind: "ci_failed" });
+      await add("human", "human", { kind: "assigned" });
       await sched.enqueue({
         person: "ann",
         kind: "chat",
@@ -156,7 +156,44 @@ describe.each(harnesses)("scheduler on %s", (_name, makeHarness) => {
         await sched.finish(item.id, { outcome: "ok" });
       }
 
-      expect(seen).toEqual(["chat", "human", "agent", "auto", "sched"]);
+      expect(seen).toEqual(["chat", "human", "in flight", "new", "sched"]);
+    });
+
+    it("runs a re-review before the tickets queued ahead of it, from an agent or the office", async () => {
+      for (const trigger of ["agent", "automation"] as const) {
+        const person = `ann-${trigger}`;
+        await add("ticket 1", trigger, { kind: "assigned", person });
+        await add("ticket 2", "agent", { kind: "assigned", person });
+        await add("ticket 3", "automation", { kind: "assigned", person });
+        clock.advance(1000);
+        await add("re-review", trigger, { kind: "re_review", person });
+        expect((await sched.next(person))?.title).toBe("re-review");
+      }
+    });
+
+    it("runs failing checks on the agent's own pull request before its next ticket, and a human's comment first", async () => {
+      await add("ticket", "agent", { kind: "assigned" });
+      await add("review", "agent", { kind: "review" });
+      await add("own checks", "automation", { kind: "ci_failed" });
+      await add("human comment", "human", { kind: "ticket_comment" });
+      const seen: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const item = await runNext();
+        seen.push(item.title);
+        await sched.finish(item.id, { outcome: "ok" });
+      }
+
+      // Work in flight runs oldest first, whoever queued it.
+      expect(seen).toEqual(["human comment", "review", "own checks", "ticket"]);
+    });
+
+    it("keeps a human's reorder across groups: later work in flight queues behind the moved ticket", async () => {
+      const ticket = await add("ticket", "agent", { kind: "assigned" });
+      const review = await add("review", "agent", { kind: "review" });
+      await sched.move(ticket.id, { before: review.id });
+      await add("re-review", "automation", { kind: "re_review" });
+      expect(await titles()).toEqual(["ticket", "review", "re-review"]);
+      expect((await sched.next("ann"))?.title).toBe("ticket");
     });
 
     it("breaks ties inside a class by position, then age", async () => {

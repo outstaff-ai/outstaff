@@ -1,3 +1,4 @@
+import { PEER_REVIEW_KINDS } from "@outstaff/core";
 import type { WorkItem, WorkItemTrigger } from "#/store/types.js";
 import type { LostRunPolicy } from "./lost.types.js";
 import type {
@@ -12,11 +13,16 @@ import type {
 
 // Pure scheduling policy. Nothing here touches the store or the clock.
 
+/**
+ * The queue's groups, most urgent first: chat with a human, other human actions, work in flight, new work, schedules.
+ * A human's item goes by who caused it, so a human can always redirect an agent; an agent's or the office's goes by what
+ * the work is (`IN_FLIGHT_KINDS`), so work already started is finished before new work starts.
+ */
 export const PRIORITY = {
   humanChat: 0,
   human: 10,
-  agent: 50,
-  automation: 60,
+  inFlight: 40,
+  newWork: 60,
   schedule: 80,
 } as const;
 
@@ -38,6 +44,26 @@ export const REACTS_TO_CLOSE: ReadonlySet<string> = new Set([
 
 /** A merge is decided on its own: one runs per repository at a time, and only merge wakes fold into it. */
 export const MERGE_KIND = "merge";
+
+/**
+ * Work in flight: peer work, which a teammate's started work waits on (a review or re-review of their pull request, an
+ * answer to their question, the PM's round on their blocked ticket), and the agent's rounds on its own pull requests
+ * (failing checks, review feedback, a rebase, a merge, failed merge checks, feedback after the merge), and the notice
+ * that a ticket it was working on was closed. Any other kind is new work: a ticket to start or resume, a mention or a
+ * comment, a comment on a document, a milestone, the board sweep.
+ */
+export const IN_FLIGHT_KINDS: ReadonlySet<string> = new Set([
+  ...PEER_REVIEW_KINDS,
+  "question",
+  "unblock",
+  "ci_failed",
+  "review_feedback",
+  "rebase",
+  MERGE_KIND,
+  "merge_checks_failed",
+  "merged_feedback",
+  TICKET_CLOSED_KIND,
+]);
 
 /**
  * The kinds of wake that give the agent the ticket to work on: assigned to it (or moved to active, or its next ready
@@ -68,23 +94,25 @@ export function mergeRepo(item: Pick<WorkItem, "kind" | "subject">): string | un
 
 export const HOUR_MS = 60 * 60 * 1000;
 
-/** Priority class of new work: by trigger, and human chat ahead of other human work. */
+/**
+ * The group a new item queues in: a human's by trigger (chat ahead of the rest), a schedule's last, and an agent's or
+ * the office's by kind, work in flight ahead of new work, whichever of the two queued it.
+ */
 export function priorityFor(trigger: WorkItemTrigger, kind: string): number {
   switch (trigger) {
     case "human":
       return kind === CHAT_KIND ? PRIORITY.humanChat : PRIORITY.human;
-    case "agent":
-      return PRIORITY.agent;
-    case "automation":
-      return PRIORITY.automation;
     case "schedule":
       return PRIORITY.schedule;
+    case "agent":
+    case "automation":
+      return IN_FLIGHT_KINDS.has(kind) ? PRIORITY.inFlight : PRIORITY.newWork;
   }
 }
 
 type Orderable = Pick<WorkItem, "id" | "priority" | "position" | "createdAt">;
 
-/** Lower priority number first; within a class explicit position, then age, then id. */
+/** Lower priority number first; within a group explicit position, then age, then id. */
 export function compareQueue(a: Orderable, b: Orderable): number {
   return (
     a.priority - b.priority ||

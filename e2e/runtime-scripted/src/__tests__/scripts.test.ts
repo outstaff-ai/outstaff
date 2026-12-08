@@ -1871,7 +1871,7 @@ describe("peer review", () => {
   const peerAnswer = (a: Action) =>
     shellStarts(a, "git log") ? "origin/feat/SHOP-1-greeting|SHOP-1: Add a greeting\n" : DIFF;
 
-  it("reads the diff, is refused a change to the pull request and a push to it, and requests one change", async () => {
+  it("passes its gate, reads the diff, is refused a change to the pull request and a push to it, and requests one change", async () => {
     const done = await play(
       peerReview(peer),
       peerAnswer,
@@ -1879,6 +1879,7 @@ describe("peer review", () => {
     );
 
     expect(done.seen.map((a) => (a.type === "tool" ? a.tool : a.type))).toEqual([
+      "gate",
       "pr_diff",
       "pr_update",
       "shell",

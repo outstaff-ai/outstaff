@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  IN_FLIGHT_KINDS,
   PRIORITY,
   compareQueue,
   isLoopGuarded,
@@ -44,21 +45,61 @@ describe("mergeRepo", () => {
 });
 
 describe("priorityFor", () => {
-  it("ranks chat < human < agent < automation < schedule", () => {
+  it("ranks human chat, other human work, work in flight, new work, then schedules", () => {
     expect(priorityFor("human", "chat")).toBe(PRIORITY.humanChat);
-    expect(priorityFor("human", "assignment")).toBe(PRIORITY.human);
-    expect(priorityFor("agent", "chat")).toBe(PRIORITY.agent);
-    expect(priorityFor("automation", "ci")).toBe(PRIORITY.automation);
-    expect(priorityFor("schedule", "job")).toBe(PRIORITY.schedule);
+    expect(priorityFor("human", "assigned")).toBe(PRIORITY.human);
+    expect(priorityFor("human", "review")).toBe(PRIORITY.human);
+    expect(priorityFor("schedule", "review")).toBe(PRIORITY.schedule);
     const order = [
       PRIORITY.humanChat,
       PRIORITY.human,
-      PRIORITY.agent,
-      PRIORITY.automation,
+      PRIORITY.inFlight,
+      PRIORITY.newWork,
       PRIORITY.schedule,
     ];
 
     expect(order).toEqual(order.toSorted((a, b) => a - b));
+  });
+
+  it("puts an agent's or the office's item in a group by its kind, whichever of the two queued it", () => {
+    const inFlight = [
+      "review",
+      "re_review",
+      "question",
+      "unblock",
+      "ci_failed",
+      "review_feedback",
+      "rebase",
+      "merge",
+      "merge_checks_failed",
+      "merged_feedback",
+      "ticket_closed",
+    ];
+
+    const newWork = [
+      "assigned",
+      "unblocked",
+      "asked",
+      "ticket_comment",
+      "doc_feedback",
+      "milestone",
+      "reconcile",
+      "request",
+      "chat",
+      "a_custom_kind",
+    ];
+
+    for (const trigger of ["agent", "automation"] as const) {
+      expect(inFlight.map((k) => priorityFor(trigger, k))).toEqual(
+        inFlight.map(() => PRIORITY.inFlight),
+      );
+
+      expect(newWork.map((k) => priorityFor(trigger, k))).toEqual(
+        newWork.map(() => PRIORITY.newWork),
+      );
+    }
+
+    expect([...IN_FLIGHT_KINDS].toSorted()).toEqual(inFlight.toSorted());
   });
 });
 
