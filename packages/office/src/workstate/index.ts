@@ -3,10 +3,12 @@ export { formatCurrentWork, isTerminal } from "./derive.js";
 export { ticketCandidates } from "./infer.js";
 export { closeMootBlocked } from "./moot-blocked.js";
 export type {
+  BacklogView,
   CiState,
   CurrentWork,
   DocLink,
   DocRecord,
+  InitiativeProposal,
   MergeCheck,
   MergeChecks,
   PrRecord,

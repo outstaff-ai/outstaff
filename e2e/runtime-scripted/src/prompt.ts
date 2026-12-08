@@ -1,3 +1,5 @@
+import { type CapacityLists, parseCapacity } from "./capacity.js";
+
 /** What a script needs from the work prompt, which the agent builds from a fixed template. */
 export interface ItemContext {
   itemId: string;
@@ -76,6 +78,9 @@ export interface ItemContext {
 
   /** The wake says a human's comment answers what the agent asked them on the ticket. */
   answersAsker?: true;
+
+  /** For the PM's capacity wake: the backlog tickets that may start, and the initiatives a human could start. */
+  capacity?: CapacityLists;
 }
 
 /** A merge context as the prompt renders it: this pull request's mergeability and the other open pull requests. */
@@ -436,6 +441,7 @@ export function parsePrompt(prompt: string): ItemContext | undefined {
     ...parseOpenSubtickets(prompt),
     ...parseScope(prompt),
     ...parseConversations(prompt),
+    ...parseCapacity(prompt),
     ...(/ is in backlog: work planned for later/.test(prompt) ? { backlog: true as const } : {}),
     ...(/, where you asked them something: this is their answer to you\./.test(prompt)
       ? { answersAsker: true as const }

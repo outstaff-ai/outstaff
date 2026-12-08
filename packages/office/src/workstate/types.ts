@@ -19,8 +19,17 @@ import type { MergeChecks } from "./merge-checks.types.js";
 import type { Store } from "#/store/index.js";
 import type { HeardEvent } from "./silenced.types.js";
 import type { AgentReviewRecord } from "./review-rounds.types.js";
+import type { BacklogView, InitiativeProposal } from "./backlog.types.js";
+import type { CurrentWork } from "./current-work.types.js";
 
 export type { MergeCheck, MergeChecks } from "./merge-checks.types.js";
+export type { CurrentWork } from "./current-work.types.js";
+export type {
+  BacklogView,
+  CandidateInitiative,
+  InitiativeProposal,
+  StartableTicket,
+} from "./backlog.types.js";
 
 export type CiState = "none" | "pending" | "success" | "failure";
 
@@ -176,30 +185,6 @@ export interface WorkstateOptions {
   retentionMs?: number;
 }
 
-export interface CurrentWork {
-  person: string;
-  tickets: {
-    key: string;
-    title: string;
-    status?: CanonicalStatus;
-    prs: string[];
-  }[];
-  prs: {
-    ref: string;
-    number: number;
-    title: string;
-    url?: string;
-    state: PrRecord["state"];
-    draft: boolean;
-    ci: CiState;
-    mergeable: PrRecord["mergeable"];
-    unresolvedThreads: number;
-    review?: string;
-    ticket?: string;
-    stackedOn?: string;
-  }[];
-}
-
 export interface WorkState extends WorkflowState {
   /** Idempotent; register as an intake handler. */
   apply(event: WorkflowEvent, meta: IntakeMeta | WorkstateMeta): Promise<void>;
@@ -297,4 +282,10 @@ export interface WorkState extends WorkflowState {
 
   /** The documents whose comments are worth reading: those of tickets not finished, and recent ones without. Most recently active first. */
   openDocs(limit: number): DocRecord[];
+
+  /** The backlog tickets nothing blocks: those of approved initiatives, and the initiatives a human could start next. */
+  backlog(): BacklogView;
+
+  /** The initiatives the PM proposed (`Proposal:` comments of hers), oldest first. */
+  proposals(): Promise<InitiativeProposal[]>;
 }

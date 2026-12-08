@@ -79,6 +79,12 @@ describe("configurePipeline", () => {
     expect(byId(off.policies, "blocked_maybe_resolved_to_pm").enabled).toBe(false);
   });
 
+  it("follows policies.backlog.capacity for the PM's look at the backlog when the team has capacity", () => {
+    expect(byId(configurePipeline(team()).policies, "idle_capacity_to_pm").enabled).toBe(true);
+    const off = configurePipeline(team({ policies: { backlog: { capacity: false } } }));
+    expect(byId(off.policies, "idle_capacity_to_pm").enabled).toBe(false);
+  });
+
   it("turns policies on and off, narrows them and replaces wake instructions", () => {
     const { policies, issues } = configurePipeline(
       team({
@@ -90,6 +96,7 @@ describe("configurePipeline", () => {
               when: { not: { has_label: "$needs_human" } },
             },
             idle_pulls_next: { when: { actor_kind: "agent" } },
+            link_doc_on_ticket: { when: { actor_kind: "agent" } },
           },
         },
       }),
@@ -108,7 +115,16 @@ describe("configurePipeline", () => {
       },
     });
 
-    expect(byId(policies, "idle_pulls_next")).toMatchObject({ when: { actor_kind: "agent" } });
+    // A policy with no condition of its own takes the team's as it is.
+    expect(byId(policies, "link_doc_on_ticket").when).toEqual({ actor_kind: "agent" });
+    expect(byId(policies, "idle_pulls_next")).toMatchObject({
+      when: {
+        all: [
+          BUILT_IN_POLICIES.find((p) => p.id === "idle_pulls_next")!.when,
+          { actor_kind: "agent" },
+        ],
+      },
+    });
   });
 
   it("reports unknown policies and unusable instructions, and keeps the defaults", () => {

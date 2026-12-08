@@ -299,6 +299,42 @@ describe("the idle pull", () => {
     expect(raised).toHaveLength(1);
   });
 
+  it("checks the team for capacity on a board sweep, with a PM and a backlog", async () => {
+    const team = teamConfig({
+      people: [
+        {
+          handle: "sam",
+          name: "Sam",
+          role: "developer",
+          level: "mid",
+          identities: { tracker: "u-sam" },
+        },
+        { handle: "pia", name: "Pia", role: "pm", level: "mid", identities: { tracker: "u-pia" } },
+      ],
+    });
+
+    const wish = await tracker
+      .as(SAM)
+      .createIssue({ title: "Wish list", body: "", status: "backlog" });
+
+    // The office knows the ticket from its tracker event.
+    await ws.refreshTicket(wish.key);
+    await pull({ team }).afterEvent({
+      type: "board.stale",
+      subject: {},
+      actor: { kind: "agent", id: "sam" },
+      data: {},
+    });
+
+    expect(raised).toMatchObject([
+      {
+        type: "agent.idle",
+        subject: { ticket: wish.key },
+        data: { kind: "capacity", via: "sweep" },
+      },
+    ]);
+  });
+
   it("logs a failed check instead of throwing, and the next check works", async () => {
     await ready("Search page");
     await ws.rescan();
@@ -310,6 +346,11 @@ describe("the idle pull", () => {
         readyTickets: (p) => ws.readyTickets(p),
         assignee: (t) => ws.assignee(t),
         ticketStatus: (t) => ws.ticketStatus(t),
+        backlog: () => ws.backlog(),
+        proposals: () => ws.proposals(),
+        refreshTicket: (k) => ws.refreshTicket(k),
+        initiativeOf: (t) => ws.initiativeOf(t),
+        parentOf: (t) => ws.parentOf(t),
       },
     });
 

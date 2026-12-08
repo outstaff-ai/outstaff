@@ -5,7 +5,7 @@ sidebar:
   order: 32
 ---
 
-**Status:** proposed ([issue 686](https://github.com/outstaff-ai/outstaff/issues/686)). Builds on [0027](/decisions/0027-stale-blocks-resolve-themselves/) and [0028](/decisions/0028-periodic-board-sweep/), which unblock blocked tickets and sweep the board, both leaving the backlog alone.
+**Status:** accepted ([issue 686](https://github.com/outstaff-ai/outstaff/issues/686), [pull request 734](https://github.com/outstaff-ai/outstaff/pull/734), [pull request 740](https://github.com/outstaff-ai/outstaff/pull/740)). Builds on [0027](/decisions/0027-stale-blocks-resolve-themselves/) and [0028](/decisions/0028-periodic-board-sweep/), which unblock blocked tickets and sweep the board, both leaving the backlog alone.
 
 ## Context
 

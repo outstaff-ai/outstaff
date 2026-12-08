@@ -97,6 +97,14 @@ export const POLICY_SWITCHES: readonly PolicySwitch[] = [
       "When something a blocked ticket may wait on happens, the office wakes the PM on it to check whether the block still holds: a check that failed on the merge commit of its pull request passes on a later commit of the default branch that contains the merge, while its work goes on (with no other work left, the ticket closes on its own); or one of several tickets linked as its blockers closes (the last one wakes the blocked agent instead). The PM unblocks it (back to the agent, or done when its work is done) with a comment saying why, or changes nothing when it still holds. Each ticket and cause wakes the PM at most once in 24 hours. When a trusted human answers what blocked tickets wait on, in a ticket comment, a document comment or chat, the office wakes the PM once with the answer and every ticket it settles, to record the decision on each and give it back; the same answer never wakes her twice.",
   },
   {
+    path: "backlog.capacity",
+    default: true,
+    off: false,
+    kind: "office",
+    behaviour:
+      "When the team has capacity (an agent that just worked goes idle with nothing ready for it, or the board sweep finds agents idle) and the backlog holds a ticket that can start, the office wakes the PM once per idle stretch. The PM moves the backlog tickets of approved initiatives (milestone active, or parent ticket out of the backlog) to ready, assigned by role, and tells a trusted human afterwards; when there are none, it proposes a new initiative to a trusted human and moves nothing. An initiative it proposed is not proposed again for `backlog.repropose_days` unless a human approves it.",
+  },
+  {
     path: "notify_handoff",
     default: true,
     off: false,

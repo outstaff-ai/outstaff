@@ -181,3 +181,48 @@ export const silentLoop: ReplayScenario = {
     },
   ],
 };
+
+const checkout = { id: "7", title: "Checkout", status: "active" as const };
+
+/** The backlog as the office lists it for the PM: one ticket of an approved initiative, one initiative to propose. */
+const backlogLists = {
+  startable: [
+    {
+      ticket: "ACME-230",
+      title: "Show the gift card balance",
+      initiative: "milestone Checkout (7)",
+    },
+  ],
+  candidates: [{ key: "milestone:8", label: "milestone Wish lists (8)", tickets: ["ACME-240"] }],
+  proposed: [],
+};
+
+/**
+ * The team has capacity (decision 0032): sam went idle with nothing ready, then, later, the board sweep found the team
+ * idle. Each wakes the PM once with the backlog; the idle pull leaves it alone.
+ */
+export const capacity: ReplayScenario = {
+  title: "The team has capacity: the PM looks at the backlog",
+  steps: [
+    {
+      event: ev("s19-sam-idle", "agent.idle", "sam", { ticket: "ACME-230" }, at(770), {
+        kind: "capacity",
+        via: "idle",
+        ...backlogLists,
+      }),
+      world: {
+        tickets: { "ACME-230": ticket("backlog", undefined, { initiative: checkout }) },
+        roles: ROLES,
+      },
+    },
+    {
+      event: ev("s19-sweep", "agent.idle", "noor", { ticket: "ACME-240" }, at(780), {
+        kind: "capacity",
+        via: "sweep",
+        ...backlogLists,
+        startable: [],
+      }),
+      world: { tickets: { "ACME-240": ticket("backlog") }, roles: ROLES },
+    },
+  ],
+};

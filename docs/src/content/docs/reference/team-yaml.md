@@ -1787,6 +1787,32 @@ How many pull requests a ticket may have. one: ost pr open refuses a second one 
 - Default: `one`
 - Allowed values: `one`, `many`
 
+### policies.backlog
+
+What the PM does with the backlog when the team has capacity (decision 0032): start work in approved initiatives, or propose the next one.
+
+- Type: `object`
+- Optional
+- Default: `{"capacity":true,"repropose_days":7}`
+
+#### policies.backlog.capacity
+
+Wake the PM (kind capacity) when the team has capacity: an agent that just worked goes idle with nothing ready for it, or the board sweep finds agents idle, and the backlog holds a ticket that can start. The PM moves backlog tickets of approved initiatives (milestone active, or parent ticket out of the backlog) to ready and tells a trusted human afterwards, or, when there are none, proposes a new initiative to a trusted human. At most once per idle stretch: not again until an agent has worked since. Default on.
+
+- Type: `boolean`
+- Optional
+- Default: `true`
+
+#### policies.backlog.repropose_days
+
+Days an initiative the PM proposed, and a trusted human has not approved, is left out of the next proposals. Default 7.
+
+- Type: `integer`
+- Optional
+- Default: `7`
+- Minimum 1
+- Maximum 365
+
 ### policies.notify_handoff
 
 Have an agent tell a human in a direct message in chat when work lands on them: a ticket it hands back for their review (the ticket stays the agent's), a blocked ticket given to them (a PM that cannot unblock it, for example), or a pull request it opens for their review. The message leads with the agent's own words for the human from its hand-back, whole, then says what is needed and links the pull requests and the ticket they are for. One agent's messages to one human are batched (pipeline.notify.debounce_seconds), and a review notice waits for the checks on its pull requests' heads to pass (only the required ones, when the repository requires any): nothing is sent when they fail. While a peer reviews an agent's pull request (policies.review.peers and policies.review.paths), its review notice waits for the approval of each peer asked, then names the peers who approved it, links the last review and lists the review threads still open. Nothing is sent while more work of the agent on the same ticket or pull request is queued or running: the round that finishes last tells the human. A ticket whose work is tied to a chat thread of the agent with that human is told as a reply in that thread instead, and nothing is sent for a round that put nothing new in front of them. A human with no identities.chat is sent nothing, and the office logs it. Default on.

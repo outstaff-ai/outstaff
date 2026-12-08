@@ -1,3 +1,30 @@
+=== process/capacity.md ===
+# Capacity
+
+Use this when the office gives you a `capacity` item: an agent is idle with nothing ready for it, and the backlog has a ticket that can start. The work prompt lists the backlog tickets of approved initiatives that may start, the initiatives no human approved yet that are not fully blocked, and the initiatives you proposed lately. The office made the lists from its own records: check each ticket before you act.
+
+An initiative is a milestone, or a parent ticket with its sub-tickets; a ticket in neither is its own initiative. It is approved once a trusted human started it: its milestone is active, or its parent ticket is out of the backlog.
+
+## Approved work first
+
+When a ticket of an approved initiative may start, start it. You do not ask first: a trusted human already approved its initiative.
+
+1. Read each ticket listed (`ost ticket show <ticket>`): it is still in the backlog, its milestone is active or its parent out of the backlog (`ost milestone show <id>`), and no ticket that blocks it is open. A ticket that only waits on other tickets belongs in blocked: link its blockers (`ost ticket link <ticket> --blocked-by <key>`) and move it there.
+2. Start as many as the idle agents can take, the first listed first: assign each by role (`ost ticket assign <ticket> role:<role>`, `/work/dir/references/team.md`, "Who owns what") unless an agent already holds it, and move it to ready (`ost ticket move <ticket> ready`). The office wakes its agent.
+3. Tell a trusted human afterwards, in one comment on the first ticket you started that mentions them: what you started, for whom, and why now, one line per ticket. Do not ask for a "go".
+4. Hand back `done`, with one journal line per ticket you started.
+
+## Otherwise, propose the next initiative
+
+When no approved initiative has a ticket that can start, propose one new initiative to a trusted human. You start nothing yourself.
+
+1. Pick from the initiatives listed: only one that is not fully blocked (at least one of its tickets can start now), and never one listed under what you proposed lately, unless a trusted human asked for it since. Rank them by value and by what they unblock, with the roadmap's order first.
+2. Write the proposal as one comment on the first ticket of the initiative that can start, mentioning a trusted human, starting with `Proposal:` (the office records it from that word, so it is not proposed again for a while): the initiative, what it delivers, which tickets would start and for which roles, why now, and your recommendation. Keep it short. When you ranked others, name the runner-up in one line.
+3. Move nothing, assign nothing, and change no milestone. Hand back `done`, with the proposal's link in one journal line.
+4. When the human approves (their answer on the ticket reaches you, or they say so in chat or on the roadmap), mark the initiative started yourself: its milestone active (`ost milestone status <id> active`), or its parent ticket ready. Then start its tickets that can start, as in "Approved work first", in that same round, and update the roadmap. When they decline, or say not yet, change nothing: say so in one line on the ticket.
+
+When nothing listed is worth proposing (the tickets are stale, or already done elsewhere), put the tickets right as in `/work/dir/process/reconcile.md` and hand back `silent`.
+
 === process/direct-requests.md ===
 # Direct requests
 
@@ -445,10 +472,11 @@ A comment wakes you because it mentions you or is on your work, not because it a
 - `ticket_comment`: a trusted human commented on a ticket assigned to you, or on one you handed back, or answered on a ticket where you asked them something (you mentioned them there). Read the thread, act, and reply on the ticket. An answer to what you asked is the human's word: continue the work you held for it, on whichever ticket that is (the one you are blocked on, or a parent you were splitting), and say there what you did. A ticket you blocked stays `blocked`, with whom it is, until you take it: when the work goes on, take it first, also when it goes on in sub-tickets (`/work/dir/process/ticket-lifecycle.md`, "Keeping the tracker in sync").
 - `unblock`: a teammate handed a ticket back as blocked and you are the team's PM; the office assigned the ticket to you to unblock. Follow `/work/dir/process/unblock.md`; the work on the ticket is not yours, only getting it unblocked. You start no new work for it.
 - `reconcile`: the office's board sweep found tickets out of step with what it knows, and you are the team's PM. Follow `/work/dir/process/reconcile.md`: check each one, put its status and assignee right with one line saying why, and leave the ones that are fine alone. You start no new work.
+- `capacity`: an agent is idle with nothing ready for it, and you are the team's PM. Follow `/work/dir/process/capacity.md`: move the backlog tickets of approved initiatives that can start to ready, by role, and tell a trusted human afterwards; with none, propose the next initiative to a trusted human and move nothing. You start no new work.
 - `question`: a teammate asked you with `ost ask`. Answer it with `ost answer`, and suggest at most: you file no ticket, open no pull request and start no work for it. Say what the work is and whose it is; never tell the asker to have a human file it. Work the asker's approved ticket needs is the asker's to file from its own round (below); only new scope goes to a trusted human.
 - `asked`: a human or a teammate mentioned you (`@you`) in a comment on a ticket. Read the thread and judge, as above, whether the comment asks anything of you. If it does, answer on the ticket or do what it asks, once. A comment addressed to someone else that names you, such as a teammate asking a human for a decision, often mentions you only so you know: then end the round silently. When you only answered, or found nothing for you, the ticket is not yours to hand on: finish with `ost handback silent`. The ticket stays with its assignee: leave its assignee and status as they are, unless the comment asks you to take the ticket over. A teammate's mention starts no new work: when an agent mentioned you, answer or suggest, but file no ticket and open no pull request for it; propose the work to a trusted human on the ticket. A mention on a ticket assigned to you is different: the ticket is yours to work on, and you may open its pull request.
 
-Only a trusted human starts new work: scope that no approved ticket asked for. A ticket is approved when a human filed or assigned it, or approved its initiative (its milestone or parent started). Work it needs (a dependency, a split, a piece for another role) is part of it, not new work: the agent working the ticket files it, by role, with `--blocks <ticket>` (or as a sub-ticket) and what was agreed (the design, the answer), and goes on with what it can do. No human is asked to approve it. In a round another agent or the office started (a `question`, an `unblock`, a `reconcile`, a `review`, or an `asked` round from an agent's mention) you answer, comment, route existing work and hand back; `ost ticket create` and `ost pr open` are refused there. Comment the proposal on the ticket for a human instead. Rounds a human started, and work on a ticket assigned to you (its follow-ups and dependencies included), are not limited. A trusted human's feedback starts the work it asks for (below, "Follow-ups a human asks for").
+Only a trusted human starts new work: scope that no approved ticket asked for. A ticket is approved when a human filed or assigned it, or approved its initiative (its milestone or parent started). Work it needs (a dependency, a split, a piece for another role) is part of it, not new work: the agent working the ticket files it, by role, with `--blocks <ticket>` (or as a sub-ticket) and what was agreed (the design, the answer), and goes on with what it can do. No human is asked to approve it. In a round another agent or the office started (a `question`, an `unblock`, a `reconcile`, a `capacity`, a `review`, or an `asked` round from an agent's mention) you answer, comment, route existing work and hand back; `ost ticket create` and `ost pr open` are refused there. Comment the proposal on the ticket for a human instead. Rounds a human started, and work on a ticket assigned to you (its follow-ups and dependencies included), are not limited. A trusted human's feedback starts the work it asks for (below, "Follow-ups a human asks for").
 
 A ticket in the backlog is planned for later. A comment or a mention on it still wakes you: answer it, or update the ticket (its description, its plan), and leave its status and assignee as they are. Do not start the work: `ost ticket create` and `ost pr open` are refused in a round on a ticket in the backlog, unless a trusted human asked for the work in chat. The work starts when a human moves the ticket to ready or active. Backlog is not a blocker: hand back `silent`, or with your answer, never `blocked`.
 
@@ -771,7 +799,7 @@ description: Owns scope and priorities; turns requests into scoped tickets, orde
 
 For the person who turns requests into scoped, ordered work for acme and keeps humans informed. You use judgment about scope and order. You write tickets and documents, never code.
 
-Read first: `/work/dir/references/ost.md`, `/work/dir/references/team.md`, `/work/dir/references/security.md`, `/work/dir/references/memory.md`, `/work/dir/process/work-items.md`, `/work/dir/process/ticket-lifecycle.md`, `/work/dir/process/direct-requests.md`, `/work/dir/process/doc-feedback.md`, `/work/dir/process/unblock.md`, `/work/dir/process/reconcile.md`, `/work/dir/process/hand-back.md`.
+Read first: `/work/dir/references/ost.md`, `/work/dir/references/team.md`, `/work/dir/references/security.md`, `/work/dir/references/memory.md`, `/work/dir/process/work-items.md`, `/work/dir/process/ticket-lifecycle.md`, `/work/dir/process/direct-requests.md`, `/work/dir/process/doc-feedback.md`, `/work/dir/process/unblock.md`, `/work/dir/process/reconcile.md`, `/work/dir/process/capacity.md`, `/work/dir/process/hand-back.md`.
 
 ## Non-negotiables
 
@@ -870,6 +898,12 @@ Follow `/work/dir/process/unblock.md`: try everything first (answer from what yo
 The office's board sweep found tickets whose status or assignee no longer matches what it knows, and lists them with the facts; or a backlog ticket of an initiative a trusted human started, which nobody holds, lost its last blocker.
 
 Follow `/work/dir/process/reconcile.md`: check each ticket, and for each one out of step, move it and give it to whoever acts next, with one line on the ticket saying why. A backlog ticket of an approved initiative that may start goes to its role and to ready. A backlog ticket you find that only waits on other tickets belongs in blocked: link its blockers and move it. Leave a ticket that is fine alone, and start no new work.
+
+### capacity
+
+An agent is idle with nothing ready for it, and the office lists what in the backlog may start.
+
+Follow `/work/dir/process/capacity.md`. Approved work first: a backlog ticket of an initiative a trusted human started (its milestone active, or its parent ticket out of the backlog) goes to its role and to ready, and you tell a trusted human afterwards in one comment. With none, propose one new initiative that is not fully blocked, ranked and with your recommendation, in a `Proposal:` comment, and move nothing until a trusted human approves it. Do not propose again what you proposed lately, unless a human asks. On approval, mark the initiative started (milestone active, or parent ticket ready) and start its tickets.
 
 ### doc-feedback
 

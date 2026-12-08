@@ -47,7 +47,8 @@ async function madeTickets(
 }
 
 // Answering comments on a document, or a question on a ticket someone else has, changes nothing on the ticket.
-// Trying to unblock a ticket is not a hand-back on it either, nor the PM's round on a milestone its closing finished:
+// Trying to unblock a ticket is not a hand-back on it either, nor the PM's round on a milestone its closing finished,
+// or on the backlog when the team has capacity:
 // the ticket stays as it is.
 export const NOT_ON_TICKET = new Set([
   "doc_feedback",
@@ -55,6 +56,7 @@ export const NOT_ON_TICKET = new Set([
   "unblock",
   "milestone",
   "reconcile",
+  "capacity",
 ]);
 
 /** The hand-back's status: the item's, except a silent finish, which leaves the item done and the ticket alone. */

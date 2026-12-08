@@ -53,22 +53,21 @@ export function requireOffice(env: AgentEnv): OfficeClient {
  * What started the round when another agent did: a teammate's question (`ost ask`), an unblock, an agent's mention, a
  * teammate's pull request to review.
  */
+const STARTED_BY_AGENT: Record<string, string> = {
+  review: "a review of a teammate's pull request",
+  re_review: "a review of a teammate's pull request",
+  question: "a teammate's question",
+  unblock: "an unblock, started by a teammate's blocked hand-back",
+  reconcile: "the office's sweep of the board",
+  capacity: "the office's look at the backlog when the team has capacity",
+};
+
 function startedByAgent(round: Round): string | undefined {
-  switch (round.kind) {
-    case "review":
-    case "re_review":
-      return "a review of a teammate's pull request";
-    case "question":
-      return "a teammate's question";
-    case "unblock":
-      return "an unblock, started by a teammate's blocked hand-back";
-    case "reconcile":
-      return "the office's sweep of the board";
-    case "asked":
-      return round.trigger === "human" ? undefined : "a teammate's mention";
-    default:
-      return undefined;
+  if (round.kind === "asked") {
+    return round.trigger === "human" ? undefined : "a teammate's mention";
   }
+
+  return STARTED_BY_AGENT[round.kind];
 }
 
 /**

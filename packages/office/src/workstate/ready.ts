@@ -7,7 +7,15 @@ import type { ReadyTicket, TicketRecord } from "./types.js";
  * Items that do not count as working on a ticket: answering a question on it, trying to unblock it, the PM's round on
  * the milestone it finished, a peer's review or re-review of its pull request.
  */
-const NOT_WORK = new Set(["asked", "unblock", "milestone", "reconcile", ...PEER_REVIEW_KINDS]);
+const NOT_WORK = new Set([
+  "asked",
+  "unblock",
+  "milestone",
+  "reconcile",
+  "capacity",
+  ...PEER_REVIEW_KINDS,
+]);
+
 const OPEN = new Set(["queued", "active", "waiting", "blocked"]);
 
 export const pickupKey = (person: string, ticket: string): string => `${person}\n${ticket}`;

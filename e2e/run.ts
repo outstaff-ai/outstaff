@@ -482,9 +482,10 @@ policies:
   # A merge with no checks on its merge commit closes its ticket after 3 seconds instead of 5 minutes, finished checks
   # pass after 3 seconds with no new one instead of 2 minutes, and a check still running after a minute fails it.
   merge_checks: { wait_for_start_minutes: 0.05, timeout_minutes: 1, settle_minutes: 0.05 }
-  # No peer review until its own step, the last: mira, the architect sam's pull requests would go to, runs no agent
-  # before it.
+  # No peer review until its own step: mira, the architect sam's pull requests would go to, runs no agent before it.
   review: { peers: {} }
+  # No capacity wakes of the PM until their own step, the last (decision 0032): agents go idle all through the run.
+  backlog: { capacity: false }
 `;
 
 /**
@@ -3028,6 +3029,7 @@ async function main() {
   await keepsWhatATeammateTaught();
   await answeredInMentionOneRound();
   await peerReviewsPullRequest();
+  await capacityWakesPm();
 
   log(`all steps passed in ${((Date.now() - started) / 1000).toFixed(0)}s`);
 }
@@ -6384,7 +6386,7 @@ const BY_PATH = `\n  review:\n    paths:\n      "infra/**": [devops]`;
  * refused a change to the pull request, and requests one change with her own GitHub App; she leaves the ticket alone.
  * Her review wakes sam, who fixes it, pushes and answers. The push and the answer wake mira again with a re_review
  * item, and she approves the new head. Her approval, with text, wakes sam once more; that push does not wake her
- * again, as she approved. Last in the run: mira's agent starts only here, and what the earlier steps gave her
+ * again, as she approved. Late in the run: mira's agent starts only here, and what the earlier steps gave her
  * (tickets by role, questions to the architect, the re-review of a closed pull request) is canceled first, so the
  * review is all she does.
  *
@@ -6684,6 +6686,151 @@ async function peerReviewsPullRequest() {
 
   step(
     `peer review: sam opened #${opened.number} for ${key}, changing ${GIFT_CARDS_DEPLOY} too -> the office woke mira, the architect (sam is the only developer), with a review item, and otto, the devops, with one for ${GIFT_CARDS_DEPLOY} only -> otto approved those files; no message while mira's request for changes stood -> she was refused a change and requested one with her own App -> sam fixed it and answered -> the office woke her with a re_review item and she approved the new head -> sam's next push did not wake her again -> only then was the human told, approved by otto and mira`,
+  );
+}
+
+/** The team file's `backlog: { capacity: false }`, in the flow or the block layout the CLI writes it in. */
+const CAPACITY_OFF =
+  /\n\s*backlog:\s*(?:\{\s*capacity:\s*false\s*\}|\n\s+capacity:\s*false)[ \t]*(?=\n)/;
+
+/** How many capacity rounds the office queued for pia, the PM. */
+const capacityWakes = () => piaWakes().filter((k) => k === "capacity").length;
+
+/**
+ * Files a backlog ticket in a new milestone of that status, unassigned. Its round, once started, blocks on a human
+ * (`blocked:`), so the developer's round ends at once, and the PM gives the ticket to the human.
+ */
+async function backlogInMilestone(milestone: string, status: string, title: string) {
+  const { id } = await stub("POST", "/_test/initiatives", { title: milestone, status });
+  const { key } = await stub("POST", "/_test/tickets", {
+    title,
+    description: `blocked: the ${title.toLowerCase()} rules from a human`,
+    status: "Backlog",
+    initiative: id,
+  });
+
+  return { id, key: key as string };
+}
+
+/** Waits until the ticket moved out of the backlog to ready as pia and sam started it, and returns it. */
+const startedByPia = (key: string) =>
+  until(`${key} moved to ready by pia and started by sam`, (s) => {
+    const moves = ticketOf(s, key).moves.map((m: Json) => `${m.by}:${m.from}>${m.to}`);
+    return moves.includes("pia:Backlog>Ready") && moves.includes("sam:Ready>In Progress")
+      ? ticketOf(s, key)
+      : undefined;
+  });
+
+/** Waits until sam's round on the ticket handed it back blocked and the PM's unblock round gave it to the human. */
+const withTheHuman = (key: string) =>
+  until(`${key} blocked by sam and given to the human by pia`, (s) =>
+    ticketOf(s, key).assignee === "ada.admin" && idle(s) ? true : undefined,
+  );
+
+/**
+ * 21. capacity (decision 0032): with `policies.backlog.capacity` on, an agent that worked and goes idle with nothing
+ * ready wakes the PM once, with the backlog. The backlog is emptied first, then holds one ticket of the active milestone
+ * Loyalty points and one of the planned milestone Wish lists, both unassigned. The restart notices the idle team: pia
+ * starts the Loyalty points ticket for sam (role developer) without asking. When sam's round on it ends, he is idle
+ * again: pia, with no approved work left, proposes Wish lists to the human on its ticket with a `Proposal:` comment
+ * and moves nothing. sam works another ticket and goes idle once more: nothing wakes her, as she proposed Wish lists
+ * within `repropose_days`. The human approves on the ticket: pia makes the milestone active and starts its ticket.
+ */
+async function capacityWakesPm() {
+  for (const t of (await state()).tickets.filter((x: Json) => x.status === "Backlog")) {
+    await stub("POST", `/_test/tickets/${t.key}/move`, { to: "Canceled" });
+  }
+
+  const loyalty = await backlogInMilestone("Loyalty points", "active", "Show the points balance");
+  const wishes = await backlogInMilestone("Wish lists", "planned", "Save a wish list");
+  await officePolledTwice(`${loyalty.key} and ${wishes.key} filed`);
+  const before = capacityWakes();
+  await restartOfficeWith("with capacity wakes of the PM", (text) => {
+    if (!CAPACITY_OFF.test(text)) {
+      throw new Error(`The team file does not turn capacity wakes off:\n${text}`);
+    }
+
+    return text.replace(CAPACITY_OFF, "\n  backlog: { capacity: true }");
+  });
+
+  // The idle team after the restart: pia starts the ticket of the active milestone, and sam's round on it blocks.
+  await startedByPia(loyalty.key);
+  await withTheHuman(loyalty.key);
+
+  // sam's round ended: idle with nothing ready, so pia is woken again, and proposes Wish lists.
+  const proposal = await until(`pia's proposal of Wish lists on ${wishes.key}`, (s) =>
+    ticketOf(s, wishes.key).comments.find(
+      (c: Json) => c.author === "pia" && c.body.startsWith("Proposal:"),
+    ),
+  );
+
+  assertEq(
+    proposal.body.includes("@ada-admin") && proposal.body.includes("Wish lists"),
+    true,
+    `the proposal names Wish lists and asks the human: ${proposal.body}`,
+  );
+
+  await agentIdle();
+  await officePolledTwice(`${wishes.key}: the proposal`);
+  assertEq(
+    capacityWakes() - before,
+    2,
+    "pia was woken twice for capacity: once to start, once to propose",
+  );
+
+  const proposed = ticketOf(await state(), wishes.key);
+  assertEq(
+    proposed.status,
+    "Backlog",
+    `${wishes.key} stays in the backlog until the human approves`,
+  );
+
+  assertSame(proposed.moves, [], `pia moved nothing on ${wishes.key}`);
+
+  // sam works once more and goes idle: Wish lists was proposed lately and not approved, so nothing wakes pia.
+  const { key: other } = await stub("POST", "/_test/tickets", {
+    title: "Show the points history",
+    description: "blocked: the points history rules from a human",
+    assignee: "sam",
+  });
+
+  await withTheHuman(other);
+  await officePolledTwice(`${other} given to the human`);
+  assertEq(
+    capacityWakes() - before,
+    2,
+    "no capacity wake after sam's next round: Wish lists is not proposed again",
+  );
+
+  await stub("POST", `/_test/tickets/${wishes.key}/comment`, {
+    body: "Approved: start Wish lists.",
+  });
+
+  await startedByPia(wishes.key);
+  const after = await state();
+  assertEq(
+    after.initiatives.find((i: Json) => i.id === wishes.id)?.status,
+    "active",
+    "pia made Wish lists active on the human's approval",
+  );
+
+  await withTheHuman(wishes.key);
+  await officePolledTwice(`${wishes.key} given to the human`);
+  const done = await state();
+  assertEq(
+    ticketOf(done, wishes.key).comments.filter((c: Json) => c.body.startsWith("Proposal:")).length,
+    1,
+    "Wish lists was proposed once",
+  );
+
+  assertEq(
+    capacityWakes() - before,
+    2,
+    "nothing left in the backlog: no capacity wake after the approval",
+  );
+
+  step(
+    `capacity: an idle team, the backlog holding ${loyalty.key} (Loyalty points, active) and ${wishes.key} (Wish lists, planned) -> pia started ${loyalty.key} for sam -> sam idle again -> pia proposed Wish lists on ${wishes.key}, moved nothing -> sam idle once more: no new proposal -> the human approved -> pia made Wish lists active and started ${wishes.key}`,
   );
 }
 

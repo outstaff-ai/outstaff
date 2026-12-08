@@ -8,7 +8,7 @@ How to read it:
 - A merge re-checks the repository's other open pull requests and raises `pr.conflicted`, `pr.behind_base` or `pr.base_merged` for every pull request the merge changed something under; those rows say derived.
 - A change to the policies that changes a decision changes this file: review the difference like any other.
 
-**91 events** (5 derived from merges).
+**93 events** (5 derived from merges).
 
 ## A stacked pull request series merges
 
@@ -191,9 +191,16 @@ How to read it:
 | 90 | `ticket.unblocked` ACME-223 by workstate | (drop: no policy matched) |
 | 91 | `ticket.unblocked` ACME-224 by workstate | move ACME-224 to ready (for noor)<br>wake noor (assigned): _ACME-220, which blocked ACME-224, is closed, and no other ticket blocks it: ACME-224 is ready again. Work on it the way the repository asks._ |
 
+## The team has capacity: the PM looks at the backlog
+
+| # | Event | Decisions |
+| - | - | - |
+| 92 | `agent.idle` ACME-230 by sam | wake priya (capacity): _The team has capacity: sam is idle and nothing is ready for it. Look at the backlog as `process/capacity.md` says.<br>Backlog tickets of approved initiatives that may start now:<br>- ACME-230: Show the gift card balance (milestone Checkout (7), nobody holds it)<br>Initiatives no human approved yet that are not fully blocked (their tickets that may start):<br>- milestone Wish lists (8): ACME-240<br>What you proposed lately (do not propose these again unless a human asks):<br>none<br>When some may start, assign each by role and move it to ready, then tell a trusted human in one comment what started and why. With none, propose the next initiative to a trusted human in one `Proposal:` comment, and move nothing._ |
+| 93 | `agent.idle` ACME-240 by noor | wake priya (capacity): _The team has capacity: noor is idle and nothing is ready for it. Look at the backlog as `process/capacity.md` says.<br>Backlog tickets of approved initiatives that may start now:<br>none<br>Initiatives no human approved yet that are not fully blocked (their tickets that may start):<br>- milestone Wish lists (8): ACME-240<br>What you proposed lately (do not propose these again unless a human asks):<br>none<br>When some may start, assign each by role and move it to ready, then tell a trusted human in one comment what started and why. With none, propose the next initiative to a trusted human in one `Proposal:` comment, and move nothing._ |
+
 ## Coalescing
 
-The pipeline's 50 wakes become 46 runs when wakes for the same person and subject within the window are folded together.
+The pipeline's 52 wakes become 48 runs when wakes for the same person and subject within the window are folded together.
 
 - sam, review_feedback on pr acme-example/shop#60: 3 events (replay:s3-changes, replay:s3-comment-1, replay:s3-comment-2)
 - kofi, assigned on ticket ACME-195: 2 events (replay:s13-answer, replay:s13-assigned); the assigned wake won over asked
