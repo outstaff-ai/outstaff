@@ -585,7 +585,7 @@ describe("chat relay", () => {
       // A message of several lines stays one item of the list: its later lines are indented under it.
       expect(text).toMatch(/\(agent\): On it\.\n {2}Filters next\./);
       expect(text).toContain(
-        `Your current work, one line per ticket or pull request:\n1. [ACME-9 Old work](${tracker.links.issue("ACME-9")}) (running)`,
+        `Your current work, one line per ticket or pull request. An item that waits says why, as the office recorded it: a blocked item holds up nothing behind it, so when asked about one, give that reason, never guess:\n1. [ACME-9 Old work](${tracker.links.issue("ACME-9")}) (running)`,
       );
 
       expect(text).toContain("Their state:\nTicket ACME-9 (active): Old work");

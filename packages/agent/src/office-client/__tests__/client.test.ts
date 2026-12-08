@@ -1,7 +1,11 @@
 import { PROTOCOL_VERSION } from "@outstaff/protocol";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createOfficeConnection } from "#/office-client/client.js";
-import type { OfficeConnection, ManualClientClock } from "#/office-client/types.js";
+import type {
+  ManualClientClock,
+  OfficeConnection,
+  OfficeConnectionOptions,
+} from "#/office-client/types.js";
 import { FakeSocket, createManualClock } from "./testing.js";
 
 describe("office connection", () => {
@@ -9,7 +13,9 @@ describe("office connection", () => {
   let sockets: FakeSocket[];
   let conn: OfficeConnection;
 
-  const make = (extra: { random?: () => number; requestTimeoutMs?: number } = {}) => {
+  const make = (
+    extra: Partial<Pick<OfficeConnectionOptions, "random" | "requestTimeoutMs" | "start">> = {},
+  ) => {
     conn = createOfficeConnection({
       url: "ws://office.test/agent",
       person: "ada",
@@ -59,6 +65,14 @@ describe("office connection", () => {
     current().welcome();
     await conn.whenConnected();
     expect(conn.state()).toBe("connected");
+  });
+
+  it("says in its hello how the agent's process started", async () => {
+    const start = { at: "2030-01-01T10:00:00.000Z", deployment: "d1" };
+    make({ start });
+    conn.start();
+    current().open();
+    expect(current().sentOf("hello")[0]?.payload).toMatchObject({ start });
   });
 
   it("names its running items in the hello after a reconnect, and stops beating for one the office dropped", async () => {

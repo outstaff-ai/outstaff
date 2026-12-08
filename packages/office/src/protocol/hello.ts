@@ -52,7 +52,7 @@ export async function handleHello(
   }
 
   // Before this connection is the person's, so nothing is offered on it until the office's view matches the agent's.
-  const resume = await source.reconcile(person, m.payload.running);
+  const resume = await source.reconcile(person, m.payload.running, m.payload.start);
   const old = conns.get(person);
   c.person = person;
   conns.set(person, c);

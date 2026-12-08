@@ -5,7 +5,7 @@ import { lessonCheckSchema, offerContextSchema } from "#/schemas/feedback.js";
 import { itemId, message, text } from "#/schemas/fields.js";
 import { usageWindowSchema } from "#/schemas/team.js";
 import { runUsageReportSchema } from "#/schemas/usage.js";
-import { queuedReportSchema } from "#/schemas/work.js";
+import { agentStartSchema, queuedReportSchema } from "#/schemas/work.js";
 
 export const sessionMessages = [
   message(
@@ -20,6 +20,11 @@ export const sessionMessages = [
         .max(50)
         .describe(
           "Ids of the accepted items this agent is still running, empty after a start. The office requeues every other item it has active for the person: an offer the agent never took, or a run it no longer has.",
+        ),
+      start: agentStartSchema
+        .optional()
+        .describe(
+          "The agent process this connection comes from; every agent sends it. Left out by a connection that is no agent process, such as `ost doctor` checking the token, which the office then counts as no start.",
         ),
     }),
   ),

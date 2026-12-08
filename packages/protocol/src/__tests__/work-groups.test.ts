@@ -64,6 +64,19 @@ describe("work groups", () => {
     ]);
   });
 
+  it("says why an item waits, so a blocked item is not taken for one held up by the queue", () => {
+    const why = "my runs were lost 3 times in a row (out of memory); it waits for a retry";
+    const [line] = formatWorkGroups(groupWork([{ ...ticket, status: "blocked", why }]), url);
+    expect(line).toBe(
+      `1. [ACME-43 core.pubsub for events and RPC](${url("ACME-43")}) (blocked: ${why})`,
+    );
+
+    const held = { ...ticket, why: "retried after 10:05 UTC, after a lost run" };
+    expect(formatWorkGroups(groupWork([held]), url)[0]).toContain(
+      "(queued: retried after 10:05 UTC, after a lost run)",
+    );
+  });
+
   it("numbers one line per piece of work, in order", () => {
     const other = { id: "w9", title: "Fix footer", status: "queued", ticketKey: "ACME-44" };
     const lines = formatWorkGroups(groupWork([review, other, ticket]), url);

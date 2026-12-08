@@ -8,6 +8,7 @@ import type {
   SecretSource,
   TeamConfig,
 } from "@outstaff/core";
+import type { AgentStart } from "@outstaff/protocol";
 import type { ClientClock, OfficeConnection } from "#/office-client/index.js";
 import type { ClonedRepo, SyncRepositoriesOptions, Workspaces } from "#/repos/index.js";
 import type { Sweeper } from "#/sweep/index.js";
@@ -36,6 +37,9 @@ export interface StartupOptions {
   /** The folder the team's ejected catalog (`catalog.path`) is relative to. Default `/opt/outstaff/team/.outstaff`. */
   teamDir?: string;
   agentVersion: string;
+
+  /** How this process started, sent in every `hello` (the runner sets it). */
+  start?: AgentStart | undefined;
 
   /** Defaults to `envSecretSource(env)`. */
   secrets?: SecretSource;

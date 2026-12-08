@@ -1,6 +1,8 @@
 import type { Logger, TeamConfig } from "@outstaff/core";
 import type { NewWorkItem, Run, Store, WorkItem } from "#/store/types.js";
 import type { Clock } from "#/types.js";
+import type { AgentStart } from "@outstaff/protocol";
+import type { LostRunPolicy, LostSummary } from "./lost.types.js";
 import type { MoveTarget, RunBlock, UsageWindow } from "./policy.types.js";
 
 export interface UsageSource {
@@ -10,7 +12,14 @@ export interface UsageSource {
 
 export interface SchedulerOptions {
   store: Store;
-  team: Pick<TeamConfig, "policies"> & Partial<Pick<TeamConfig, "scheduler">>;
+  team: Pick<TeamConfig, "policies"> & {
+    scheduler?:
+      | {
+          stale_run_after_minutes?: number | undefined;
+          lost_runs?: Partial<LostRunPolicy> | undefined;
+        }
+      | undefined;
+  };
   clock: Clock;
   logger?: Logger;
   usage?: UsageSource;
@@ -23,6 +32,12 @@ export interface SchedulerOptions {
 
   /** A queued item held for coalescing can be offered now; the person is told there is work. */
   onReleased?: (person: string) => void;
+
+  /**
+   * Whether an item blocked for lost runs may be retried by itself: its ticket is still open and the agent's. Default
+   * always.
+   */
+  stillTheirs?: (item: WorkItem) => Promise<boolean>;
 
   /**
    * The start-time check: why a queued item must not start any more (its ticket was closed after it was queued), or
@@ -93,17 +108,23 @@ export type StartResult = { started: true; item: WorkItem; run: Run } | NotStart
 export interface BlockNotice {
   item: WorkItem;
   reason: string;
-  code: "loop_guard" | "stale" | "failures" | "manual";
+  code: "loop_guard" | "lost" | "failures" | "manual";
+
+  /** Set for a block for lost runs (`lost`): what the human is told. */
+  lost?: LostSummary;
 }
 
 export interface TickResult {
-  /** Stale items sent back to the queue for their one retry. */
+  /**
+   * Items sent back to the queue: a stale offer, a lost run waiting for its backoff, and an item blocked for lost runs
+   * that the quiet period retried.
+   */
   retried: WorkItem[];
 
   /** Failed items whose backoff ran out; they can be offered again. */
   released: WorkItem[];
 
-  /** Items the tick blocked: stale twice, or tripped by the loop guard. */
+  /** Items the tick blocked: their runs lost too often in a row, or tripped by the loop guard. */
   blocked: BlockNotice[];
 }
 
@@ -118,7 +139,7 @@ export interface FinishInput {
 export interface AbandonResult {
   item: WorkItem;
 
-  /** Set when the agent lost the item's run a second time in a row (or after a stale one), which blocked it. */
+  /** Set when the loss was the `scheduler.lost_runs.max_losses`-th in a row, which blocked the item for lost runs. */
   blocked?: BlockNotice;
 }
 
@@ -170,11 +191,17 @@ export interface Scheduler {
 
   /**
    * The agent is not running an item the office has active: an offer it never took, or a run it lost. The open run,
-   * if any, ends as `abandoned` with the reason, and the item goes back to the queue with its session and journal.
-   * A run lost right after another lost or stale one blocks the item instead, like a second stale run. Null when the
-   * item is not active.
+   * if any, ends as `abandoned` with the reason, and the item goes back to the queue with its session and journal,
+   * after the backoff of `scheduler.lost_runs`; the `max_losses`-th lost run in a row blocks it for lost runs instead.
+   * Null when the item is not active.
    */
   abandon(itemId: string, reason: string): Promise<AbandonResult | null>;
+
+  /**
+   * The person's agent connected (`hello.start`): the start is recorded once per process, and the items blocked for
+   * lost runs under another deployment of its container are retried. Returns the items retried.
+   */
+  agentStarted(person: string, start: AgentStart): Promise<WorkItem[]>;
 
   /** Records activity so the item is not considered stale. */
   heartbeat(itemId: string): Promise<void>;

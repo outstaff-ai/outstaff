@@ -1,6 +1,7 @@
 import { silentLogger, type DoctorCheck, type Logger } from "@outstaff/core";
 import type { PreparedAgent } from "#/runner/startup.types.js";
 import { actsCheck } from "./acts.js";
+import { restartsCheck, type UncleanExit } from "#/lifecycle/index.js";
 import { diskCheck } from "./disk.js";
 import { networkChecks } from "./network.js";
 import { repoChecks } from "./repos.js";
@@ -20,6 +21,7 @@ export async function startupChecks(input: StartupChecksInput): Promise<DoctorCh
     ...repoChecks(input.repositories),
     ...(await networkChecks(input, input.team, input.person, true)),
     await diskCheck(input.home, input.volume, input.homeBreakdown),
+    ...(input.exits ? [restartsCheck(input.exits, new Date())] : []),
   ];
 }
 
@@ -50,6 +52,7 @@ export function reportAgentChecks(
   env: NodeJS.ProcessEnv,
   home: string,
   log?: Logger,
+  exits?: readonly UncleanExit[],
 ): Promise<void> {
   const person = agent.team.people.find((p) => p.handle === agent.person)!;
   return reportStartupChecks(
@@ -62,6 +65,7 @@ export function reportAgentChecks(
       ports: agent.env,
       repositories: agent.env.repositories,
       homeBreakdown: agent.homeSpace?.breakdown,
+      exits,
     },
     (checks) => agent.connection.doctorReport(checks),
     log,

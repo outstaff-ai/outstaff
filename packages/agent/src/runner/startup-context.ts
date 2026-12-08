@@ -17,6 +17,7 @@ export function officeConnection(opts: StartupOptions): OfficeConnection {
       person: present(opts.env, "OUTSTAFF_PERSON"),
       token: (opts.secrets ?? envSecretSource(opts.env)).require("OUTSTAFF_AGENT_TOKEN"),
       agentVersion: opts.agentVersion,
+      ...(opts.start ? { start: opts.start } : {}),
       ...(opts.log ? { logger: opts.log } : {}),
     })
   );

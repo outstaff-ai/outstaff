@@ -1,4 +1,5 @@
 import type {
+  AgentStart,
   QueuedAct,
   QueuedReport,
   AnswerState,
@@ -34,9 +35,10 @@ export interface WorkSource {
 
   /**
    * Reconciles the items the office has active for the person with the ones the agent says it runs (`hello.running`):
-   * any other active item goes back to the queue. Returns the ids the agent carries on with (`welcome.resume`).
+   * any other active item goes back to the queue. The agent's start (`hello.start`) is recorded first. Returns the ids
+   * the agent carries on with (`welcome.resume`).
    */
-  reconcile(person: string, running: string[]): Promise<string[]>;
+  reconcile(person: string, running: string[], start?: AgentStart): Promise<string[]>;
 
   /** Takes the next queued item for the person, or nothing when they are busy or the queue is empty. */
   next(person: string): Promise<Offer | undefined>;

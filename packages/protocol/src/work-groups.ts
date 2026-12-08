@@ -95,12 +95,20 @@ export function formatWorkGroupHead(
   return isPrHead(g) ? link(prHeadText(g), g.prUrl) : link(g.title, g.prUrl);
 }
 
-/** What one item adds to its group's state list: a follow-up names what it does, queued work adds nothing. */
+/**
+ * What one item adds to its group's state list: a follow-up names what it does, queued work adds nothing, and an item
+ * that waits says why, as the office recorded it.
+ */
 function itemState(g: WorkGroup, i: WorkSummary): string[] {
   const status = STATUS[i.status] ?? i.status;
   const what = i.kind ? WHAT[i.kind] : undefined;
   if (what) {
-    return [`${status}: ${what}${isPrHead(g) ? "" : ` on ${link(prLabel(g), g.prUrl)}`}`];
+    const on = isPrHead(g) ? "" : ` on ${link(prLabel(g), g.prUrl)}`;
+    return [`${status}: ${what}${on}${i.why ? `, ${i.why}` : ""}`];
+  }
+
+  if (i.why) {
+    return [`${status}: ${i.why}`];
   }
 
   return status === "queued" ? [] : [status];

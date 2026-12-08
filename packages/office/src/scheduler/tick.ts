@@ -1,47 +1,40 @@
 import type { WorkItem } from "#/store/types.js";
 import type { SchedulerDeps } from "./checks.types.js";
-import { staleVerdict, trailingStale } from "./policy.js";
+import { loseRun, sweepLost } from "./lost.js";
+import { isStale } from "./policy.js";
 import type { TickResult } from "./types.js";
 
 const minutesOf = (ms: number) => Math.round(ms / 60_000);
 
-/** A stale run's first time: the open run ends as stale and the item goes back to the queue. */
-async function retryStale(deps: SchedulerDeps, item: WorkItem, openRun: string | undefined) {
-  const { store, log, staleMs } = deps;
-  if (openRun) {
-    await store.finishRun(openRun, {
-      outcome: "stale",
-      error: `No heartbeat for ${minutesOf(staleMs)} minutes.`,
-    });
-  }
-
-  const requeued = await store.updateItem(item.id, { status: "queued" });
-  const what = openRun ? "Run went stale" : "Offer was not accepted in time";
-  await store.appendJournal(item.id, "scheduler", `${what}; retrying once.`);
-  log.warn("stale run requeued", { item: item.id });
+/** An offer nobody accepted in time goes back to the queue; it was no run, so nothing is lost. */
+async function requeueOffer(deps: SchedulerDeps, item: WorkItem) {
+  const requeued = await deps.store.updateItem(item.id, { status: "queued" });
+  await deps.store.appendJournal(item.id, "scheduler", "Offer was not accepted in time; requeued.");
+  deps.log.warn("stale offer requeued", { item: item.id });
   return requeued;
 }
 
-/** Active items without a heartbeat: retried once, blocked when the retry went stale too. */
+/** Active items without a heartbeat: a run its agent went silent on is lost, an offer nobody took is requeued. */
 async function sweepStale(deps: SchedulerDeps, result: TickResult) {
   const { store, clock, staleMs } = deps;
   const now = clock.now();
   for (const item of await store.listItems({ status: "active" })) {
-    const runs = await store.listRuns(item.id);
-    const verdict = staleVerdict({
-      lastActivity: new Date(item.updatedAt),
-      now,
-      staleMs,
-      trailingStaleRuns: trailingStale(runs.map((r) => r.outcome)),
-    });
+    if (!isStale({ lastActivity: new Date(item.updatedAt), now, staleMs })) {
+      continue;
+    }
 
-    if (verdict === "retry") {
-      result.retried.push(
-        await retryStale(deps, item, runs.findLast((r) => r.finishedAt === null)?.id),
-      );
-    } else if (verdict === "block") {
-      const reason = `Stale again: no heartbeat for ${minutesOf(staleMs)} minutes on the retry.`;
-      result.blocked.push(await deps.checks.blockItem(item, reason, "stale"));
+    const run = await deps.checks.openRun(item.id);
+    if (!run) {
+      result.retried.push(await requeueOffer(deps, item));
+      continue;
+    }
+
+    const cause = `the agent sent no heartbeat for ${minutesOf(staleMs)} minutes.`;
+    const lost = await loseRun(deps, item, run, "stale", cause);
+    if (lost.blocked) {
+      result.blocked.push(lost.blocked);
+    } else {
+      result.retried.push(lost.item);
     }
   }
 }
@@ -69,11 +62,12 @@ async function sweepLoopGuard(deps: SchedulerDeps, result: TickResult) {
   }
 }
 
-/** Housekeeping: stale runs, ran-out backoffs and a loop-guard sweep. */
+/** Housekeeping: stale runs, ran-out backoffs, a loop-guard sweep and the quiet retry of work blocked for lost runs. */
 export async function runTick(deps: SchedulerDeps): Promise<TickResult> {
   const result: TickResult = { retried: [], released: [], blocked: [] };
   await sweepStale(deps, result);
   await releaseBackoffs(deps, result);
   await sweepLoopGuard(deps, result);
+  result.retried.push(...(await sweepLost(deps)));
   return result;
 }

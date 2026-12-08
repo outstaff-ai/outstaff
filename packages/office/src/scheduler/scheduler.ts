@@ -1,4 +1,4 @@
-import { silentLogger } from "@outstaff/core";
+import { DEFAULT_LOST_RUNS, silentLogger } from "@outstaff/core";
 import type { WorkItem } from "#/store/types.js";
 import type { Cancel } from "#/types.js";
 import type { SchedulerDeps } from "./checks.types.js";
@@ -12,6 +12,7 @@ import {
   interruptItem,
   retryItem,
 } from "./outcomes.js";
+import { agentStarted } from "./lost.js";
 import { DEFAULT_RETRY, orderQueue } from "./policy.js";
 import { offerItem, startItemRun } from "./start.js";
 import type { UsageWindow } from "./policy.types.js";
@@ -34,6 +35,7 @@ function limitsOf(team: SchedulerOptions["team"]) {
       team.policies?.agent_loop_guard.max_runs_per_subject_per_hour ?? DEFAULT_MAX_RUNS_PER_HOUR,
     chatSessions: team.policies?.chat?.parallel_sessions ?? DEFAULT_CHAT_SESSIONS,
     retry: { ...DEFAULT_RETRY, ...team.policies?.retry },
+    lost: { ...DEFAULT_LOST_RUNS, ...team.scheduler?.lost_runs },
   };
 }
 
@@ -48,7 +50,7 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
 
   const staleMs = staleAfter * 60_000;
   const tickIntervalMs = opts.tickIntervalMs ?? 60_000;
-  const { maxRuns, chatSessions, retry } = limitsOf(team);
+  const { maxRuns, chatSessions, retry, lost } = limitsOf(team);
 
   // Serializes mutations inside this process; durable state is all in the store.
   let chain: Promise<unknown> = Promise.resolve();
@@ -81,7 +83,16 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     stop,
   } = checks;
 
-  const deps: SchedulerDeps = { store, clock, log, checks, retry, staleMs };
+  const deps: SchedulerDeps = {
+    store,
+    clock,
+    log,
+    checks,
+    retry,
+    staleMs,
+    lost,
+    stillTheirs: opts.stillTheirs,
+  };
 
   // An item held for coalescing is released when its window closes; the tick releases it too, after a restart.
   const holds = new Set<Cancel>();
@@ -151,6 +162,10 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
 
     abandon(itemId, reason) {
       return exclusive(() => abandonItem(deps, itemId, reason));
+    },
+
+    agentStarted(person, start) {
+      return exclusive(() => agentStarted(deps, person, start));
     },
 
     async heartbeat(itemId) {

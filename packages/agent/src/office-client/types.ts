@@ -1,5 +1,6 @@
 import type { Logger } from "@outstaff/core";
 import type {
+  AgentStart,
   ErrorCode,
   LessonCheck,
   Link,
@@ -44,6 +45,9 @@ export interface OfficeConnectionOptions {
   person: string;
   token: string;
   agentVersion: string;
+
+  /** How the agent's process started (`hello.start`); left out by a connection that is no agent process (`ost doctor`). */
+  start?: AgentStart | undefined;
   clock?: ClientClock;
   logger?: Logger;
   socket?: (url: string) => ClientSocket;

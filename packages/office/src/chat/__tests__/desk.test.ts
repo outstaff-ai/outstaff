@@ -1360,6 +1360,23 @@ describe("chat requests", () => {
       ]);
     });
 
+    it("tells the requester of work blocked for lost runs even when the team leaves blocks to its PM, once per block", async () => {
+      const item = await stuck(teamConfig(true));
+      const lost = { losses: 3, cause: "the agent restarted: out of memory.", quietMinutes: 60 };
+      await desk.blocked(item, "Runs lost 3 times in a row", lost);
+      await desk.blocked(item, "Runs lost 3 times in a row", lost);
+      expect(await desk.queued("sam")).toEqual([
+        expect.objectContaining({
+          kind: "blocked",
+          direct: DANA.id,
+          text: [
+            "I stopped working on ACME-3: my runs of it were lost 3 times in a row. The last one: the agent restarted: out of memory.",
+            "I retry it by myself when my container is redeployed, or after 60 minutes with no restart. To retry it now, ask me here to pick it up again.",
+          ].join("\n"),
+        }),
+      ]);
+    });
+
     it("is dropped when the item is not blocked any more by the time the agent connects", async () => {
       const item = await stuck();
       await desk.blocked(item, "stale twice");

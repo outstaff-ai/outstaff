@@ -46,3 +46,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0035](/decisions/0035-agent-takes-back-a-ticket-it-blocked/) | The agent takes back a ticket it blocked when the answer unblocks it                         |
 | [0036](/decisions/0036-review-stays-with-the-agent/)          | A ticket in review stays with the agent who did the work                                     |
 | [0037](/decisions/0037-peer-review-by-path/)                  | A pull request that changes another role's paths gets that role's review                     |
+| [0038](/decisions/0038-lost-runs-retry-and-tell/)             | A run lost to an agent restart is retried, then blocked and told                             |

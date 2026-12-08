@@ -1,6 +1,7 @@
 import type { Logger, TeamConfig } from "@outstaff/core";
 import type { Run, Store, WorkItem } from "#/store/types.js";
 import type { Clock } from "#/types.js";
+import type { LostRunPolicy } from "./lost.types.js";
 import type { MoveTarget, RetryPolicy, RunBlock, UsageWindow } from "./policy.types.js";
 import type { BlockNotice, UsageSource } from "./types.js";
 
@@ -58,4 +59,6 @@ export interface SchedulerDeps {
   checks: Checks;
   retry: RetryPolicy;
   staleMs: number;
+  lost: LostRunPolicy;
+  stillTheirs?: ((item: WorkItem) => Promise<boolean>) | undefined;
 }

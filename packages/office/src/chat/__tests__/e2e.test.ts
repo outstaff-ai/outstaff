@@ -41,7 +41,7 @@ const DANA = "U0DANA0001";
 const DM = "D-U0DANA0001";
 
 /** The office's reasons for blocking an item that keeps failing; the item may block as stale, lost or failed. */
-const BLOCKED_BY_OFFICE = /Stale again|Lost again|failed 3 times/;
+const BLOCKED_BY_OFFICE = /were lost \d+ times in a row|failed 3 times/;
 
 function team(): TeamConfig {
   const result = parseTeamConfig({
@@ -286,7 +286,10 @@ describe("chat requests through the real office and agent", { timeout: 30_000 },
     // A new chat session starts with the conversation and the person's current work.
     const prompt = runtime.requests[0]!.prompt;
     expect(prompt).toContain("please add a search page to the shop");
-    expect(prompt).toContain("Your current work, one line per ticket or pull request:");
+    expect(prompt).toContain(
+      "Your current work, one line per ticket or pull request. An item that waits says why, as the office recorded it: a blocked item holds up nothing behind it, so when asked about one, give that reason, never guess:",
+    );
+
     expect(runtime.requests[0]!.sessionId).toBeUndefined();
 
     // The filed work runs under its own permissions in a session of its own, not in the chat session.

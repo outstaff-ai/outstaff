@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createFakeAdapterRegistry } from "@outstaff/core/fakes";
+import type { AgentStart } from "@outstaff/protocol";
 import { describe, expect, it, vi } from "vitest";
 import { createOfficeConnection } from "#/office-client/index.js";
 import {
@@ -11,6 +12,7 @@ import {
   officeWithTeam,
 } from "#/office-client/__tests__/testing.js";
 import { withGlobalConfig } from "#/tools/mise-current.js";
+import { lifeFile } from "#/lifecycle/index.js";
 import { createAgentRunner } from "#/runner/run.js";
 import type { StartupOptions } from "#/runner/startup.types.js";
 
@@ -90,6 +92,36 @@ describe("agent runner", () => {
     runner.stop("SIGTERM");
     expect(await running).toBe(0);
     expect(office.sockets[2]!.closedWith).toBe(1000);
+  });
+
+  it("tells the office how its previous process ended, and records its own clean shutdown", async () => {
+    const { home, options } = setup();
+    const file = lifeFile(home);
+    mkdirSync(dirname(file), { recursive: true });
+    const seen = "2030-01-01T09:59:45.000Z";
+    writeFileSync(
+      file,
+      JSON.stringify({ startedAt: seen, seenAt: seen, deployment: "d0", clean: false, exits: [] }),
+    );
+
+    const office = officeWithTeam(TEAM);
+    const starts: AgentStart[] = [];
+    const runner = createAgentRunner(options, (start) => {
+      starts.push(start);
+      return office.connect();
+    });
+
+    const running = runner.run();
+    await until(() => starts.length === 1);
+    expect(starts[0]?.lastExit).toEqual({
+      at: seen,
+      reason: "stopped without shutting down (killed or crashed)",
+      oom: false,
+    });
+
+    runner.stop("SIGTERM");
+    expect(await running).toBe(0);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toMatchObject({ clean: true });
   });
 
   it("sweeps once prepared, sweeps again after a team change and stops sweeping with the agent", async () => {

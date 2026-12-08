@@ -185,6 +185,7 @@ export function createOfficeConnection(opts: OfficeConnectionOptions): OfficeCon
         protocolVersion: PROTOCOL_VERSION,
         agentVersion: opts.agentVersion,
         running: [...activeItems],
+        ...(opts.start ? { start: opts.start } : {}),
       });
     });
 

@@ -1,11 +1,11 @@
 import type { WorkItem, WorkItemTrigger } from "#/store/types.js";
+import type { LostRunPolicy } from "./lost.types.js";
 import type {
   LoopGuardVerdict,
   MoveTarget,
   QueuePlacement,
   RetryPolicy,
   RunBlock,
-  StaleVerdict,
   UsageThresholds,
   UsageWindow,
 } from "./policy.types.js";
@@ -211,21 +211,9 @@ export function usageVerdict(
   return null;
 }
 
-/**
- * An active item with no heartbeat for `staleMs` is retried once; if its last
- * run already ended stale (`trailingStaleRuns` > 0) it is blocked instead.
- */
-export function staleVerdict(input: {
-  lastActivity: Date;
-  now: Date;
-  staleMs: number;
-  trailingStaleRuns: number;
-}): StaleVerdict {
-  if (input.now.getTime() - input.lastActivity.getTime() < input.staleMs) {
-    return "ok";
-  }
-
-  return input.trailingStaleRuns > 0 ? "block" : "retry";
+/** Whether an active item went `staleMs` without a heartbeat: its run is lost (or its offer was never taken). */
+export function isStale(input: { lastActivity: Date; now: Date; staleMs: number }): boolean {
+  return input.now.getTime() - input.lastActivity.getTime() >= input.staleMs;
 }
 
 /** Runs that ended with no word from the agent: it went silent, or reconnected without the run. */
@@ -249,6 +237,12 @@ export function trailingStale(outcomes: readonly (string | null)[]): number {
   }
 
   return n;
+}
+
+/** Wait after the n-th lost run in a row (n >= 1): the n-th entry of the backoff, the last one past its end. */
+export function lostBackoffMs(losses: number, policy: Pick<LostRunPolicy, "backoff_seconds">) {
+  const waits = policy.backoff_seconds;
+  return (waits[Math.min(Math.max(losses, 1), waits.length) - 1] ?? 0) * 1000;
 }
 
 export const DEFAULT_RETRY: RetryPolicy = { base_minutes: 1, cap_minutes: 30, max_failures: 3 };

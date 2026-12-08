@@ -55,6 +55,8 @@ function team(): TeamConfig {
     },
     // An agent is woken at once: the test's clock is manual.
     pipeline: { wake: { coalesce_seconds: 0 } },
+    // A lost run waits a second, well within the connection's heartbeat window.
+    scheduler: { lost_runs: { backoff_seconds: [1] } },
   });
 
   if (!result.ok) {
@@ -631,16 +633,26 @@ describe("createOffice", () => {
     await sam.session(id, "sess-1");
     await sam.stop();
 
+    // A lost run waits out its backoff (scheduler.lost_runs) before it is offered again.
     const again = connect("sam");
-    const offered = await next(again);
-    expect(offered.workItem.id).toBe(id);
-    expect(offered.sessionId).toBe("sess-1");
+    await again.whenConnected();
+    await vi.waitFor(async () => expect((await store.getItem(id))?.status).toBe("queued"));
     expect(await store.listRuns(id)).toMatchObject([
       {
         outcome: "abandoned",
         error: "the agent reconnected without this item running, so its run was abandoned.",
       },
     ]);
+
+    // The scheduler's next tick releases it, and the agent hears of it.
+    expect(await office.parts.scheduler.next("sam")).toBeNull();
+    clock.advance(1_000);
+    const { released } = await office.parts.scheduler.tick();
+    expect(released.map((i) => i.id)).toEqual([id]);
+    office.parts.server.notify("sam");
+    const offered = await next(again);
+    expect(offered.workItem.id).toBe(id);
+    expect(offered.sessionId).toBe("sess-1");
   });
 
   it("keeps the session of an item and offers it again after the agent drops the item", async () => {

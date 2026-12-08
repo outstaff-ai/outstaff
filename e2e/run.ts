@@ -465,6 +465,9 @@ office:
 # rules narrow it; the wrapper gives each call its token. Its pinned extension comes from the stand-in at start.
 tools:
   gh: { version: 2.103.3, extensions: [acme/gh-hello@v1.0.0] }
+# A run lost to a restart is offered again after 3 seconds instead of a minute, and the second loss in a row blocks it.
+scheduler:
+  lost_runs: { max_losses: 2, backoff_seconds: [3] }
 # Each event wakes the agent at once: the run waits for every step, and a batch of comments arrives as one review.
 pipeline:
   wake: { coalesce_seconds: 0 }
@@ -2956,6 +2959,7 @@ async function main() {
   await unblockDependents();
   await canceledWhileQueued();
   await droppedAfterOffer();
+  await lostRuns();
   await commentThenClose();
   await mergeChecks();
   await deployStillFails();
@@ -4758,6 +4762,154 @@ async function droppedAfterOffer() {
   assertEq(offers(), 2, `${key} was offered twice: once to the dropped connection, once after`);
   step(
     `dropped after an offer: sam's connection dropped right after the office offered ${key} -> the office requeued the offer nobody took, offered it again, and the round ran once`,
+  );
+}
+
+/** Sam's notice that a round on the ticket was blocked for lost runs, if it posted one. */
+const lostNotice = (s: Json, key: string) =>
+  s.chat.posts.find(
+    (p: Json) => p.agent === "sam" && p.text.includes(key) && /were lost/.test(p.text),
+  );
+
+/**
+ * 13b''. runs lost to agent restarts: sam's container is killed (SIGKILL, as the kernel kills a container out of
+ * memory) while its round waits at a gate. Killed once, the round is offered again after the backoff
+ * (`scheduler.lost_runs`), resumes and finishes, and no human is told. Killed until the limit, the round is blocked
+ * for lost runs: the requester is told in a direct message why, the ticket stays with sam, and sam's doctor reports
+ * the unclean restarts. Once sam's container is redeployed, the round is retried by itself and finishes.
+ */
+async function lostRuns() {
+  await until("the agent idle", (s) => (idle(s) ? true : undefined));
+  await officePolledTwice("the last round handed back");
+  const office = () => logs("office");
+  const connects = () => office().match(/"agent connected","person":"sam"/g)?.length ?? 0;
+  const restart = async (why: string, ...args: string[]) => {
+    const before = connects();
+    dcOrFail(`Could not ${why}`, ...args);
+    await until(`sam connected again after ${why}`, () => connects() > before || undefined);
+  };
+
+  const kill = async (key: string) => {
+    // A closed gate reports the next round to reach it; the first one's arrival is cleared.
+    await stub("POST", "/_test/gates/lost/close");
+    dcOrFail("Could not kill the agent", "kill", "sam");
+    await restart(`a kill during the round on ${key}`, "start", "sam");
+  };
+
+  // The deployment fingerprint of each start of sam's process: a plain restart keeps it, a redeploy changes it.
+  const deployments = () =>
+    [...office().matchAll(/"agent started","person":"sam","deployment":"(\w+)"/g)].map((m) => m[1]);
+
+  const atGate = (what: string) => until(what, (s) => s.chat.gates.lost?.arrived);
+  const asked = (s: Json, key: string) =>
+    ticketOf(s, key).comments.filter((c: Json) => c.body.includes("Which repository is")).length;
+
+  const round = async (title: string) => {
+    await stub("POST", "/_test/gates/lost/close");
+    const { key } = await stub("POST", "/_test/tickets", {
+      title,
+      description: "which repo: unclear\nhold: lost",
+    });
+
+    await stub("POST", `/_test/tickets/${key}/assign`, { to: "sam" });
+    await atGate(`sam's round on ${key} held at the gate`);
+    return { key, id: lastItemOf("sam", "assigned")! };
+  };
+
+  const requeued = (id: string, losses: number) =>
+    until(
+      `the run of ${id} lost ${losses} time(s), requeued after the backoff`,
+      () =>
+        new RegExp(
+          `"work item requeued after a lost run","item":"${id}","person":"sam","losses":${losses}`,
+        ).test(office()) || undefined,
+    );
+
+  // Killed once: offered again after the backoff, it finishes, and nobody is told.
+  const once = await round("Check the staging logo");
+  await kill(once.key);
+  await requeued(once.id, 1);
+  await atGate(`the round on ${once.key} offered again after its lost run`);
+  await stub("POST", "/_test/gates/lost/open");
+  await until(`sam's round on ${once.key} done`, (s) =>
+    asked(s, once.key) === 1 && idle(s) ? true : undefined,
+  );
+
+  await officePolledTwice(`${once.key} handed back`);
+  assertEq(lostNotice(await state(), once.key), undefined, `no human was told of ${once.key}`);
+  step(
+    `lost run: sam's container was killed during the round on ${once.key} -> the round was offered again after the backoff, resumed and finished, with no notice`,
+  );
+
+  // Killed until the limit (2 in the e2e team): blocked for lost runs, and the requester is told why.
+  const twice = await round("Check the staging favicon");
+  await kill(twice.key);
+  await requeued(twice.id, 1);
+  await atGate(`the round on ${twice.key} offered again after its first lost run`);
+  await kill(twice.key);
+  await until(
+    `${twice.key}'s round blocked for lost runs`,
+    () =>
+      new RegExp(`"work item blocked","item":"${twice.id}","person":"sam","code":"lost"`).test(
+        office(),
+      ) || undefined,
+  );
+
+  const told = await dmAbout(twice.key, "were lost 2 times in a row");
+  assertSays(told, "stopped without shutting down", "the notice gives the cause the agent saw");
+  assertSays(told, "when my container is redeployed", "the notice says how it comes back");
+  assertEq(itemStatus(twice.id), "blocked", `${twice.key}'s round is blocked`);
+  const held = ticketOf(await state(), twice.key);
+  assertEq(
+    JSON.stringify([held.status, held.assignee]),
+    JSON.stringify(["In Progress", "sam"]),
+    `${twice.key} stays active with sam`,
+  );
+
+  const [first, second] = deployments().slice(-2);
+  assertEq(second, first, "a restart of sam's container keeps its deployment");
+  assertEq(
+    /"doctor: Unclean restarts","scope":"sam","status":"warn"/.test(office()),
+    true,
+    "sam's doctor reports the unclean restarts",
+  );
+
+  step(
+    `lost runs: sam's container was killed twice during the round on ${twice.key} -> blocked for lost runs, the requester told why in a direct message, the doctor warns of the restarts`,
+  );
+
+  // Redeployed: the blocked round is retried by itself and finishes.
+  await stub("POST", "/_test/gates/lost/open");
+  await restart(
+    "a redeploy of sam's container",
+    "up",
+    "-d",
+    "--no-deps",
+    "--no-build",
+    "--force-recreate",
+    "sam",
+  );
+
+  await until(`sam's round on ${twice.key} retried after the redeploy and done`, (s) =>
+    asked(s, twice.key) === 1 && idle(s) ? true : undefined,
+  );
+
+  assertEq(
+    new RegExp(
+      `"retrying work blocked for lost runs","item":"${twice.id}","person":"sam","why":"the agent's container was redeployed"`,
+    ).test(office()),
+    true,
+    "the office says why it retried the round",
+  );
+
+  assertEq(
+    deployments().at(-1) === second,
+    false,
+    "a redeploy of sam's container changes its deployment",
+  );
+
+  step(
+    `lost runs: sam's container was redeployed -> the round on ${twice.key} blocked for lost runs was retried by itself and finished`,
   );
 }
 

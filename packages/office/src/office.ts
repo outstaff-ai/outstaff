@@ -19,7 +19,7 @@ import { roleInfo, webhookOptions } from "./office-config.js";
 import type { CreateOfficeInput, Office } from "./office.types.js";
 import { createOfficePorts } from "./ports.js";
 import { createRecall } from "./recall/index.js";
-import { createOfficePipeline, stoppedWork } from "./pipeline/office-pipeline.js";
+import { createOfficePipeline } from "./pipeline/office-pipeline.js";
 import { createLinkForOffice } from "./office-link.js";
 import {
   agentAuthFromSecrets,
@@ -31,7 +31,7 @@ import { createScheduler } from "./scheduler/index.js";
 import { defined } from "./defined.js";
 import { inFlightTracker } from "./in-flight.js";
 import { itemRefs } from "./item-refs.js";
-import { notifyingScheduler } from "./office-scheduler.js";
+import { notifyingScheduler, startChecks } from "./office-scheduler.js";
 import { schedulerWorkSource } from "./work-source.js";
 import { createWorkState } from "./workstate/index.js";
 import { officeUsage } from "./office-usage.js";
@@ -96,7 +96,7 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
     logger: log,
     usage,
     onReleased: notify,
-    stopped: stoppedWork({ store, workState }),
+    ...startChecks({ store, workState }),
     ...defined({ staleAfterMinutes: o.staleAfterMinutes, tickIntervalMs: o.tickIntervalMs }),
   });
 

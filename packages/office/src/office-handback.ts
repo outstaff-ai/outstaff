@@ -1,4 +1,6 @@
 import type { Logger, WorkflowEvent } from "@outstaff/core";
+import type { ChatRequests } from "./chat/desk.types.js";
+import type { BlockNotice } from "./scheduler/index.js";
 import type { NoticeSeen } from "@outstaff/policy";
 import { readOrigin, threadsOf } from "./chat/origin.js";
 import { itemEventSubject } from "./office-item-subject.js";
@@ -201,10 +203,10 @@ export function createHandedBack(deps: {
 
 /** An item the scheduler blocked: the report the blocked agent owes the requester, queued so the agent posts it as itself. */
 export const reportBlocked =
-  (desk: () => { blocked(item: WorkItem, reason: string): Promise<void> }, log: Logger) =>
-  async (b: { item: WorkItem; reason: string }) => {
+  (desk: () => Pick<ChatRequests, "blocked">, log: Logger) =>
+  async (b: Pick<BlockNotice, "item" | "reason" | "lost">) => {
     try {
-      await desk().blocked(b.item, b.reason);
+      await desk().blocked(b.item, b.reason, b.lost);
     } catch (error) {
       log.warn("could not report a blocked item", { item: b.item.id, error: String(error) });
     }
