@@ -68,6 +68,7 @@ export const toWorkflowPr = (p: PrRecord): WorkflowPr => ({
       }
     : {}),
   ci: p.ci,
+  ...(p.files ? { files: p.files } : {}),
 });
 
 export const openPrs = (core: WorkstateCore, repo?: RepoRef) =>

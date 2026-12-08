@@ -724,6 +724,18 @@ async function* holdIfAsked(shown: string): AsyncGenerator<Action, void, string>
   }
 }
 
+/** A ticket that says `deploys: <path>` also changes that deployment file, which goes into the same commit. */
+async function* deployIfAsked(
+  cwd: string,
+  key: string,
+  shown: string,
+): AsyncGenerator<Action, void, string> {
+  const path = /^deploys: (\S+)$/m.exec(shown)?.[1];
+  if (path) {
+    yield { type: "write", path: `${cwd}/${path}`, text: `# Deployed by ${key}\nreplicas: 2\n` };
+  }
+}
+
 /**
  * A ticket is assigned: read it, change the file, push, open the pull request, and ask when the ticket says so. A
  * ticket that says `split: <title>` needs two pull requests, so it is split first: a sub-ticket with that title, the
@@ -812,6 +824,7 @@ async function* workOnTicket(ctx: ItemContext, key: string): Script {
   }
 
   yield* fileDependency(key, shown);
+  yield* deployIfAsked(cwd, key, shown);
   const sub = yield* splitIfAsked(key, shown);
   // The worktree is detached at the default branch: now that the work is known, name the branch by the repo's rules.
   const rules = yield* conventions(ctx, cwd);
@@ -2316,6 +2329,10 @@ async function* reviewerPush(ctx: ItemContext): AsyncGenerator<Action, string, s
  * change with `ost pr review`, the verdict and the must-fix count in the first line. Its re-review approves.
  */
 export async function* peerReview(ctx: ItemContext): Script {
+  if (ctx.scope) {
+    return yield* scopedReview(ctx, ctx.scope);
+  }
+
   const number = need(ctx.pr, "the pull request");
   const repo = ctx.repo ?? "shop";
   const diff = yield { type: "tool", tool: "pr_diff", input: { repo, number } };
@@ -2340,6 +2357,33 @@ export async function* peerReview(ctx: ItemContext): Script {
   };
 
   return `Reviewed #${number}: changes requested, 1 must-fix. Changing it was refused: ${refused || "not refused"}. Pushing to it was refused: ${pushed.split("\n")[0]}`;
+}
+
+/**
+ * A review by path (decision 0037): the reviewer reads the diff of the files its prompt names, and approves them only,
+ * saying so in the verdict's first line and naming the files; the rest is the other reviewers'.
+ */
+async function* scopedReview(ctx: ItemContext, files: string[]): Script {
+  const number = need(ctx.pr, "the pull request");
+  const repo = ctx.repo ?? "shop";
+  const diff = yield { type: "tool", tool: "pr_diff", input: { repo, number } };
+  const missing = files.filter((f) => !diff.includes(`+++ b/${f}`));
+  if (missing.length > 0) {
+    throw new Error(`The review names files the diff does not change: ${missing.join(", ")}`);
+  }
+
+  yield {
+    type: "tool",
+    tool: "pr_review",
+    input: {
+      repo,
+      number,
+      approve: true,
+      body: `Approve (infra files only): 0 must-fix.\n\nReviewed: ${files.join(", ")}. The rest is for the other reviewers.`,
+    },
+  };
+
+  return `Reviewed ${files.join(", ")} of #${number}: approved, 0 must-fix.`;
 }
 
 /**

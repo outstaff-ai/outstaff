@@ -12,11 +12,12 @@ export { isApprover } from "./approvers.js";
 export {
   DEFAULT_REVIEW_MAX_ROUNDS,
   eligiblePeers,
+  pathReviews,
   peerReviewOptions,
   reviewPeers,
 } from "./peers.js";
 
-export type { PeerReviewer, PeerReviewOptions } from "./peers.types.js";
+export type { PathReview, PeerReviewer, PeerReviewOptions } from "./peers.types.js";
 export { describePolicies } from "./describe.js";
 export type {
   ApproverCandidate,

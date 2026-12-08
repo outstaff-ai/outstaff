@@ -390,7 +390,7 @@ const homeToken = randomBytes(12).toString("hex");
 
 function prepareSecrets(
   privateKey: string,
-  keys: { office: string; sam: string; pia: string; mira: string },
+  keys: { office: string; sam: string; pia: string; mira: string; otto: string },
 ) {
   const s = join(work, "secrets");
   const token = randomBytes(24).toString("hex");
@@ -401,6 +401,7 @@ function prepareSecrets(
   write(join(s, "sam/OUTSTAFF_AGENT_TOKEN"), token);
   write(join(s, "office/OUTSTAFF_AGENT_TOKEN_MIRA"), randomBytes(24).toString("hex"));
   write(join(s, "office/OUTSTAFF_AGENT_TOKEN_PIA"), randomBytes(24).toString("hex"));
+  write(join(s, "office/OUTSTAFF_AGENT_TOKEN_OTTO"), randomBytes(24).toString("hex"));
   write(join(s, "sam/GH_APP_ID"), "201");
   write(join(s, "sam/GH_APP_PRIVATE_KEY"), privateKey);
   write(join(s, "sam/ITSAPLAN_API_KEY"), keys.sam);
@@ -409,6 +410,9 @@ function prepareSecrets(
   write(join(s, "mira/GH_APP_ID"), "202");
   write(join(s, "mira/GH_APP_PRIVATE_KEY"), privateKey);
   write(join(s, "mira/ITSAPLAN_API_KEY"), keys.mira);
+  write(join(s, "otto/GH_APP_ID"), "203");
+  write(join(s, "otto/GH_APP_PRIVATE_KEY"), privateKey);
+  write(join(s, "otto/ITSAPLAN_API_KEY"), keys.otto);
 }
 
 const TEAM = `version: 2
@@ -503,6 +507,14 @@ function hire() {
       pronouns: "she/her",
       level: "senior",
     },
+    // Reviews the infrastructure files of sam's pull request in the last step (policies.review.paths).
+    {
+      role: "devops",
+      handle: "otto",
+      name: "Otto Lund",
+      pronouns: "he/him",
+      level: "mid",
+    },
     // The PM has no repositories: it works on tickets only, here to unblock what sam hands back as blocked.
     {
       role: "pm",
@@ -541,7 +553,8 @@ function hire() {
 
     const text = readFileSync(file, "utf8");
     // Sam runs on the scripted runtime and may also reach the stub's two services: the hub with no authentication,
-    // the home service with a token. Pia, the PM, and mira, the architect, run on the scripted runtime too.
+    // the home service with a token. Pia, the PM, mira, the architect, and otto, the devops, run on the scripted
+    // runtime too.
     const network =
       p.handle === "sam"
         ? `    runtime: { adapter: scripted }\n    network:\n      http:\n        - { name: hub, url: "http://hub.acme.example:8081" }\n        - { name: home, url: "http://home.acme.example:8081", token: E2E_HOME_TOKEN }\n`
@@ -710,7 +723,7 @@ async function startStack() {
 
 async function main() {
   hire();
-  step("hire: ost hire developer sam, architect mira and pm pia, team file validates");
+  step("hire: ost hire developer sam, architect mira, devops otto and pm pia, team file validates");
 
   const privateKey = prepareKeys();
   const keys = {
@@ -718,6 +731,7 @@ async function main() {
     sam: randomBytes(12).toString("hex"),
     pia: randomBytes(12).toString("hex"),
     mira: randomBytes(12).toString("hex"),
+    otto: randomBytes(12).toString("hex"),
   };
 
   prepareSecrets(privateKey, keys);
@@ -728,8 +742,8 @@ async function main() {
     E2E_STUB_PORT: port,
     E2E_OFFICE_HEALTH_PORT: officePort,
     POSTGRES_PASSWORD: randomBytes(12).toString("hex"),
-    STUB_APPS: "100=acme-office,201=acme-sam,202=acme-mira",
-    STUB_TRACKER_KEYS: `${keys.office}=office,${keys.sam}=sam,${keys.pia}=pia,${keys.mira}=mira`,
+    STUB_APPS: "100=acme-office,201=acme-sam,202=acme-mira,203=acme-otto",
+    STUB_TRACKER_KEYS: `${keys.office}=office,${keys.sam}=sam,${keys.pia}=pia,${keys.mira}=mira,${keys.otto}=otto`,
     STUB_HOME_TOKEN: homeToken,
   };
 
@@ -4078,9 +4092,12 @@ async function splitWork() {
   );
 
   await stub("POST", `/_test/pulls/${next.pr.number}/merge`);
-  const finished = await until(`${parent} done`, (s) => {
+  // The close is one act: the move, the assignment, then the note. Wait for a note newer than those on the ticket in
+  // review, the act's last step, so the assignment read below is the act's, not the one before it.
+  const notesBefore = inReview.comments.length;
+  const finished = await until(`${parent} done, with its closing note`, (s) => {
     const t = ticketOf(s, parent);
-    return t.status === "Done" ? t : undefined;
+    return t.status === "Done" && t.comments.length > notesBefore ? t : undefined;
   });
 
   assertEq(ticketOf(await state(), split.later.key).status, "Done", "the later part is done");
@@ -6140,11 +6157,19 @@ const GIFT_CARDS = "Add the gift card balance";
 const PEER_MUST_FIX =
   "Must-fix: say in the pull request description how the balance is checked, so the human reviewing it knows.";
 
-/** mira's reviews of a pull request on the stand-in, oldest first. */
-const miraReviewsOf = (s: Json, number: number): Json[] =>
+/** A reviewer's reviews of a pull request on the stand-in, oldest first. */
+const reviewsBy = (who: string, s: Json, number: number): Json[] =>
   (s.github.pulls.find((p: Json) => p.number === number)?.reviews ?? []).filter(
-    (r: Json) => r.author === "acme-mira[bot]",
+    (r: Json) => r.author === `acme-${who}[bot]`,
   );
+
+const miraReviewsOf = (s: Json, number: number): Json[] => reviewsBy("mira", s, number);
+
+/** The deployment file sam's gift card pull request also changes (e2e/runtime-scripted, `deploys:`). */
+const GIFT_CARDS_DEPLOY = "infra/gift-cards.yaml";
+
+/** The team file's review settings for the step: the default peers, and a devops review of infra/ by path. */
+const BY_PATH = `\n  review:\n    paths:\n      "infra/**": [devops]`;
 
 /**
  * 20. peer review (decision 0030): with `policies.review.peers` back to its default, a pull request sam, the only
@@ -6155,42 +6180,56 @@ const miraReviewsOf = (s: Json, number: number): Json[] =>
  * again, as she approved. Last in the run: mira's agent starts only here, and what the earlier steps gave her
  * (tickets by role, questions to the architect, the re-review of a closed pull request) is canceled first, so the
  * review is all she does.
+ *
+ * The pull request also changes a deployment file under infra/, which `policies.review.paths` gives the devops: the
+ * office also wakes otto, with a review item that names that file only, and he approves it in one round. sam's rounds
+ * are held at the gate meanwhile, so his approval lands while mira's request for changes stands: no direct message
+ * then. The human is told once both approved, naming both (decision 0037).
  */
 async function peerReviewsPullRequest() {
   for (const t of (await state()).tickets.filter(
-    (x: Json) => x.assignee === "mira" && !["Done", "Canceled"].includes(x.status),
+    (x: Json) => ["mira", "otto"].includes(x.assignee) && !["Done", "Canceled"].includes(x.status),
   )) {
     await stub("POST", `/_test/tickets/${t.key}/move`, { to: "Canceled" });
   }
 
-  await officePolledTwice("mira's tickets canceled");
-  // Her queue from the earlier steps: in a real team she would have worked it; here her agent starts only now.
+  await officePolledTwice("mira's and otto's tickets canceled");
+  // Their queues from the earlier steps: in a real team they would have worked them; here their agents start only now.
   countIn(
-    "update work_items set status = 'canceled' where person = 'mira' and status in ('queued', 'waiting', 'blocked', 'active') returning 1",
+    "update work_items set status = 'canceled' where person in ('mira', 'otto') and status in ('queued', 'waiting', 'blocked', 'active') returning 1",
   );
 
   assertEq(
     countIn(
-      "select count(*) from work_items where person = 'mira' and status not in ('done', 'canceled')",
+      "select count(*) from work_items where person in ('mira', 'otto') and status not in ('done', 'canceled')",
     ),
     "0",
-    "mira has nothing queued before she starts",
+    "mira and otto have nothing queued before they start",
   );
 
-  await restartOfficeWith("with peer review", (text) => {
+  await restartOfficeWith("with peer review, and a devops review of infra/", (text) => {
     if (!PEERS_OFF.test(text)) {
       throw new Error(`The team file does not turn peer review off:\n${text}`);
     }
 
-    return text.replace(PEERS_OFF, "");
+    return text.replace(PEERS_OFF, BY_PATH);
   });
 
-  dcOrFail("mira did not start", "up", "-d", "--no-deps", "mira");
+  dcOrFail("mira and otto did not start", "up", "-d", "--no-deps", "mira", "otto");
   await awaitAgent("mira");
+  await awaitAgent("otto");
   await agentIdle();
   const miraBefore = wakesOf("mira").length;
+  const ottoBefore = wakesOf("otto").length;
   const samBefore = wakesOf("sam").length;
-  const { key } = await stub("POST", "/_test/tickets", { title: GIFT_CARDS, assignee: "sam" });
+  // sam's rounds on the reviews wait at the gate until otto approved, so mira's request for changes still stands then.
+  await stub("POST", "/_test/gates/review/close");
+  const { key } = await stub("POST", "/_test/tickets", {
+    title: GIFT_CARDS,
+    description: `deploys: ${GIFT_CARDS_DEPLOY}`,
+    assignee: "sam",
+  });
+
   const opened = await until(`sam's pull request for ${key}, opened for review`, (s) =>
     s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`)),
   );
@@ -6198,6 +6237,47 @@ async function peerReviewsPullRequest() {
   const asked = await until(
     `mira's review of #${opened.number}`,
     (s) => miraReviewsOf(s, opened.number)[0],
+  );
+
+  const scoped = await until(
+    `otto's review of #${opened.number}`,
+    (s) => reviewsBy("otto", s, opened.number)[0],
+  );
+
+  assertEq(scoped.state, "APPROVED", "otto approved the infrastructure files");
+  assertEq(
+    scoped.body.split("\n")[0],
+    "Approve (infra files only): 0 must-fix.",
+    "otto's verdict says it covers the files of his paths only",
+  );
+
+  assertEq(
+    scoped.body.includes(`Reviewed: ${GIFT_CARDS_DEPLOY}.`),
+    true,
+    `otto was asked about ${GIFT_CARDS_DEPLOY} only, the file under infra/: ${scoped.body}`,
+  );
+
+  assertSame(
+    wakesOf("otto").slice(ottoBefore),
+    ["review"],
+    "the office woke otto once, with a review item, for the paths it changes",
+  );
+
+  assertEq(
+    miraReviewsOf(await state(), opened.number).some((r: Json) => r.state === "APPROVED"),
+    false,
+    "mira has not approved yet: her request for changes stands while sam's rounds wait at the gate",
+  );
+
+  // The office held the notice on otto's approval: mira's review, the one by sam's role, is still open.
+  await until(`the notice about #${opened.number} held on otto's approval`, () =>
+    Number(
+      countIn(
+        `select count(*) from pipeline_traces where type = 'pr.review_submitted' and data like '%still held for %#${opened.number} and has not approved it: the notice goes when each peer approves%'`,
+      ),
+    ) >= 1
+      ? true
+      : undefined,
   );
 
   assertEq(asked.state, "CHANGES_REQUESTED", "mira requested changes on the pull request");
@@ -6238,6 +6318,7 @@ async function peerReviewsPullRequest() {
     "the branch head did not change from the reviewer: she reviewed the head sam pushed",
   );
 
+  await stub("POST", "/_test/gates/review/open");
   await until(`mira's request for changes woke sam on #${opened.number}`, () =>
     wakesOf("sam").slice(samBefore).includes("review_feedback") ? true : undefined,
   );
@@ -6275,16 +6356,16 @@ async function peerReviewsPullRequest() {
   );
 
   // Her approval has text, so it wakes sam again, and he pushes once more; that push must not wake her.
-  await until(`mira's approval woke sam on #${opened.number}`, () =>
-    wakesOf("sam")
-      .slice(samBefore)
-      .filter((k) => k === "review_feedback").length >= 2
+  await until(`sam's push after mira's approval of #${opened.number}`, (s) =>
+    s.github.pulls.find((p: Json) => p.number === opened.number)?.head.sha !==
+    approved.review.commitId
       ? true
       : undefined,
   );
 
   for (const [person, kind] of [
     ["mira", "re_review"],
+    ["otto", "review"],
     ["sam", "review_feedback"],
   ] as const) {
     const id = lastItemOf(person, kind)!;
@@ -6309,7 +6390,7 @@ async function peerReviewsPullRequest() {
     "sam's push after her approval did not wake mira again: her approval stands",
   );
 
-  const approval = `Approved by mira, its peer reviewer ([review](`;
+  const approval = `Approved by otto and mira, its peer reviewers ([review](`;
   const notice = await until(`sam's direct message about ${key}, after mira approved`, (s) =>
     toldAbout(s, "sam", key).find((p: Json) => p.text.includes(approval)),
   );
@@ -6319,7 +6400,7 @@ async function peerReviewsPullRequest() {
     notice.text.includes(`#pullrequestreview-`) &&
       notice.text.includes(`Ready for your review: pull request [acme/shop#${opened.number}]`),
     true,
-    `the notice says mira approved it, links her review and the pull request: ${notice.text}`,
+    `the notice says otto and mira approved it, links her review, the last, and the pull request: ${notice.text}`,
   );
 
   await officePolledTwice(`sam told the human about ${key}`);
@@ -6348,7 +6429,7 @@ async function peerReviewsPullRequest() {
   );
 
   step(
-    `peer review: sam opened #${opened.number} for ${key} -> the office woke mira, the architect (sam is the only developer), with a review item -> she was refused a change and requested one with her own App -> sam fixed it and answered -> the office woke her with a re_review item and she approved the new head -> sam's next push did not wake her again -> only then was the human told, approved by mira`,
+    `peer review: sam opened #${opened.number} for ${key}, changing ${GIFT_CARDS_DEPLOY} too -> the office woke mira, the architect (sam is the only developer), with a review item, and otto, the devops, with one for ${GIFT_CARDS_DEPLOY} only -> otto approved those files; no message while mira's request for changes stood -> she was refused a change and requested one with her own App -> sam fixed it and answered -> the office woke her with a re_review item and she approved the new head -> sam's next push did not wake her again -> only then was the human told, approved by otto and mira`,
   );
 }
 

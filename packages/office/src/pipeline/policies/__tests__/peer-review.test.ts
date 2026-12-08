@@ -24,6 +24,7 @@ const NOOR = { kind: "agent" as const, id: "noor" };
 /** sam and noor develop and mira is the architect; all of them can review the shop. */
 const REVIEW: PeerReviewOptions = {
   peers: { developer: ["developer", "architect"], architect: ["architect", "developer"] },
+  paths: {},
   reviewers: [
     { handle: "sam", role: "developer", repos: [SHOP] },
     { handle: "noor", role: "developer", repos: [SHOP] },
@@ -178,7 +179,7 @@ describe("the peer's approval", () => {
         ticket: "ACME-1",
         prs: [{ ref: "acme-example/shop#9", url: URL9, title: "Change 9" }],
         seen: { human: "ada.admin", prs: { "acme-example/shop#9": "a1" } },
-        peer: { outcome: "approved", by: "noor", url: `${URL9}#pullrequestreview-1` },
+        peer: { outcome: "approved", by: ["noor"], url: `${URL9}#pullrequestreview-1` },
       },
     ]);
 
@@ -234,7 +235,7 @@ describe("the peer's approval", () => {
         type: "notify",
         human: "ada.admin",
         prs: [{ ref: "acme-example/shop#11", title: "Change 11" }],
-        peer: { outcome: "approved", by: "noor" },
+        peer: { outcome: "approved", by: ["noor"] },
       }),
     ]);
 

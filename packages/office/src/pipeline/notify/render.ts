@@ -91,6 +91,10 @@ function threadLine(t: OpenThread): string {
   return `- ${link(short || "(no text)", t.url)}`;
 }
 
+/** Names as a sentence lists them: `a`, `a and b`, `a, b and c`. */
+const namesOf = (names: readonly string[]) =>
+  [names.slice(0, -1).join(", "), names.at(-1)].filter(Boolean).join(" and ");
+
 /**
  * How the peer review the notice waited for ended: approved, with a link to the review and the suggestions still
  * open; or stopped at the cap of review rounds, with the must-fix threads still open.
@@ -105,7 +109,7 @@ function peerLines(item: NoticeItem): string[] {
   if (peer.outcome === "approved") {
     const review = peer.url ? ` ([review](${peer.url}))` : "";
     return [
-      `Approved by ${peer.by}, its peer reviewer${review}.`,
+      `Approved by ${namesOf(peer.by)}, its peer reviewer${peer.by.length > 1 ? "s" : ""}${review}.`,
       ...(threads.length > 0 ? ["Suggestions still open:", ...threads] : []),
     ];
   }

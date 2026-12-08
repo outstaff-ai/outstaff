@@ -1,6 +1,6 @@
-# The acme loop on one Docker host, with nothing outside it: the office and its Postgres, three agents on the
-# agent-e2e image (sam, a developer; pia, the PM, who unblocks blocked tickets; and mira, the architect, who joins
-# last to review sam's pull requests), and `stubs`, which stands in for
+# The acme loop on one Docker host, with nothing outside it: the office and its Postgres, four agents on the
+# agent-e2e image (sam, a developer; pia, the PM, who unblocks blocked tickets; mira, the architect, and otto, the
+# devops, who join last to review sam's pull requests), and `stubs`, which stands in for
 # GitHub (API and git remote) and the tracker. The agents' model is a fixed script (e2e/runtime-scripted), so no model
 # is called. Run it with `node e2e/run.ts`,
 # which writes the team file, the secrets and the TLS files into $E2E_DIR first. See CONTRIBUTING.md.
@@ -125,6 +125,10 @@ services:
           source: office_OUTSTAFF_AGENT_TOKEN_PIA,
           target: /run/secrets/outstaff/OUTSTAFF_AGENT_TOKEN_PIA,
         }
+      - {
+          source: office_OUTSTAFF_AGENT_TOKEN_OTTO,
+          target: /run/secrets/outstaff/OUTSTAFF_AGENT_TOKEN_OTTO,
+        }
 
   sam:
     <<: *hardening
@@ -219,6 +223,41 @@ services:
           target: /run/secrets/outstaff/GH_OFFICE_APP_PRIVATE_KEY,
         }
 
+  # The devops: started with mira by the last step, peer review, to review the infrastructure files of sam's pull
+  # request (policies.review.paths) with his own GitHub App.
+  otto:
+    <<: *hardening
+    image: ${OUTSTAFF_AGENT_E2E_IMAGE:-outstaff/agent-e2e:local}
+    build:
+      context: ..
+      dockerfile: images/Dockerfile
+      target: agent-e2e
+    depends_on:
+      office: { condition: service_healthy }
+    environment:
+      OUTSTAFF_OFFICE_URL: ws://office:8080/agent
+      OUTSTAFF_PERSON: otto
+      E2E_STUB_URL: http://tracker.acme.example:8081
+      GIT_SSL_CAINFO: /tls/ca.pem
+      SSL_CERT_FILE: /tls/ca.pem
+    volumes:
+      - { type: bind, source: "${E2E_DIR}/tls", target: /tls, read_only: true }
+      - otto-home:/home/outstaff
+    networks: [default]
+    secrets:
+      - {
+          source: office_OUTSTAFF_AGENT_TOKEN_OTTO,
+          target: /run/secrets/outstaff/OUTSTAFF_AGENT_TOKEN,
+        }
+      - { source: otto_GH_APP_ID, target: /run/secrets/outstaff/GH_APP_ID }
+      - { source: otto_GH_APP_PRIVATE_KEY, target: /run/secrets/outstaff/GH_APP_PRIVATE_KEY }
+      - { source: otto_ITSAPLAN_API_KEY, target: /run/secrets/outstaff/ITSAPLAN_API_KEY }
+      - { source: office_GH_OFFICE_APP_ID, target: /run/secrets/outstaff/GH_OFFICE_APP_ID }
+      - {
+          source: office_GH_OFFICE_APP_PRIVATE_KEY,
+          target: /run/secrets/outstaff/GH_OFFICE_APP_PRIVATE_KEY,
+        }
+
 networks:
   # Postgres is only reachable from the office, as in the example.
   backend:
@@ -230,6 +269,7 @@ volumes:
   sam-home:
   pia-home:
   mira-home:
+  otto-home:
 
 secrets:
   office_GH_OFFICE_APP_ID:
@@ -244,6 +284,8 @@ secrets:
     file: ${E2E_DIR}/secrets/office/OUTSTAFF_AGENT_TOKEN_MIRA
   office_OUTSTAFF_AGENT_TOKEN_PIA:
     file: ${E2E_DIR}/secrets/office/OUTSTAFF_AGENT_TOKEN_PIA
+  office_OUTSTAFF_AGENT_TOKEN_OTTO:
+    file: ${E2E_DIR}/secrets/office/OUTSTAFF_AGENT_TOKEN_OTTO
   sam_OUTSTAFF_AGENT_TOKEN:
     file: ${E2E_DIR}/secrets/sam/OUTSTAFF_AGENT_TOKEN
   sam_GH_APP_ID:
@@ -262,3 +304,9 @@ secrets:
     file: ${E2E_DIR}/secrets/mira/GH_APP_PRIVATE_KEY
   mira_ITSAPLAN_API_KEY:
     file: ${E2E_DIR}/secrets/mira/ITSAPLAN_API_KEY
+  otto_GH_APP_ID:
+    file: ${E2E_DIR}/secrets/otto/GH_APP_ID
+  otto_GH_APP_PRIVATE_KEY:
+    file: ${E2E_DIR}/secrets/otto/GH_APP_PRIVATE_KEY
+  otto_ITSAPLAN_API_KEY:
+    file: ${E2E_DIR}/secrets/otto/ITSAPLAN_API_KEY

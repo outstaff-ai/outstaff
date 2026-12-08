@@ -113,7 +113,11 @@ export const proposalSchema = z.discriminatedUnion("type", [
     seen: z.strictObject({ human: text, prs: z.record(z.string(), z.string()) }).optional(),
     peer: z
       .discriminatedUnion("outcome", [
-        z.strictObject({ outcome: z.literal("approved"), by: text, url: text.optional() }),
+        z.strictObject({
+          outcome: z.literal("approved"),
+          by: z.array(text).min(1),
+          url: text.optional(),
+        }),
         z.strictObject({ outcome: z.literal("capped"), by: text, rounds: z.int().positive() }),
       ])
       .optional(),

@@ -170,10 +170,20 @@ describe("groupNotices and renderNotice", () => {
 
     expect(
       renderNotice([
-        { need: "review", ticket, prs: [], peer: { outcome: "approved", by: "noor" } },
+        { need: "review", ticket, prs: [], peer: { outcome: "approved", by: ["noor"] } },
       ]),
     ).toBe(
       "Approved by noor, its peer reviewer.\nReady for your review: [ACME-91](https://t/ACME-91) Preview builds",
+    );
+
+    const peers = {
+      outcome: "approved",
+      by: ["mira", "kofi", "noor"],
+      url: "https://g/r",
+    } as const;
+
+    expect(renderNotice([{ need: "review", ticket, prs: [], peer: peers }])).toBe(
+      "Approved by mira, kofi and noor, its peer reviewers ([review](https://g/r)).\nReady for your review: [ACME-91](https://t/ACME-91) Preview builds",
     );
 
     const long = { body: "x".repeat(130) };
@@ -184,7 +194,7 @@ describe("groupNotices and renderNotice", () => {
           need: "review",
           ticket,
           prs: [],
-          peer: { outcome: "approved", by: "noor" },
+          peer: { outcome: "approved", by: ["noor"] },
           threads: [long, { body: "" }],
         },
       ]),

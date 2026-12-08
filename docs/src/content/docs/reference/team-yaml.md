@@ -211,6 +211,11 @@ policies:
     fallback: first_human
   tickets:
     prs_per_ticket: one
+  review:
+    # A pull request that changes the shop's deployment files also gets a devops review of those files (kofi reads the
+    # shop), besides its usual peer by the author's role.
+    paths:
+      "deploy/**": [devops]
   messages:
     max_lines: 3
   # Event pipeline policies of the team's own, loaded from this repository. See "Writing a policy" in the docs.
@@ -1689,15 +1694,23 @@ Peer review of agents' pull requests.
 
 - Type: `object`
 - Optional
-- Default: `{"peers":{"developer":["developer","architect"],"devops":["devops","architect"],"architect":["architect","developer"]},"max_rounds":3}`
+- Default: `{"peers":{"developer":["developer","architect"],"devops":["devops","architect"],"architect":["architect","developer"]},"paths":{},"max_rounds":3}`
 
 #### policies.review.peers
 
-Who reviews an agent's pull request once it is ready for review (opened not as a draft, or a draft marked ready): the author's role mapped to the roles that review it, in order. The office wakes the least busy eligible person of the first role that has one (ties in team order) with a review work item. Eligible means an agent other than the author with a grant on the repository and an identities.vcs. A role with no entry gets no peer review, and {} turns peer review off. Humans' and bots' pull requests are never routed. The office does not request the review on the code host. Default developer: [developer, architect], devops: [devops, architect], architect: [architect, developer].
+Who reviews an agent's pull request once it is ready for review (opened not as a draft, or a draft marked ready): the author's role mapped to the roles that review it, in order. The office wakes the least busy eligible person of the first role that has one (ties in team order) with a review work item. Eligible means an agent other than the author with a grant on the repository and an identities.vcs. A role with no entry gets no review by role, and {} turns it off (with no paths, peer review is off). Humans' and bots' pull requests are never routed. The office does not request the review on the code host. Default developer: [developer, architect], devops: [devops, architect], architect: [architect, developer].
 
 - Type: `map`
 - Optional
 - Default: `{"developer":["developer","architect"],"devops":["devops","architect"],"architect":["architect","developer"]}`
+
+#### policies.review.paths
+
+Who else reviews an agent's pull request, by the files it changes: a glob over the repository's paths (`**` any number of folders, `*` and `?` within one folder, dotfiles included; matched against each changed path, a rename by its old and new path) mapped to the roles that review the files it matches. Each role listed reviews, unlike peers, where the first role with someone eligible does. When the pull request is ready for review, the office wakes the least busy eligible agent of each role whose paths it changes, besides the peer by the author's role, with a review work item that names the matching files and asks for a verdict on those only; a role is asked once however many of its paths match, and not again when it is the role of the peer by the author's role. A later push that first changes a path wakes its roles then. The notice to the human waits until each role asked approved, or reached max_rounds. Eligible as for peers. Default {}: no review by path.
+
+- Type: `map`
+- Optional
+- Default: `{}`
 
 #### policies.review.max_rounds
 
@@ -1727,7 +1740,7 @@ How many pull requests a ticket may have. one: ost pr open refuses a second one 
 
 ### policies.notify_handoff
 
-Have an agent tell a human in a direct message in chat when work lands on them: a ticket it hands back for their review (the ticket stays the agent's), a blocked ticket given to them (a PM that cannot unblock it, for example), or a pull request it opens for their review. The message leads with the agent's own words for the human from its hand-back, whole, then says what is needed and links the pull requests and the ticket they are for. One agent's messages to one human are batched (pipeline.notify.debounce_seconds), and a review notice waits for the checks on its pull requests' heads to pass (only the required ones, when the repository requires any): nothing is sent when they fail. While a peer reviews an agent's pull request (policies.review.peers), its review notice waits for the peer's approval, then says the peer approved it, links the review and lists the review threads still open. Nothing is sent while more work of the agent on the same ticket or pull request is queued or running: the round that finishes last tells the human. A ticket whose work is tied to a chat thread of the agent with that human is told as a reply in that thread instead, and nothing is sent for a round that put nothing new in front of them. A human with no identities.chat is sent nothing, and the office logs it. Default on.
+Have an agent tell a human in a direct message in chat when work lands on them: a ticket it hands back for their review (the ticket stays the agent's), a blocked ticket given to them (a PM that cannot unblock it, for example), or a pull request it opens for their review. The message leads with the agent's own words for the human from its hand-back, whole, then says what is needed and links the pull requests and the ticket they are for. One agent's messages to one human are batched (pipeline.notify.debounce_seconds), and a review notice waits for the checks on its pull requests' heads to pass (only the required ones, when the repository requires any): nothing is sent when they fail. While a peer reviews an agent's pull request (policies.review.peers and policies.review.paths), its review notice waits for the approval of each peer asked, then names the peers who approved it, links the last review and lists the review threads still open. Nothing is sent while more work of the agent on the same ticket or pull request is queued or running: the round that finishes last tells the human. A ticket whose work is tied to a chat thread of the agent with that human is told as a reply in that thread instead, and nothing is sent for a round that put nothing new in front of them. A human with no identities.chat is sent nothing, and the office logs it. Default on.
 
 - Type: `boolean`
 - Optional

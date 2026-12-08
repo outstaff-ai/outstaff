@@ -126,6 +126,9 @@ export interface PrLive {
   /** Each check's link and summary, by check name; only failure events carry them. */
   links: Map<string, { url: string; summary?: string }>;
   unresolved: number;
+
+  /** The paths it changes as of its head, when they are read (`PrRecord.files`). */
+  files?: string[] | undefined;
 }
 
 /** What a pull request record is built from beside the pull request and the previous record. */
@@ -137,6 +140,7 @@ export interface PrFacts {
   review: string | undefined;
   verdict: PrVerdict | undefined;
   agentReview?: AgentReview | undefined;
+  files?: string[] | undefined;
 }
 
 /** How a pull request is refreshed. */

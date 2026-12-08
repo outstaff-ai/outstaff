@@ -17,10 +17,19 @@ import { baseOf, moved, reached } from "./pr-changes.js";
 import { recordSynthetic, WORKSTATE_ACTOR } from "./synthetic.js";
 import type { PrRecord } from "./types.js";
 
+/** What a push says of the pull request before it: its head, and the paths it changed when they were read. */
+const pushData = (prev: PrRecord) => ({
+  before: prev.headSha,
+  ...(prev.files ? { filesBefore: prev.files } : {}),
+});
+
 /** Pull request records: read from the code host, linked to tickets and stacks, and the events they raise. */
 export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
   const { store, vcs, tracker, clock, logger, prs, vcsPeople, prSubject, ticketLinks } = core;
   const { ensureTicket } = ticketOps;
+  // An agent's pull request's changed paths are read only while the team names reviewers by path.
+  const byPath = Object.keys(core.team.policies?.review.paths ?? {}).length > 0;
+  const wantsFiles = (person: string | undefined) => byPath && person !== undefined;
   const synthetic = async (
     ctx: RefreshCtx,
     type:
@@ -170,7 +179,7 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
     }
 
     if (moved(rec, prev)) {
-      await synthetic(ctx, "pr.synchronize", rec, { before: prev!.headSha });
+      await synthetic(ctx, "pr.synchronize", rec, pushData(prev!));
     }
 
     if (prev && rec.ticket && rec.ticket !== prev.ticket) {
@@ -248,8 +257,8 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
     const key = prSubject({ repo: pr.repo, number: pr.number });
     const prev = prs.get(key) ?? known;
     const open = pr.state === "open";
-    const live = open ? await readLive(vcs, pr) : keptLive(prev);
     const person = vcsPeople.get(pr.author.login.toLowerCase());
+    const live = open ? await readLive(vcs, pr, prev, wantsFiles(person)) : keptLive(prev);
     const ticket = await inferTicket(pr, prev);
     const now = clock.now().toISOString();
     const { review, verdict, agentReview } = o;
