@@ -11,16 +11,19 @@ export function pullRoutes(s: GithubStore, auth: GithubAuth, repo: string): Rout
     {
       method: "GET",
       path: pulls,
-      handler: async (r) =>
-        Promise.all(
+      handler: async (r) => {
+        // The branches once for the whole listing, instead of two git calls a pull request.
+        const heads = await s.backend.branches();
+        return Promise.all(
           [...s.prs.values()]
             .filter((p) => r.query.get("state") === "all" || p.state === "open")
             .map(async (p) => ({
-              ...(await rest(s, p)),
+              ...(await rest(s, p, heads)),
               mergeable: undefined,
               mergeable_state: undefined,
             })),
-        ),
+        );
+      },
     },
     {
       method: "GET",

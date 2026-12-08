@@ -27,6 +27,9 @@ export interface OfficeOptions {
   /** Overrides `office.poll_interval_seconds`, below its minimum too (`OUTSTAFF_POLL_INTERVAL_MS`, for tests). */
   pollIntervalMs?: number;
 
+  /** Time between the scheduler's ticks, a minute by default (`OUTSTAFF_TICK_INTERVAL_MS`, for tests). */
+  tickIntervalMs?: number;
+
   /** How often the work state rescans open pull requests. */
   refreshIntervalMs?: number;
 

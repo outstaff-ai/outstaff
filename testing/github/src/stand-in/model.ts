@@ -40,6 +40,10 @@ export const pullOf = (s: GithubStore, n: string | number | undefined): StoredPu
 export const headSha = async (s: GithubStore, pr: StoredPull) =>
   (await s.backend.sha(pr.head.ref)) ?? pr.head.sha;
 
+/** A branch's commit from `heads`, the branches read once for a whole listing, else read now. */
+const branchSha = async (s: GithubStore, ref: string, heads?: Record<string, string>) =>
+  heads?.[ref] ?? (await s.backend.sha(ref));
+
 const MERGEABLE: Record<Mergeability, Pick<RestPull, "mergeable" | "mergeable_state">> = {
   clean: { mergeable: true, mergeable_state: "clean" },
   conflicting: { mergeable: false, mergeable_state: "dirty" },
@@ -49,9 +53,13 @@ const MERGEABLE: Record<Mergeability, Pick<RestPull, "mergeable" | "mergeable_st
 const CLOSED = { mergeable: null, mergeable_state: "unknown" };
 
 /** A pull request as REST serves it; reading an open one is a read of its mergeability. */
-export async function rest(s: GithubStore, pr: StoredPull): Promise<RestPull> {
-  const sha = await headSha(s, pr);
-  const baseSha = await s.backend.sha(pr.base.ref);
+export async function rest(
+  s: GithubStore,
+  pr: StoredPull,
+  heads?: Record<string, string>,
+): Promise<RestPull> {
+  const sha = (await branchSha(s, pr.head.ref, heads)) ?? pr.head.sha;
+  const baseSha = await branchSha(s, pr.base.ref, heads);
   const merge =
     pr.state === "open" ? MERGEABLE[await s.backend.mergeable(pr.base.ref, pr.head.ref)] : CLOSED;
 

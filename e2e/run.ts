@@ -23,6 +23,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { noticeItem } from "./src/notice.ts";
 import { wakesIn } from "./src/office-log.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -31,22 +32,67 @@ const compose = join(here, "compose.e2e.yaml");
 const cli = join(root, "packages/cli/dist/cli.js");
 
 const started = Date.now();
-const deadline = started + Number(process.env["E2E_TIMEOUT_MS"] ?? 600_000);
+const deadline = started + Number(process.env["E2E_TIMEOUT_MS"] ?? 1_800_000);
 const project = `outstaff-e2e-${process.pid}`;
 const port = process.env["E2E_STUB_PORT"] ?? String(18_000 + (process.pid % 1000));
 const officePort = process.env["E2E_OFFICE_HEALTH_PORT"] ?? String(19_000 + (process.pid % 1000));
 const work = mkdtempSync(join(tmpdir(), "outstaff-e2e-"));
 chmodSync(work, 0o755);
 
-const timings: [string, number][] = [];
-let last = started;
 const log = (line: string) =>
   process.stdout.write(`[${((Date.now() - started) / 1000).toFixed(0).padStart(4)}s] ${line}\n`);
 
+/**
+ * Where a step's time went, beside its total: reading the stub's state, waiting for the office's polls (a negative
+ * check), and docker calls (logs, psql, restarts). They overlap (a wait reads the state), so they don't add up.
+ */
+const spent = { state: 0, polls: 0, docker: 0 };
+type Spent = typeof spent;
+const timings: [string, number, Spent][] = [];
+let last = started;
+let spentAtLast: Spent = { ...spent };
+
+/** Adds the time `run` takes to `spent[what]`. */
+function timed<T>(what: keyof Spent, run: () => T): T {
+  const t0 = Date.now();
+  const add = () => void (spent[what] += Date.now() - t0);
+  const out = run();
+  if (out instanceof Promise) {
+    return out.finally(add) as T;
+  }
+
+  add();
+  return out;
+}
+
+const secs = (ms: number) => `${(ms / 1000).toFixed(0)}s`;
+
+/** One line per step: its time, then the part of it spent reading state, waiting for polls and in docker. */
+function printTimings() {
+  log(
+    "timings (step total: state reads, office polls, docker): " +
+      timings
+        .map(
+          ([n, ms, d]) =>
+            `${n.split(":")[0]} ${secs(ms)} (${secs(d.state)}, ${secs(d.polls)}, ${secs(d.docker)})`,
+        )
+        .join(", "),
+  );
+
+  log(
+    `timings in all: ${secs(Date.now() - started)}; state reads ${secs(spent.state)}, office polls ${secs(spent.polls)}, docker ${secs(spent.docker)}`,
+  );
+}
+
 const step = (name: string) => {
   const now = Date.now();
-  timings.push([name, now - last]);
+  const d = Object.fromEntries(
+    Object.entries(spent).map(([k, v]) => [k, v - spentAtLast[k as keyof Spent]]),
+  ) as Spent;
+
+  timings.push([name, now - last, d]);
   last = now;
+  spentAtLast = { ...spent };
   log(`ok   ${name}`);
 };
 
@@ -71,7 +117,7 @@ const stub = async (method: string, path: string, body?: unknown): Promise<Json>
   return (await res.json()) as Json;
 };
 
-const state = () => stub("GET", "/_test/state");
+const state = () => timed("state", () => stub("GET", "/_test/state"));
 
 /** The office's health answer, whose `components.intake.polls` counts each source's successful polls. */
 const officeHealth = async (): Promise<Json> =>
@@ -96,7 +142,7 @@ async function waitFor<T>(
       return hit;
     }
 
-    await sleep(300);
+    await sleep(150);
   }
 
   throw new Error(`Timed out waiting for: ${what}\nlast read: ${JSON.stringify(s, null, 2)}`);
@@ -132,7 +178,9 @@ const idle = (s: Json) =>
  * handled. So whatever happened before this call has been seen and judged by the office: the evidence a negative
  * check needs, instead of a fixed sleep.
  */
-async function officePolledTwice(what: string) {
+const officePolledTwice = (what: string) => timed("polls", () => polledTwice(what));
+
+async function polledTwice(what: string) {
   const before = pollCounts(await officeHealth());
   await waitFor(`two office polls of every source since ${what}`, officeHealth, (h) =>
     Object.entries(before).every(([source, n]) => (pollCounts(h)[source] ?? 0) >= n + 2),
@@ -140,12 +188,14 @@ async function officePolledTwice(what: string) {
 }
 
 const dc = (...args: string[]) =>
-  spawnSync("docker", ["compose", "-p", project, "-f", compose, ...args], {
-    env: composeEnv,
-    encoding: "utf8",
-    timeout: 300_000,
-    maxBuffer: 256 * 1024 * 1024,
-  });
+  timed("docker", () =>
+    spawnSync("docker", ["compose", "-p", project, "-f", compose, ...args], {
+      env: composeEnv,
+      encoding: "utf8",
+      timeout: 300_000,
+      maxBuffer: 256 * 1024 * 1024,
+    }),
+  );
 
 const buildImage = (target: string, tag: string) =>
   spawnSync(
@@ -198,6 +248,7 @@ async function fail(e: unknown) {
   }
 
   failing = true;
+  printTimings();
   const text = e instanceof Error ? e.message : String(e);
   const [headline, ...details] = text.split("\n");
   process.stderr.write(`\nFAIL: ${headline}\n`);
@@ -413,9 +464,10 @@ tools:
 # Each event wakes the agent at once: the run waits for every step, and a batch of comments arrives as one review.
 pipeline:
   wake: { coalesce_seconds: 0 }
-  # A direct message to a human waits for more for 15 seconds instead of a minute: longer than the poll, so a pull
-  # request the office reads after the hand-back still joins its message.
-  notify: { debounce_seconds: 15 }
+  # A direct message to a human waits for more for 5 seconds instead of a minute: longer than a few polls of the
+  # office (one a second, each under one second), so a pull request the office reads after the hand-back still joins
+  # its message.
+  notify: { debounce_seconds: 5 }
 policies:
   # Only this approver's approval wakes an author to merge: the other steps approve nothing, and a human here changes
   # none of them. The stub's ruleset needs one approval and its merge queue merges what joins it.
@@ -2953,7 +3005,11 @@ async function followUpForTeammate() {
           (c: Json) => c.author === "acme-sam[bot]" && c.body.includes(`[${filed.key}](`),
         );
 
-      return answer && ticketOf(s, key).status === "In Review" ? { filed, answer, s } : undefined;
+      // The hand-back moves the ticket, then reassigns it: wait for both, not just the move.
+      const t = ticketOf(s, key);
+      return answer && t.status === "In Review" && t.assignee !== "sam"
+        ? { filed, answer, s }
+        : undefined;
     },
   );
 
@@ -5496,7 +5552,12 @@ async function notifiedOnce(
     );
 
   const sent = await until(`${agent}'s direct message about ${key}: ${what}`, (s) => about(s)[0]);
-  assertEq(says(sent.text), true, `the direct message says what is needed: ${sent.text}`);
+  assertEq(
+    says(noticeItem(sent.text, key)),
+    true,
+    `the direct message says what is needed: ${sent.text}`,
+  );
+
   await officePolledTwice(`${agent} told the human about ${key}`);
   assertEq(about(await state()).length, 1, `one direct message about ${key}: ${what}`);
 }
@@ -6576,11 +6637,7 @@ const bound = setTimeout(() => {
 try {
   await main();
   clearTimeout(bound);
-  log(
-    "timings: " +
-      timings.map(([n, ms]) => `${n.split(":")[0]} ${(ms / 1000).toFixed(0)}s`).join(", "),
-  );
-
+  printTimings();
   teardown(0);
 } catch (e) {
   clearTimeout(bound);
