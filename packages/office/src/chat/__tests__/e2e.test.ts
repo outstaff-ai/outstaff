@@ -287,7 +287,7 @@ describe("chat requests through the real office and agent", { timeout: 30_000 },
     const prompt = runtime.requests[0]!.prompt;
     expect(prompt).toContain("please add a search page to the shop");
     expect(prompt).toContain(
-      "Your current work, one line per ticket or pull request. An item that waits says why, as the office recorded it: a blocked item holds up nothing behind it, so when asked about one, give that reason, never guess:",
+      "Your current work by what happens next, one line per ticket or pull request. An item that waits says why, as the office recorded it: a blocked item holds up nothing behind it, so when asked about one, give that reason, never guess:",
     );
 
     expect(runtime.requests[0]!.sessionId).toBeUndefined();

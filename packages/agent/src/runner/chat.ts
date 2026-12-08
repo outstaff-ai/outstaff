@@ -1,7 +1,7 @@
 import { createTicketLinker, policyOn, silentLogger, type ChatMessage } from "@outstaff/core";
 import {
-  formatWorkGroups,
-  groupWork,
+  formatWorkSections,
+  workSections,
   type Link,
   type QueuedReport,
   type WorkSummary,
@@ -49,8 +49,9 @@ export function createChatRelay(opts: ChatRelayOptions): ChatRelay {
 
   const ticketUrl = (key: string) => opts.tracker?.links.issue(key);
 
-  /** The numbered list the requester picks a place from: one line per piece of work. */
-  const describe = (work: WorkSummary[]) => formatWorkGroups(groupWork(work), ticketUrl);
+  /** The agent's work by what happens next: what runs, the queue in order, what waits, what is blocked. */
+  const describe = (work: WorkSummary[]) =>
+    formatWorkSections(workSections(work, ticketUrl, now()));
 
   /** Whether the author started the thread or replied in it: the chat then notifies them without a mention. */
   async function takesPart(m: ChatMessage) {

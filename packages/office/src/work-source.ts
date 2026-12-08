@@ -3,7 +3,7 @@ import { summarizeItem } from "./item-summary.js";
 import { readRoster } from "./messaging/roster.js";
 import { ProtocolError } from "./protocol/errors.js";
 import type { WorkSource } from "./protocol/source.types.js";
-import type { Scheduler } from "./scheduler/index.js";
+import { orderOpen, type Scheduler } from "./scheduler/index.js";
 import type { WorkItem } from "./store/types.js";
 import { checkedResult } from "./hand-back-checks.js";
 import { lessonLine } from "./lesson-line.js";
@@ -15,8 +15,6 @@ import type { HandBackResult, WorkSourceOptions } from "./work-source.types.js";
 
 /** Subject type that keeps whether the agent accepted an offered item; it must survive a restart. */
 export const OFFER_SUBJECT = "offer";
-
-const OPEN = new Set(["queued", "active", "waiting", "blocked"]);
 
 /** The states a hand-back that is retried finds the item in, after the first one went through. */
 const HANDED_BACK = new Set(["done", "waiting", "blocked"]);
@@ -232,9 +230,7 @@ export function schedulerWorkSource(opts: WorkSourceOptions): WorkSource {
     },
 
     async list(person, q) {
-      const items = (await store.listItems({ person }))
-        .filter((i) => OPEN.has(i.status))
-        .toSorted((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+      const items = orderOpen(await store.listItems({ person }));
 
       return Promise.all(items.map((i) => summaryOf(i, q.workItemId)));
     },

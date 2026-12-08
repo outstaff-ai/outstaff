@@ -269,7 +269,7 @@ export const policiesSchema = z
           .default(true)
           .meta(
             d(
-              "Publish the agent's profile in chat: role, status, and current work grouped by ticket or pull request. Needs a chat adapter with chat.agentProfile. Default on.",
+              "Publish the agent's profile in chat: role, status, and its work by what happens next: running, queued in order, waiting, blocked. Needs a chat adapter with chat.agentProfile. Default on.",
             ),
           ),
         catch_up_hours: z

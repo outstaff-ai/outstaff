@@ -95,16 +95,60 @@ export function formatWorkGroupHead(
   return isPrHead(g) ? link(prHeadText(g), g.prUrl) : link(g.title, g.prUrl);
 }
 
-/**
- * What one item adds to its group's state list: a follow-up names what it does, queued work adds nothing, and an item
- * that waits says why, as the office recorded it.
- */
-function itemState(g: WorkGroup, i: WorkSummary): string[] {
-  const status = STATUS[i.status] ?? i.status;
+const MINUTE = 60_000;
+
+/** How long it has been since `since`, in words: "5 min", "3 h", "4 days", "3 weeks". */
+export function howLong(since: string, now: Date): string | undefined {
+  const ms = now.getTime() - Date.parse(since);
+  if (Number.isNaN(ms)) {
+    return undefined;
+  }
+
+  const minutes = Math.floor(ms / MINUTE);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  if (minutes < 1) {
+    return "under a minute";
+  }
+
+  return minutes < 60
+    ? `${minutes} min`
+    : hours < 48
+      ? `${hours} h`
+      : days < 14
+        ? `${days} days`
+        : `${Math.floor(days / 7)} weeks`;
+}
+
+/** Statuses an item waits in, with how long and why. */
+const STUCK = new Set(["waiting", "blocked"]);
+
+/** What a follow-up does, and on which pull request when the group is headed by its ticket: `CI failed on PR #4`. */
+function followUp(g: WorkGroup, i: WorkSummary): string | undefined {
   const what = i.kind ? WHAT[i.kind] : undefined;
+  return what && !isPrHead(g) ? `${what} on ${link(prLabel(g), g.prUrl)}` : what;
+}
+
+/** A waiting or blocked item: for how long, what it is and why: `blocked for 3 weeks: needs a decision on the API`. */
+function stuckState(i: WorkSummary, what: string | undefined, now?: Date): string {
+  const age = now && i.since ? howLong(i.since, now) : undefined;
+  const text = `${i.status}${age ? ` for ${age}` : ""}${what ? `, ${what}` : ""}`;
+  return i.why ? `${text}: ${i.why}` : text;
+}
+
+/**
+ * What one item adds to its group's state list: a follow-up names what it does, queued work adds nothing, a waiting
+ * or blocked item says for how long and why, and a queued item held back says why, as the office recorded it.
+ */
+function itemState(g: WorkGroup, i: WorkSummary, now?: Date): string[] {
+  const status = STATUS[i.status] ?? i.status;
+  const what = followUp(g, i);
+  if (STUCK.has(i.status)) {
+    return [stuckState(i, what, now)];
+  }
+
   if (what) {
-    const on = isPrHead(g) ? "" : ` on ${link(prLabel(g), g.prUrl)}`;
-    return [`${status}: ${what}${on}${i.why ? `, ${i.why}` : ""}`];
+    return [`${status}: ${what}${i.why ? `, ${i.why}` : ""}`];
   }
 
   if (i.why) {
@@ -112,6 +156,16 @@ function itemState(g: WorkGroup, i: WorkSummary): string[] {
   }
 
   return status === "queued" ? [] : [status];
+}
+
+/** A group's line after its marker: its linked title, then the states of its items. */
+export function formatWorkGroupLine(
+  g: WorkGroup,
+  ticketUrl: (key: string) => string | undefined,
+  now?: Date,
+): string {
+  const states = [...new Set(g.items.flatMap((i) => itemState(g, i, now)))];
+  return `${formatWorkGroupHead(g, ticketUrl)}${states.length ? ` (${states.join("; ")})` : ""}`;
 }
 
 /**
@@ -122,8 +176,5 @@ export function formatWorkGroups(
   groups: readonly WorkGroup[],
   ticketUrl: (key: string) => string | undefined = () => undefined,
 ): string[] {
-  return groups.map((g, n) => {
-    const states = [...new Set(g.items.flatMap((i) => itemState(g, i)))];
-    return `${n + 1}. ${formatWorkGroupHead(g, ticketUrl)}${states.length ? ` (${states.join("; ")})` : ""}`;
-  });
+  return groups.map((g, n) => `${n + 1}. ${formatWorkGroupLine(g, ticketUrl)}`);
 }

@@ -2032,7 +2032,7 @@ How many chat sessions an agent runs at once, beside its active work item. A mes
 
 #### policies.chat.profile
 
-Publish the agent's profile in chat: role, status, and current work grouped by ticket or pull request. Needs a chat adapter with chat.agentProfile. Default on.
+Publish the agent's profile in chat: role, status, and its work by what happens next: running, queued in order, waiting, blocked. Needs a chat adapter with chat.agentProfile. Default on.
 
 - Type: `boolean`
 - Optional

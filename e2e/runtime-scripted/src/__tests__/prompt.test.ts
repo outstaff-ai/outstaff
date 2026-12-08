@@ -331,8 +331,9 @@ describe("parsePrompt", () => {
         "- Sam (agent): Ready for your review: SHOP-1",
         "  Added the greeting.",
         "",
-        "Your current work, one line per ticket or pull request:",
-        "1. [SHOP-1 Add a greeting](x) (running)",
+        "Your current work by what happens next, one line per ticket or pull request:",
+        "Now:",
+        "- [SHOP-1 Add a greeting](x) (running)",
       ].join("\n"),
     });
 

@@ -100,7 +100,7 @@ export interface ChatContextDeps {
   historyLimit: number;
   now: () => Date;
 
-  /** The numbered list of the agent's work: one line per piece of work. */
+  /** The agent's work by what happens next (now, up next, waiting, blocked): one line per piece of work. */
   describe(work: WorkSummary[]): string[];
 }
 

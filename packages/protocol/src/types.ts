@@ -127,3 +127,15 @@ export interface WorkGroup {
   /** The items of the group, in the order they were given. */
   items: WorkSummary[];
 }
+
+/** One part of the work list, by what happens next: what runs, the queue, what waits, what is blocked. */
+export interface WorkSection {
+  /** `Now`, `Up next`, `Waiting` or `Blocked`. */
+  heading: string;
+
+  /** The groups in the section, in the office's order. */
+  groups: WorkGroup[];
+
+  /** One line per group, in the same order: numbered in `Up next`, a dash elsewhere. */
+  lines: string[];
+}
