@@ -3,15 +3,15 @@ import { definePolicy, type PipelineEvent, type PolicyContext } from "@outstaff/
 import { NOT_PEER_REVIEW } from "./conditions.js";
 import { HANDED_IN, withHandedIn } from "./hand-in.js";
 import { inReviewWhole } from "./parent-moves.js";
-import { handedOver, requesterOf, UNLESS_HANDED_OVER } from "./handover.js";
+import { handedOver, UNLESS_HANDED_OVER } from "./handover.js";
 import { acts } from "./spec.js";
 
-const toReview = acts({ as: "actor", ops: [{ move: "review" }, { assign: "requester" }] });
+const toReview = acts({ as: "actor", ops: [{ move: "review" }, { assign: "self" }] });
 
 const staysActive = acts({ as: "actor", ops: [{ move: "active" }, { assign: "self" }] });
 
 /**
- * The item's own ticket: to review with the requester; a parent with open sub-tickets stays active with the agent
+ * The item's own ticket: to review, with the agent who did the work; a parent with open sub-tickets stays active with the agent
  * instead, until every one of them is in review or closed (`subtickets_in_review_move_parent`).
  */
 function ownTicket(event: PipelineEvent, ctx: PolicyContext) {
@@ -30,7 +30,7 @@ function ownTicket(event: PipelineEvent, ctx: PolicyContext) {
 export const policy = definePolicy({
   id: "hand_back_done",
   summary:
-    "A hand-back as done moves the ticket to review and gives it to the requester, for the agent, unless the agent handed the ticket over to someone else during the work; a ticket with open sub-tickets stays active with the agent instead, unless every sub-ticket is in review or closed. The work item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) go to review and to the requester too. A merge round's hand-back leaves the ticket as it is: nothing in it is left for the human; so does a peer's review round, whose ticket is the author's.",
+    "A hand-back as done moves the ticket to review and keeps it with the agent who did the work, for the agent, unless the agent handed the ticket over to someone else during the work (the requester included); the human is told by `notify_human_on_handoff`, not by the assignment. A ticket with open sub-tickets stays active with the agent instead, unless every sub-ticket is in review or closed. The work item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) go to review too, and stay with the agent. A merge round's hand-back leaves the ticket as it is: nothing in it is left for the human; so does a peer's review round, whose ticket is the author's.",
   on: ["agent.handed_back"],
   when: {
     all: [
@@ -42,8 +42,8 @@ export const policy = definePolicy({
   },
   decides: `${toReview.decides}, ${UNLESS_HANDED_OVER}; a ticket with open sub-tickets stays \`active\` with the agent instead, unless every sub-ticket is in review or closed; ${HANDED_IN}`,
   decide: (event, ctx) => {
-    const to = requesterOf(ctx);
-    const kept = handedOver(ctx, to);
-    return withHandedIn(ctx, kept.length > 0 ? kept : ownTicket(event, ctx), to);
+    // No one but the agent takes a ticket in review: one it gave to anyone else, the requester too, was handed over.
+    const kept = handedOver(ctx, undefined);
+    return withHandedIn(ctx, kept.length > 0 ? kept : ownTicket(event, ctx));
   },
 });

@@ -5,7 +5,7 @@ export const WORK_MESSAGE_META = {
   work_made: {
     from: "agent",
     summary:
-      "Tells the office what the caller made in a work item: a ticket it created, or a pull request it opened and the ticket that pull request links to. The office records them on the item, so the item's hand-back also gives those tickets, once in review, to the person who asked.",
+      "Tells the office what the caller made in a work item: a ticket it created, or a pull request it opened and the ticket that pull request links to. The office records them on the item, so the item's hand-back also puts those tickets in review, with the caller, and the person who asked is told of them.",
     replies: ["ack", "error"],
   },
   work_list: {

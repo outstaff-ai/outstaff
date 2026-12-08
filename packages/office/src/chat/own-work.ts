@@ -5,8 +5,8 @@ export const assignedTo = (person: string, t: TicketRecord | undefined): boolean
   t?.assignee?.kind === "agent" && t.assignee.id === person;
 
 /**
- * Whether a ticket is the agent's work: assigned to it, or it was the last to work on it (a hand-back assigns the
- * ticket to the requester). `lastWorker` is who last worked on it, as the work state knows.
+ * Whether a ticket is the agent's work: assigned to it, or it was the last to work on it (a blocked hand-back gives the
+ * ticket to the PM or the requester). `lastWorker` is who last worked on it, as the work state knows.
  */
 export const ownsTicket = (
   person: string,

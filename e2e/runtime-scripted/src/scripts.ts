@@ -1914,13 +1914,26 @@ function waitFor(ctx: ItemContext, number: number): string | undefined {
     : undefined;
 }
 
-/** The pull request may be ready to merge: decide from the merge context, then run the verb or wait. */
+/** What a merge round says when a human merged the pull request while it ran. */
+export const ALREADY_MERGED = "Already merged, nothing left to do.";
+
+/**
+ * The pull request may be ready to merge: decide from the merge context, then run the verb or wait. The driver may
+ * hold the round at the `merge` gate while a human merges it: then there is nothing left to do.
+ */
 export async function* merge(ctx: ItemContext): Script {
   const number = need(ctx.pr, "the pull request");
   const repo = need(ctx.repo, "the repository");
   const wait = waitFor(ctx, number);
   if (wait) {
     return wait;
+  }
+
+  yield { type: "gate", name: "merge" };
+  const status = yield { type: "tool", tool: "pr_status", input: { repo, number } };
+  if (/State: merged/.test(status)) {
+    yield* handBack({ status: "done", message: ALREADY_MERGED });
+    return ALREADY_MERGED;
   }
 
   yield { type: "tool", tool: "pr_merge", input: { repo, number } };

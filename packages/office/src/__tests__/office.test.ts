@@ -187,12 +187,12 @@ describe("createOffice", () => {
       toReview: ["opened pull request acme/app#1"],
     });
 
-    // Sam's own process made the changes, as sam: the move, then the assignment.
+    // Sam's own process made the move, as sam, and the ticket stays with sam.
     await vi.waitFor(async () =>
-      expect((await tracker.getIssue(issue.key)).assignee?.id).toBe("u-1"),
+      expect((await tracker.getIssue(issue.key)).status.canonical).toBe("review"),
     );
 
-    expect((await tracker.getIssue(issue.key)).status.canonical).toBe("review");
+    expect((await tracker.getIssue(issue.key)).assignee?.id).toBe("u-2");
     const moved = (await tracker.events()).events.filter((e) => e.type === "moved");
     // Starting the work made the ticket active, the hand-back moved it to review.
     expect(moved.map((e) => [e.data["to"], e.actor.id])).toEqual([
@@ -263,10 +263,10 @@ describe("createOffice", () => {
     });
 
     await vi.waitFor(async () =>
-      expect((await tracker.getIssue(issue.key)).assignee?.id).toBe("u-1"),
+      expect((await tracker.getIssue(issue.key)).status.canonical).toBe("review"),
     );
 
-    // The office has read the ticket in review, assigned to the requester.
+    // The office has read the ticket in review, still sam's.
     await office.parts.intake.pollOnce();
 
     // A later round on the ticket: Sam takes it back with its own tracker calls, which the office has not polled yet.
@@ -290,13 +290,13 @@ describe("createOffice", () => {
     });
 
     await vi.waitFor(async () =>
-      expect((await tracker.getIssue(issue.key)).assignee?.id).toBe("u-1"),
+      expect((await tracker.getIssue(issue.key)).status.canonical).toBe("review"),
     );
 
-    expect((await tracker.getIssue(issue.key)).status.canonical).toBe("review");
+    expect((await tracker.getIssue(issue.key)).assignee?.id).toBe("u-2");
   });
 
-  it("leaves a ticket in review with the requester after a silent round on a thanks comment", async () => {
+  it("leaves a ticket in review with the agent after a silent round on a thanks comment", async () => {
     const sam = connect("sam");
     await sam.whenConnected();
     const issue = await tracker.createIssue({
@@ -316,7 +316,7 @@ describe("createOffice", () => {
     });
 
     await vi.waitFor(async () =>
-      expect((await tracker.getIssue(issue.key)).assignee?.id).toBe("u-1"),
+      expect((await tracker.getIssue(issue.key)).status.canonical).toBe("review"),
     );
 
     await office.parts.intake.pollOnce();
@@ -340,7 +340,7 @@ describe("createOffice", () => {
     await sam.handBack(round.workItem.id, { summary: "Nothing for me.", status: "silent" });
     await vi.waitFor(async () => {
       const now = await tracker.getIssue(issue.key);
-      expect([now.status.canonical, now.assignee?.id]).toEqual(["review", "u-1"]);
+      expect([now.status.canonical, now.assignee?.id]).toEqual(["review", "u-2"]);
     });
   });
 

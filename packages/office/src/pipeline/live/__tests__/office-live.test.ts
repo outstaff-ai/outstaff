@@ -194,12 +194,13 @@ describe("the office with the event pipeline live", () => {
     await until(async () => (await resultOf())?.status === "done");
     expect(await resultOf()).toMatchObject({
       status: "done",
-      results: [`moved ${issue.key} to review`, `assigned ${issue.key} to ${ada.id}`],
+      results: [`moved ${issue.key} to review`],
     });
 
+    // In review, and still sam's: the human is told in chat, not given the ticket.
     const done = await tracker.getIssue(issue.key);
     expect(done.status.canonical).toBe("review");
-    expect(done.assignee?.id).toBe(ada.id);
+    expect(done.assignee?.id).toBe(sam.id);
     const history = (await tracker.events()).events.filter((e) => e.key === issue.key);
     // Every change is sam's: the start of the work and the hand-back, with no note, since the history shows them.
     const moves = history.filter((e) => e.type === "moved");
@@ -282,19 +283,13 @@ describe("the office with the event pipeline live", () => {
 
     await until(async () => (await resultOf())?.status === "done");
     expect(await resultOf()).toMatchObject({
-      results: [
-        `moved ${issue.key} to review`,
-        `assigned ${issue.key} to ${ada.id}`,
-        `assigned ${review} to ${ada.id}`,
-        `moved ${opened} to review`,
-        `assigned ${opened} to ${ada.id}`,
-      ],
+      results: [`moved ${issue.key} to review`, `moved ${opened} to review`],
     });
 
     for (const key of [issue.key, review, opened]) {
       expect(await tracker.getIssue(key)).toMatchObject({
         status: { canonical: "review" },
-        assignee: { id: ada.id },
+        assignee: { id: sam.id },
       });
     }
 

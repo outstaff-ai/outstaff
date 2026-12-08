@@ -68,7 +68,13 @@ describe("a sub-ticket closing", () => {
   it("wakes no one when the rest is someone else's, and nothing for a ticket without an open parent", () => {
     const theirs = world("active", { "ACME-50": sub("ready", "noor") });
     expect(judge("subticket_closed_to_agent", closed(), theirs)).toEqual([
-      "drop: no agent has another unfinished sub-ticket of ACME-48",
+      "drop: no agent has another sub-ticket of ACME-48 to work on",
+    ]);
+
+    // A sibling in review stays with its agent while a human reviews it: nothing to work on.
+    const inReview = world("active", { "ACME-50": sub("review") });
+    expect(judge("subticket_closed_to_agent", closed(), inReview)).toEqual([
+      "drop: no agent has another sub-ticket of ACME-48 to work on",
     ]);
 
     // A sibling the closed ticket blocked may still be in the backlog: it counts.
@@ -96,14 +102,14 @@ describe("a sub-ticket closing", () => {
     const nobody = world("active", { "ACME-49": t("done", undefined, { parent: "ACME-48" }) });
     nobody.tickets!["ACME-48"] = t("active", "ada.admin");
     expect(judge("subticket_closed_to_agent", closed(), nobody)).toEqual([
-      "drop: no agent has another unfinished sub-ticket of ACME-48",
+      "drop: no agent has another sub-ticket of ACME-48 to work on",
     ]);
   });
 
   it("counts a sibling whose status is not known as finished, and drops when its instruction cannot be rendered", () => {
     const unknown = world("active", { "ACME-50": { parent: "ACME-48" } as StaticTicket });
     expect(judge("subticket_closed_to_agent", closed(), unknown)).toEqual([
-      "drop: no agent has another unfinished sub-ticket of ACME-48",
+      "drop: no agent has another sub-ticket of ACME-48 to work on",
     ]);
 
     const input = {
@@ -117,9 +123,9 @@ describe("a sub-ticket closing", () => {
     ]);
   });
 
-  it("moves an active parent on when its last sub-ticket closes: to review with the requester", () => {
+  it("moves an active parent on when its last sub-ticket closes: to review, with its agent", () => {
     expect(judge("subtickets_closed_move_parent", closed("canceled"), world("active"))).toEqual([
-      "act for sam: move ACME-48 to review, assign ACME-48 to human ada.admin",
+      "act for sam: move ACME-48 to review",
     ]);
 
     expect(judge("subtickets_closed_move_parent", closed(), world("review"))).toMatchObject({
@@ -127,7 +133,7 @@ describe("a sub-ticket closing", () => {
     });
   });
 
-  it("only moves the parent to review when no human is known to give it to", () => {
+  it("moves the parent to review when no human is known to review it too", () => {
     const w = world("active");
     w.tickets!["ACME-48"] = t("active", "sam");
     expect(withoutFallback("subtickets_closed_move_parent", closed(), w)).toEqual([
@@ -173,27 +179,28 @@ describe("a done hand-back on a parent with open sub-tickets", () => {
     const w = world("active", { "ACME-49": sub("review"), "ACME-50": sub("ready") });
     expect(judge("hand_back_done", back(), w)).toEqual([
       "drop: ACME-48 has open sub-tickets (ACME-49, ACME-50): it stays active with sam until the last one closes",
-      "act for sam: assign ACME-49 to human ada.admin",
     ]);
 
-    w.tickets!["ACME-48"] = t("ready", "ada.admin", { requester: "ada.admin" });
+    w.tickets!["ACME-49"] = sub("review", "");
     expect(judge("hand_back_done", back(), w)).toEqual([
-      "act for sam: move ACME-48 to active, assign ACME-48 to agent sam, assign ACME-49 to human ada.admin",
+      "drop: ACME-48 has open sub-tickets (ACME-49, ACME-50): it stays active with sam until the last one closes",
+      "act for sam: assign ACME-49 to agent sam",
+    ]);
+
+    w.tickets!["ACME-48"] = t("ready", "sam", { requester: "ada.admin" });
+    expect(judge("hand_back_done", back(), w)).toEqual([
+      "act for sam: move ACME-48 to active, assign ACME-49 to agent sam",
     ]);
   });
 
-  it("sends the parent to review with the requester when every sub-ticket is in review or closed", () => {
+  it("sends the parent to review, with the agent, when every sub-ticket is in review or closed", () => {
     const w = world("active", { "ACME-49": sub("review"), "ACME-50": sub("done") });
-    expect(judge("hand_back_done", back(), w)).toEqual([
-      "act for sam: move ACME-48 to review, assign ACME-48 to human ada.admin, assign ACME-49 to human ada.admin",
-    ]);
+    expect(judge("hand_back_done", back(), w)).toEqual(["act for sam: move ACME-48 to review"]);
   });
 
   it("moves the parent on as usual when its only other sub-tickets wait in the backlog for later", () => {
     const w = world("active", { "ACME-49": sub("done"), "ACME-50": sub("backlog", "") });
-    expect(judge("hand_back_done", back(), w)).toEqual([
-      "act for sam: move ACME-48 to review, assign ACME-48 to human ada.admin",
-    ]);
+    expect(judge("hand_back_done", back(), w)).toEqual(["act for sam: move ACME-48 to review"]);
   });
 
   it("hands in nothing when no human is known to give the sub-tickets to", () => {

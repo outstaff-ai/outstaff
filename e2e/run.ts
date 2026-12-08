@@ -4,9 +4,9 @@
 // wakes the author, who answers in its thread, the human merges, a
 // second pull request now conflicts and the agent rebases it and pushes with a lease, and a comment on the merged pull
 // request gets a reply and a follow-up pull request (for a follow-up ticket of its own), and a ticket that needs several pull
-// requests is split into sub-tickets first, one pull request each: the one in review goes to the human with the
+// requests is split into sub-tickets first, one pull request each: the one in review stays with the agent, the human told by the
 // hand-back, the parent stays active with the agent, and each sub-ticket that merges wakes the agent on the parent
-// for the next, the parent going to review with the human once every sub-ticket is in review, until the last one closes
+// for the next, the parent going to review, still the agent's, once every sub-ticket is in review, until the last one closes
 // the parent, and an agent waiting on a human's review hands back blocked, which the office takes as silent: no PM is
 // woken and nobody is told again, and an approval by the merge approver wakes the author to decide the merge, which joins the merge queue, the host merges it and the ticket is done (that ticket was filed from a chat thread, so its review and merge rounds tell the human in the thread, never in a direct message), and of two approved pull requests that change the same file the older merges first while the other waits, is rebased and merges after, and a direct message with a picture is answered and its ticket gets the picture, which the agent that works the ticket also stores on the assets branch and shows in its pull request's description, an agent's design document is linked on its ticket by the agent, a comment on it and one on a handed-back ticket reach the agent, a blocked ticket goes to the PM, who unblocks it (the agent resumes) or hands it to the human saying what is needed, and a ticket she would file for a workaround is refused in her unblock round, so she proposes it to the human instead, a ticket blocked because it contradicts the approved plan is aligned with it by the PM, who edits it, comments the decision and gives it back to the agent, asking no human, an answer the PM posts on such a ticket later wakes the agent blocked on it, whose done hand-back is refused while the ticket is still blocked with the human until it takes the ticket back, a mention of the agent on a blocked ticket held by a human is answered without taking the ticket, an agent's mention of the PM wakes the PM to answer, and a ticket the agent assigned to itself is started by the office once the agent is idle, and a ticket the PM files from chat for the developer is the developer's from the start, and a request that spans two roles is filed by the PM as one ticket per role, assigned by role, each landing on the person with that role, the dependent one blocked and its assignee woken only when the other closes, and a request to the PM in chat for better planning gets a proposal and nothing filed until the human confirms, then a milestone with its tickets, one reply and one round, and a request to start the next milestone starts it in the chat session, and a ticket canceled while its round waits in the queue never runs, and a mention written just before the human closes its ticket wakes the agent, who answers and leaves it closed, and a deploy check that fails on a merge commit wakes the author with its log while the ticket stays open, until a fix on the same ticket merges green, and a hand-back's notice waits for the pull request's required check: nothing while it runs or when it fails (the author is woken and pushes a fix), one direct message after the fix's green run, and "approved" in the thread of an earlier notice in the direct message is taken as approval of that notice's ticket, not the newer one's, and a CI fix that hands back while a round the human asked for in chat on the same pull request waits in the queue tells nothing, so the human hears once, after that round, and `ost recall` finds a ticket the agent handled and its chat about it, never the PM's private chat, and the tokens and cost of a sub-ticket and its parent are totalled by the office and written into the tracker's usage fields by the agent, and a chat edit in another item's worktree is refused naming that work and the attach command, which puts the change on its pull request, and a round adds a worktree in a second repository and pushes there, while a repository without a grant is refused, and a reply in the thread of a ticket in review whose pull request the human closed continues that ticket, though the office cannot list one repository's pull requests, back to active and into review again, and work asked for in chat while one round runs with nothing queued is placed next and acknowledged as running after that round, with no question, and runs once it ends, and a chat session asked to ping the PM asks her, replies at once, and passes her answer on in the same thread, and a human's review that asks for the architect's work makes the author file the follow-up for her, ready, link it on the pull request, and the office wake her, and a ticket that needs the architect's part makes the author file it for her, ready, blocking the ticket, with no human asked, and a human's answer on a design sub-ticket the designer closed wakes the PM who asked them there, who splits its parent, and, with coalescing on, a PM's answer that mentions the agent, with the ticket assigned back to it, is one round of the assignment's kind that opens the pull request. The office, Postgres and the agent are the real images; GitHub,
 // the tracker and the model are stand-ins (e2e/stubs, e2e/runtime-scripted); the PM, pia, runs on the same agent image.
@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noticeItem } from "./src/notice.ts";
-import { wakesIn } from "./src/office-log.ts";
+import { handBacksIn, wakesIn } from "./src/office-log.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -611,6 +611,9 @@ function dcOrFail(what: string, ...args: string[]) {
 /** The kind of each round the office queued for a person, in order: one per work item, a folded wake not again. */
 const wakesOf = (person: string) => wakesIn(logs("office"), person);
 
+/** How many rounds a person handed back, from the office's log: each is logged once the office judged it. */
+const handBacksOf = (person: string) => handBacksIn(logs("office"), person).length;
+
 /** How many `merge_checks_failed` rounds the office queued for sam, or folded into an open one. */
 const fixRounds = () => wakesOf("sam").filter((k) => k === "merge_checks_failed").length;
 
@@ -623,6 +626,15 @@ const lastItemOf = (person: string, kind: string) =>
       new RegExp(`pipeline: queued work item (\\S+) for ${person} \\(${kind}\\)`, "g"),
     ),
   ].at(-1)?.[1];
+
+/** What the scripted merge round says when the human merged the pull request while it ran (runtime-scripted). */
+const ALREADY_MERGED = "Already merged, nothing left to do.";
+
+/** Whether the office judged the hand-back of the last round of that kind it queued for the person. */
+const handedBack = (person: string, kind: string) => {
+  const id = lastItemOf(person, kind);
+  return id !== undefined && handBacksIn(logs("office"), person).includes(id);
+};
 
 /** A work item's status in the office's store. */
 const itemStatus = (id: string) =>
@@ -728,19 +740,18 @@ async function main() {
   // ---- 1. a human assigns a ticket; the office schedules it; the agent clones, commits, pushes, opens a pull request
   const { key: first } = await stub("POST", "/_test/tickets", { title: "Add a greeting" });
   await stub("POST", `/_test/tickets/${first}/assign`, { to: "sam" });
-  // The hand-back moves the ticket, then reassigns it: wait for both, not just the move.
+  // The pull request moves the ticket to review during the round: wait for the hand-back too.
   const pr1 = await until(
     "a pull request for the first ticket, ticket in review and handed back",
     (s) => {
       const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${first}`));
       const t = s.tickets.find((x: Json) => x.key === first);
-      return pr && t.status === "In Review" && t.assignee !== "sam" ? { pr, t } : undefined;
+      return pr && t.status === "In Review" && handBacksOf("sam") > 0 ? { pr, t } : undefined;
     },
   );
 
   assertEq(pr1.pr.author, "acme-sam[bot]", "the pull request is opened by the agent's own App");
   assertEq(pr1.pr.state, "open", "the pull request is open");
-  assertEq(pr1.t.assignee, "ada.admin", "the ticket went back to the human who asked");
   assertEq(
     pr1.pr.head.ref,
     `feat/${first}-add-a-greeting`,
@@ -785,8 +796,15 @@ async function main() {
     "the pull request opened in the round and the hand-back as done, led by the agent's message",
   );
 
+  // In review, the ticket stays with sam, who did the work: the human was told in chat, not given the ticket.
+  assertEq(
+    (await state()).tickets.find((x: Json) => x.key === first).assignee,
+    "sam",
+    "the ticket in review stays with the agent who did the work",
+  );
+
   step(
-    `notify: sam told the requester once, in a direct message, with ${first} and pull request #${pr1.pr.number}`,
+    `notify: sam told the requester once, in a direct message, with ${first} and pull request #${pr1.pr.number}; ${first} stays with sam in review`,
   );
 
   // ---- 2. the same for a second ticket, which also asks the architect; its pull request edits the same line
@@ -895,7 +913,7 @@ async function main() {
 
   step("chat: a status question is answered with the pull request and its checks");
 
-  // The hand-back after the round moves the ticket, then assigns it: wait for both.
+  // The hand-back after the round moves the ticket back to review, still sam's.
   await stub("POST", "/_test/gates/review/open");
 
   const fixed = await until(
@@ -907,19 +925,13 @@ async function main() {
       return pr.head.sha !== before &&
         thread?.resolved &&
         thread.comments.length > 1 &&
-        t.status === "In Review" &&
-        t.assignee === "ada.admin"
+        t.status === "In Review"
         ? { pr, t, thread, github: s.github }
         : undefined;
     },
   );
 
-  // The reviewer, grace-lead, has no tracker identity: the ticket goes back to its earlier requester.
-  assertEq(
-    fixed.t.assignee,
-    "ada.admin",
-    "the hand-back after the review gave the ticket to the requester the tracker can assign",
-  );
+  assertEq(fixed.t.assignee, "sam", "the hand-back after the review left the ticket with sam");
 
   assertEq(
     restates(fixed.t),
@@ -1414,13 +1426,14 @@ async function main() {
 
   // ---- 4. the human merges; the ticket is done; the other pull request now conflicts and the agent rebases it
   await stub("POST", `/_test/pulls/${pr1.pr.number}/merge`);
-  await until(
-    `${first} done`,
-    (s) => s.tickets.find((x: Json) => x.key === first).status === "Done",
-  );
+  const done = await until(`${first} done`, (s) => {
+    const t = s.tickets.find((x: Json) => x.key === first);
+    return t.status === "Done" ? t : undefined;
+  });
 
+  assertEq(done.assignee, "sam", `${first} is done and stays with sam, who did the work`);
   step(
-    `merge: #${pr1.pr.number} merged, no checks start on the merge commit -> ${first} is done after the short wait`,
+    `merge: #${pr1.pr.number} merged, no checks start on the merge commit -> ${first} is done after the short wait, still sam's`,
   );
 
   const rebased = await until(`#${pr2.pr.number} rebased on main and pushed with a lease`, (s) => {
@@ -1508,7 +1521,7 @@ async function main() {
   const pr4 = await until(`a pull request for ${fourth}`, (s) => {
     const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${fourth}`));
     const t = s.tickets.find((x: Json) => x.key === fourth);
-    return pr && t.status === "In Review" && t.assignee !== "sam" ? { pr } : undefined;
+    return pr && t.status === "In Review" && handedBack("sam", "assigned") ? { pr } : undefined;
   });
 
   assertEq(pr4.pr.commits, 1, "the pull request starts as one commit");
@@ -1973,7 +1986,7 @@ async function main() {
         t.comments.some((c: Json) => c.author === author && c.body === body);
 
       return t.status === "In Review" &&
-        t.assignee === "ada.admin" &&
+        t.assignee === "sam" &&
         by("pia", "Unblocked: friendly") &&
         by("sam", "Resumed with: friendly")
         ? t
@@ -2238,7 +2251,7 @@ async function main() {
   const made = await until("the sign-off ticket in review with its pull request", (s) => {
     const t = s.tickets.find((x: Json) => x.title === "add a sign-off line");
     const pr = t ? s.github.pulls.find((p: Json) => p.body.includes(`Closes ${t.key}`)) : undefined;
-    return t && pr && t.status === "In Review" && t.assignee !== "sam" ? { t, pr } : undefined;
+    return t && pr && t.status === "In Review" ? { t, pr } : undefined;
   });
 
   await until("the agent idle", (s) =>
@@ -2248,8 +2261,8 @@ async function main() {
       : undefined,
   );
 
-  // The done hand-back sent the ticket to the requester; the reply must still attach to it, and the attached work
-  // gives it back to the agent when it starts (held at the review gate to see that).
+  // The done hand-back left the ticket in review, with sam; the reply must still attach to it, and the attached work
+  // makes it active again when it starts (held at the review gate to see that).
   await stub("POST", "/_test/gates/review/close");
   await stub("POST", "/_test/chat/say", {
     text: "Also make the sign-off lowercase.",
@@ -2262,10 +2275,11 @@ async function main() {
   );
 
   const taken = await state();
+  const takenTicket = taken.tickets.find((x: Json) => x.key === made.t.key);
   assertEq(
-    taken.tickets.find((x: Json) => x.key === made.t.key).assignee,
-    "sam",
-    "the ticket is assigned to the agent again when the attached work starts",
+    [takenTicket.status, takenTicket.assignee].join(" "),
+    "In Progress sam",
+    "the ticket is active with the agent again when the attached work starts",
   );
 
   await stub("POST", "/_test/gates/review/open");
@@ -2274,7 +2288,7 @@ async function main() {
     (s) => {
       const pr = s.github.pulls.find((p: Json) => p.number === made.pr.number);
       const t = s.tickets.find((x: Json) => x.key === made.t.key);
-      return pr.head.sha !== made.pr.head.sha && t.status === "In Review" && t.assignee !== "sam"
+      return pr.head.sha !== made.pr.head.sha && t.status === "In Review" && t.assignee === "sam"
         ? true
         : undefined;
     },
@@ -2298,7 +2312,9 @@ async function main() {
   const written = await until("the design document and the ticket handed back", (s) => {
     const doc = s.docs.find((d: Json) => d.title === "Cart design options");
     const t = s.tickets.find((x: Json) => x.key === design);
-    return doc && t.status === "In Review" && t.assignee === "ada.admin" ? { doc, t } : undefined;
+    return doc && t.status === "In Review" && handedBack("sam", "assigned")
+      ? { doc, t }
+      : undefined;
   });
 
   assertEq(written.doc.path, `design/${design}.md`, "the agent created the document at its path");
@@ -2342,7 +2358,7 @@ async function main() {
     "answering a comment on a document leaves the ticket",
   );
 
-  assertEq(docAnswered.t.assignee, "ada.admin", "...and its assignee alone");
+  assertEq(docAnswered.t.assignee, "sam", "...and its assignee alone: sam, who wrote it");
   step(
     `doc comment: a comment on ${design}'s design document reached its author, who updated the document, replied and resolved the thread`,
   );
@@ -2382,7 +2398,7 @@ async function main() {
 
       return note &&
         t.status === "In Review" &&
-        t.assignee === "ada.admin" &&
+        t.assignee === "sam" &&
         t.moves.some((m: Json) => m.from === "In Review" && m.to === "In Progress")
         ? t
         : undefined;
@@ -2417,7 +2433,7 @@ async function main() {
       (c: Json) => c.author === "pia" && c.body === `Noted: @Pia.Novak ${pmQuestion}`,
     );
 
-    return bySam && byPia && t.status === "In Review" && t.assignee === "ada.admin" ? t : undefined;
+    return bySam && byPia && t.status === "In Review" && t.assignee === "sam" ? t : undefined;
   });
 
   await officePolledTwice(`pia's answer on ${design}`);
@@ -2449,7 +2465,7 @@ async function main() {
   );
 
   // ---- 11a, thanks: a comment that asks nothing of the agent. It wakes sam, whose round's start takes the ticket back
-  // (active, with sam); the round finishes silently and puts the ticket back as it found it: in review, with the human.
+  // (active); the round finishes silently and puts the ticket back as it found it: in review, still with sam.
   const thanksBefore = (await state()).tickets.find((x: Json) => x.key === design);
   const samBeforeThanks = wakesOf("sam").length;
   await officePolledTwice(`${design}: the mention's rounds are well over`);
@@ -2462,7 +2478,7 @@ async function main() {
         .slice(thanksBefore.moves.length)
         .map((m: Json) => `${m.by}:${m.from}>${m.to}`);
 
-      return since.includes("sam:In Progress>In Review") && t.assignee === "ada.admin"
+      return since.includes("sam:In Progress>In Review") && t.assignee === "sam"
         ? { t, since }
         : undefined;
     },
@@ -2479,8 +2495,8 @@ async function main() {
   const afterThanks = (await state()).tickets.find((x: Json) => x.key === design);
   assertEq(
     JSON.stringify([afterThanks.status, afterThanks.assignee]),
-    JSON.stringify(["In Review", "ada.admin"]),
-    "a thanks leaves the ticket in review with the requester",
+    JSON.stringify(["In Review", "sam"]),
+    "a thanks leaves the ticket in review with sam",
   );
 
   assertEq(
@@ -2496,7 +2512,7 @@ async function main() {
   );
 
   step(
-    `thanks: a thanks on ${design} woke sam, whose round finished silently: still in review with the human`,
+    `thanks: a thanks on ${design} woke sam, whose round finished silently: still in review with sam`,
   );
 
   // ---- 11a2. sam asks the human a question on the ticket and names the PM only so she knows (`FYI @Pia.Novak`): the
@@ -2521,7 +2537,7 @@ async function main() {
       (c: Json) => c.author === "sam" && c.body === `@ada.admin ${humanQuestion} FYI @Pia.Novak`,
     );
 
-    return bySam && t.status === "In Review" && t.assignee === "ada.admin" ? t : undefined;
+    return bySam && t.status === "In Review" && t.assignee === "sam" ? t : undefined;
   });
 
   const movesBeforePia = (await state()).tickets.find((x: Json) => x.key === design).moves.length;
@@ -2546,7 +2562,7 @@ async function main() {
   const fyiTicket = afterFyi.tickets.find((x: Json) => x.key === design);
   assertEq(
     JSON.stringify([fyiTicket.status, fyiTicket.assignee, fyiTicket.moves.length]),
-    JSON.stringify(["In Review", "ada.admin", movesBeforePia]),
+    JSON.stringify(["In Review", "sam", movesBeforePia]),
     "the silent finish left the ticket as it was",
   );
 
@@ -2680,7 +2696,7 @@ async function main() {
     const pr = s.github.pulls.find((p: Json) => p.number === made.pr.number);
     const t = s.tickets.find((x: Json) => x.key === made.t.key);
     const reply = pr.conversation.find((c: Json) => c.body.includes(reviewed12));
-    return reply && pr.head.sha !== sha12 && t.status === "In Review" && t.assignee !== "sam"
+    return reply && pr.head.sha !== sha12 && t.status === "In Review" && t.assignee === "sam"
       ? true
       : undefined;
   });
@@ -2805,16 +2821,33 @@ async function main() {
     },
   );
 
-  // A push needs a new approval: the rebased head is approved again, which wakes its author to merge.
+  // A push needs a new approval: the rebased head is approved again, which wakes its author to merge. The human merges
+  // it while that round runs (held at the merge gate): the round finds it merged and hands back done. Nothing is left
+  // for the human to review, so no one is told, and the ticket ends done with sam, who did the work.
+  await stub("POST", "/_test/gates/merge/close");
   await approve(newer.number);
-  const second13 = await until(`#${newer.number} merged after its rebase`, (s) => {
+  await until(
+    `the merge round on #${newer.number} held at the gate`,
+    (s) => s.chat.gates.merge?.arrived,
+  );
+
+  await stub("POST", `/_test/pulls/${newer.number}/merge`);
+  await stub("POST", "/_test/gates/merge/open");
+
+  const newerKey = pair.find((k) => newer.body.includes(`Closes ${k}`))!;
+  const second13 = await until(`#${newer.number} merged by the human, ${newerKey} done`, (s) => {
     const pr = s.github.pulls.find((p: Json) => p.number === newer.number);
-    return pr.state === "merged" ? pr : undefined;
+    const t = s.tickets.find((x: Json) => x.key === newerKey);
+    return pr.state === "merged" && t.status === "Done" && handedBack("sam", "merge")
+      ? { pr, t }
+      : undefined;
   });
 
-  assertEq(second13.head.sha, rebased13.head.sha, "the rebased head is what merged");
+  assertEq(second13.pr.head.sha, rebased13.head.sha, "the rebased head is what merged");
+  assertEq(second13.t.assignee, "sam", `${newerKey} is done and stays with sam, who did the work`);
+  // The notice desk holds a message for its debounce: that the merge round told no one is checked in step 14.
   step(
-    `merge order: #${older.number} and #${newer.number} change the same file -> #${older.number} merged, #${newer.number} waited, rebased, merged`,
+    `merge order: #${older.number} and #${newer.number} change the same file -> #${older.number} merged, #${newer.number} waited, rebased; the human merged it during sam's merge round, which handed back done: ${newerKey} done with sam`,
   );
 
   // ---- 13b. a human asks the PM in chat to file a ticket for sam: the ticket is sam's from the start, sam is woken on
@@ -2955,6 +2988,21 @@ async function main() {
     `authors: all ${by.length} moves and comments were made by an agent or a human, none by the office`,
   );
 
+  // Long after step 13's merge round handed back done on the pull request the human merged meanwhile: no message.
+  const merged13 = authors.chat.posts.filter(
+    (p: Json) => p.agent === "sam" && p.text.includes(ALREADY_MERGED),
+  );
+
+  assertEq(
+    merged13.length,
+    0,
+    `the merge round of ${newerKey} told no one: ${JSON.stringify(merged13)}`,
+  );
+
+  step(
+    `merged while merging: sam's merge round on ${newerKey}, merged by the human meanwhile, sent no message`,
+  );
+
   await notesOnTheVolume();
   await notesInTheKnowledgeBase();
   await repositoryMoved();
@@ -2982,7 +3030,7 @@ async function followUpForTeammate() {
   const opened = await until(`a pull request for ${key}, the ticket in review`, (s) => {
     const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`));
     const t = ticketOf(s, key);
-    return pr && t.status === "In Review" && t.assignee !== "sam" ? pr : undefined;
+    return pr && t.status === "In Review" ? pr : undefined;
   });
 
   await agentIdle();
@@ -3030,8 +3078,8 @@ async function followUpForTeammate() {
   assertEq(filed.parent ?? null, null, "the follow-up is no sub-ticket");
   assertEq(
     `${ticketOf(answered.s, key).status} ${ticketOf(answered.s, key).assignee}`,
-    "In Review ada.admin",
-    `${key} went back to review with the human, and the follow-up stayed with mira`,
+    "In Review sam",
+    `${key} went back to review, still sam's, and the follow-up stayed with mira`,
   );
 
   await until(`the office woke mira on ${filed.key}`, () =>
@@ -3452,10 +3500,11 @@ async function roadmap() {
 
   await until("sam idle before the feature request", (s) => (idle(s) ? true : undefined));
   const before = (await state()).tickets.length;
+  const backsBefore = handBacksOf("sam");
   await stub("POST", "/_test/chat/say", { text: `Feature: ${FEATURE}` });
   const plan = await until("the plan ticket handed back, placed by the PM", (s) => {
     const t = s.tickets.find((x: Json) => x.title === `Plan: ${FEATURE}`);
-    return t && t.status === "In Review" && t.assignee !== "sam" ? t : undefined;
+    return t && t.status === "In Review" && handBacksOf("sam") > backsBefore ? t : undefined;
   });
 
   const placed = await state();
@@ -3618,7 +3667,7 @@ async function continueFromReview() {
   const made = await until(`the ${ACCESS} ticket in review with its pull request`, (s) => {
     const t = s.tickets.find((x: Json) => x.title === ACCESS);
     const pr = t ? s.github.pulls.find((p: Json) => p.body.includes(`Closes ${t.key}`)) : undefined;
-    return t && pr && t.status === "In Review" && t.assignee !== "sam" ? { t, pr } : undefined;
+    return t && pr && t.status === "In Review" ? { t, pr } : undefined;
   });
 
   const { key } = made.t;
@@ -3657,13 +3706,13 @@ async function continueFromReview() {
   assertEq(listFailed(), 1, "the office logged the listing it could not make, and went on");
   await stub("POST", "/_test/repos/ops/pulls", { deny: false });
   await stub("POST", "/_test/gates/access/open");
-  const done = await until(`${key} answered and back in review with the requester`, (s) => {
+  const done = await until(`${key} answered and back in review, still sam's`, (s) => {
     const t = ticketOf(s, key);
     const answered = t.comments.some(
       (c: Json) => c.author === "sam" && c.body === "Checked: I have access now.",
     );
 
-    return answered && t.status === "In Review" && t.assignee === "ada.admin" ? s : undefined;
+    return answered && t.status === "In Review" && t.assignee === "sam" ? s : undefined;
   });
 
   await until("the answer in the thread", (s) =>
@@ -3715,9 +3764,9 @@ async function lateInputOneRound() {
 
   const before = (await state()).chat.posts.length;
   await stub("POST", "/_test/gates/decide/open");
-  await until(`${key} decided and handed back to the requester`, (s) => {
+  await until(`${key} decided and handed back for review`, (s) => {
     const t = ticketOf(s, key);
-    return t.status === "In Review" && t.assignee === "ada.admin" ? t : undefined;
+    return t.status === "In Review" && t.assignee === "sam" ? t : undefined;
   });
 
   await officePolledTwice(`${key} handed back`);
@@ -3742,8 +3791,8 @@ async function lateInputOneRound() {
 
   assertEq(
     `${t.status} ${t.assignee}`,
-    "In Review ada.admin",
-    "the ticket stays where that round put it",
+    "In Review sam",
+    "the ticket stays where that round put it, with the agent",
   );
 
   const office = logs("office");
@@ -3868,10 +3917,10 @@ async function splitWork() {
     "the agent linked its sub-ticket's pull request, with its own tracker account",
   );
 
-  // The hand-back as done gives the sub-ticket in review to the human who asked; the parent, with open sub-tickets,
-  // stays active with the agent, and the part for later stays blocked.
+  // The hand-back as done moves the sub-ticket to review, still the agent's; the parent, with open sub-tickets, stays
+  // active with the agent, and the part for later stays blocked.
   const split = await until(
-    "the sub-ticket in review with the human, the parent active with sam",
+    "the sub-ticket in review with sam, the parent active with sam",
     (s) => {
       const child = ticketOf(s, subPr.child.key);
       const later = partOf(s, "Add a farewell banner");
@@ -3880,7 +3929,7 @@ async function splitWork() {
       return forParent &&
         later &&
         child.status === "In Review" &&
-        child.assignee === "ada.admin" &&
+        child.assignee === "sam" &&
         t.status === "In Progress" &&
         t.assignee === "sam"
         ? { child, later, forParent, forChild: subPr.pr, t }
@@ -3947,7 +3996,7 @@ async function splitWork() {
   );
 
   step(
-    `split: ${parent} split into ${split.child.key} (#${split.forChild.number}, in review with the human, linked once before the next poll) and ${split.later.key} (blocked by it, a tracker link); ${parent} has #${split.forParent.number} and stays active with sam; a second for ${parent} refused`,
+    `split: ${parent} split into ${split.child.key} (#${split.forChild.number}, in review with sam, linked once before the next poll) and ${split.later.key} (blocked by it, a tracker link); ${parent} has #${split.forParent.number} and stays active with sam; a second for ${parent} refused`,
   );
 
   // Merging the parent's own pull request leaves it active: it still has open sub-tickets.
@@ -3976,9 +4025,9 @@ async function splitWork() {
     "the merged sub-ticket ends with the agent who did the work",
   );
 
-  const nextLater = await until(`${split.later.key} in review with the human`, (s) => {
+  const nextLater = await until(`${split.later.key} in review with sam`, (s) => {
     const later = ticketOf(s, split.later.key);
-    return later.status === "In Review" && later.assignee === "ada.admin" ? later : undefined;
+    return later.status === "In Review" && later.assignee === "sam" ? later : undefined;
   });
 
   assertEq(nextLater.development.length, 1, "the later part's pull request is linked on it once");
@@ -4010,16 +4059,16 @@ async function splitWork() {
   // pull request: only that round's message can name it.
   await dmAbout(parent, `acme/shop#${next.pr.number}`);
 
-  // Every sub-ticket is done or in review now, and the parent's own pull request merged: the parent goes to review
-  // with the human, as sam, and sam's hand-back leaves it there. The last sub-ticket closing closes it: it has no open
+  // Every sub-ticket is done or in review now, and the parent's own pull request merged: the parent goes to review,
+  // as sam and still sam's, and sam's hand-back leaves it there. The last sub-ticket closing closes it: it has no open
   // pull request of its own, so it is done, as sam, the agent that last worked it, with a note.
   await agentIdle();
   await officePolledTwice(`sam's round on ${parent} handed back`);
   const inReview = ticketOf(await state(), parent);
   assertEq(
     [inReview.status, inReview.assignee].join(" "),
-    "In Review ada.admin",
-    "with every sub-ticket in review or done, the parent is in review with the human",
+    "In Review sam",
+    "with every sub-ticket in review or done, the parent is in review with sam",
   );
 
   assertIncludes(
@@ -4052,7 +4101,7 @@ async function splitWork() {
   );
 
   step(
-    `split end: the DM about ${parent} listed ${split.later.key}; ${parent} in review with the human once every sub-ticket was; #${next.pr.number} merged -> ${split.later.key} done, the last sub-ticket; ${parent} closed as sam, with a note listing ${split.child.key} and ${split.later.key}`,
+    `split end: the DM about ${parent} listed ${split.later.key}; ${parent} in review with sam once every sub-ticket was; #${next.pr.number} merged -> ${split.later.key} done, the last sub-ticket; ${parent} closed as sam, with a note listing ${split.child.key} and ${split.later.key}`,
   );
 }
 
@@ -4092,10 +4141,10 @@ const inFlightLogged = (key: string, what = "") =>
 
 /**
  * 8b. waiting on a human's review is not blocked: sam holds a parent with three sub-tickets, one active, one in review
- * with the human and one in sam's backlog. The active one closes, which wakes sam on the parent; the next part waits
+ * (still sam's, the human reviews it) and one in sam's backlog. The active one closes, which wakes sam on the parent; the next part waits
  * on the human's review, and sam hands back blocked. The office takes it as silent: the parent stays active with sam,
- * the PM is not woken and nobody is told again. Once every sub-ticket is in review the parent goes to review with the
- * human, and once they are all done the parent is done.
+ * the PM is not woken and nobody is told again. Once every sub-ticket is in review the parent goes to review, still
+ * sam's, and once they are all done the parent is done.
  */
 async function waitingOnReview() {
   await agentIdle();
@@ -4110,7 +4159,7 @@ async function waitingOnReview() {
     "Add the thank-you footer",
     "waits: review",
     "In Review",
-    "ada.admin",
+    "sam",
   );
 
   const { key: later } = await filed("Add the thank-you banner", "", "Backlog", "sam");
@@ -4155,11 +4204,11 @@ async function waitingOnReview() {
     `waiting: ${first} closed -> sam woken on ${parent}, whose next part ${inReview} waits on the human's review; sam's blocked hand-back taken as silent: ${parent} active with sam, the PM not woken, no message`,
   );
 
-  // The last part going to review puts every sub-ticket in review or done: the parent goes to review with the human.
+  // The last part going to review puts every sub-ticket in review or done: the parent goes to review, still sam's.
   await stub("POST", `/_test/tickets/${later}/move`, { to: "In Review" });
-  const reviewed = await until(`${parent} in review with the human`, (s) => {
+  const reviewed = await until(`${parent} in review with sam`, (s) => {
     const p = s.tickets.find((x: Json) => x.key === parent);
-    return p.status === "In Review" && p.assignee === "ada.admin" ? p : undefined;
+    return p.status === "In Review" && p.assignee === "sam" ? p : undefined;
   });
 
   assertIncludes(
@@ -4180,7 +4229,7 @@ async function waitingOnReview() {
 
   assertEq(JSON.stringify(piaWakes().slice(piaBefore)), "[]", "the PM was never woken");
   step(
-    `waiting end: ${later} in review -> ${parent} in review with the human, as sam; ${later} and ${inReview} done -> ${parent} done`,
+    `waiting end: ${later} in review -> ${parent} in review with sam; ${later} and ${inReview} done -> ${parent} done`,
   );
 }
 
@@ -4755,7 +4804,7 @@ async function mergeChecks() {
   const first = await until(`a pull request for ${key}, the ticket in review`, (s) => {
     const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`));
     const t = ticketOf(s);
-    return pr && t.status === "In Review" && t.assignee !== "sam" ? pr : undefined;
+    return pr && t.status === "In Review" && t.assignee === "sam" ? pr : undefined;
   });
 
   await stub("POST", `/_test/pulls/${first.number}/merge`, {
@@ -4864,7 +4913,7 @@ async function staleBlockResolves() {
   const inReview = async (key: string) =>
     until(`${key}: sam's pull request, the ticket in review`, (s) => {
       const t = ticketOf(s, key);
-      return closingPr(s, key) && t.status === "In Review" && t.assignee !== "sam"
+      return closingPr(s, key) && t.status === "In Review" && t.assignee === "sam"
         ? closingPr(s, key)
         : undefined;
     });
@@ -4990,7 +5039,7 @@ async function deployStillFails() {
   const fixesOf = (s: Json) => s.github.pulls.filter((p: Json) => p.body.includes(`Closes ${key}`));
   const [first] = await until(`a pull request for ${key}, the ticket in review`, (s) => {
     const t = ticketOf(s);
-    return fixesOf(s).length === 1 && t.status === "In Review" && t.assignee !== "sam" && idle(s)
+    return fixesOf(s).length === 1 && t.status === "In Review" && t.assignee === "sam" && idle(s)
       ? fixesOf(s)
       : undefined;
   });
@@ -5563,8 +5612,8 @@ async function notifiedOnce(
 }
 
 /**
- * 13d. a ticket from a trusted human with no chat identity: sam hands it back to her as usual, and nothing is sent in
- * chat; the office logs why.
+ * 13d. a ticket from a trusted human with no chat identity: sam hands it back for her review as usual, and nothing is
+ * sent in chat; the office logs why.
  */
 async function handedToHumanWithoutChat() {
   await until("the agent idle", (s) =>
@@ -5580,9 +5629,9 @@ async function handedToHumanWithoutChat() {
     as: "ivy.ops",
   });
 
-  await until(`${key} handed back to the human who asked, with no chat identity`, (s) => {
+  await until(`${key} handed back for the human who asked, with no chat identity`, (s) => {
     const t = s.tickets.find((x: Json) => x.key === key);
-    return t.status === "In Review" && t.assignee === "ivy.ops" ? t : undefined;
+    return t.status === "In Review" && t.assignee === "sam" ? t : undefined;
   });
 
   await until("the office logging that the human has no chat identity", () =>
@@ -5609,6 +5658,7 @@ async function handedToHumanWithoutChat() {
  */
 async function heldForChecks() {
   await agentIdle();
+  const backsBefore = handBacksOf("sam");
   await stub("POST", "/_test/gates/green/close");
   const { key } = await stub("POST", "/_test/tickets", {
     title: "Add a greeting that waits for green",
@@ -5622,11 +5672,12 @@ async function heldForChecks() {
     return pr && pr.head.sha !== sha && s.chat.gates.green?.arrived ? pr : undefined;
   };
 
-  /** The ticket back in review with the human after `n` hand-backs to review. */
-  const handedBack = (n: number) => (s: Json) => {
+  /** The ticket back in review, still sam's, after `n` hand-backs of its rounds. */
+  const backInReview = (n: number) => (s: Json) => {
     const t = s.tickets.find((x: Json) => x.key === key);
-    const moves = t.moves.filter((m: Json) => m.to === "In Review").length;
-    return t.status === "In Review" && t.assignee === "ada.admin" && moves >= n ? t : undefined;
+    return t.status === "In Review" && t.assignee === "sam" && handBacksOf("sam") >= backsBefore + n
+      ? t
+      : undefined;
   };
 
   const direct = (s: Json) =>
@@ -5638,7 +5689,7 @@ async function heldForChecks() {
 
   await check("pending");
   await stub("POST", "/_test/gates/green/open");
-  await until(`${key} handed back for review while its checks run`, handedBack(1));
+  await until(`${key} handed back for review while its checks run`, backInReview(1));
   await stub("POST", "/_test/gates/green/close");
   await until("the office holding the notice for the checks", () =>
     new RegExp(
@@ -5658,7 +5709,7 @@ async function heldForChecks() {
 
   await check("pending");
   await stub("POST", "/_test/gates/green/open");
-  const back = await until(`${key} handed back again after the fix`, handedBack(2));
+  const back = await until(`${key} handed back again after the fix`, backInReview(2));
   assertEq(
     back.comments.some((c: Json) => c.author === "sam" && c.body.includes("CI failed on")),
     true,
@@ -6346,7 +6397,7 @@ async function keepsWhatItIsTaught() {
   const opened = await until(`a pull request for ${key}, in review`, (s) => {
     const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`));
     const t = s.tickets.find((x: Json) => x.key === key);
-    return pr && t.status === "In Review" && t.assignee !== "sam" ? pr : undefined;
+    return pr && t.status === "In Review" && t.assignee === "sam" ? pr : undefined;
   });
 
   await stub("POST", `/_test/pulls/${opened.number}/review`, {
@@ -6442,7 +6493,7 @@ async function keepsWhatATeammateTaught() {
   const opened = await until(`a pull request for ${key}, in review`, (s) => {
     const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`));
     const t = s.tickets.find((x: Json) => x.key === key);
-    return pr && t.status === "In Review" && t.assignee !== "sam" ? pr : undefined;
+    return pr && t.status === "In Review" && t.assignee === "sam" ? pr : undefined;
   });
 
   await agentIdle();
@@ -6496,6 +6547,7 @@ async function keepsWhatATeammateTaught() {
  */
 async function supersededByChat() {
   await agentIdle();
+  const backsBefore = handBacksOf("sam");
   await stub("POST", "/_test/gates/green/close");
   await stub("POST", "/_test/gates/elsewhere/close");
   await stub("POST", "/_test/gates/review/open");
@@ -6511,10 +6563,12 @@ async function supersededByChat() {
     return pr && pr.head.sha !== sha && s.chat.gates.green?.arrived ? pr : undefined;
   };
 
+  /** The ticket back in review, still sam's, after `n` hand-backs of its rounds. */
   const inReview = (n: number) => (s: Json) => {
     const t = s.tickets.find((x: Json) => x.key === key);
-    const moves = t.moves.filter((m: Json) => m.to === "In Review").length;
-    return t.status === "In Review" && t.assignee === "ada.admin" && moves >= n ? t : undefined;
+    return t.status === "In Review" && t.assignee === "sam" && handBacksOf("sam") >= backsBefore + n
+      ? t
+      : undefined;
   };
 
   const direct = (s: Json) =>

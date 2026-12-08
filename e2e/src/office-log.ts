@@ -23,3 +23,12 @@ export function wakesIn(log: string, person: string): string[] {
 
   return [...rounds.values()];
 }
+
+/**
+ * The work items a person handed back, in order, from the office's log: it logs each hand-back once the office has
+ * judged it, so what the hand-back changed on the ticket is done by then.
+ */
+export function handBacksIn(log: string, person: string): string[] {
+  const line = new RegExp(`"handed back (\\S+)","person":"${person}"`, "g");
+  return [...log.matchAll(line)].map(([, item]) => item!);
+}

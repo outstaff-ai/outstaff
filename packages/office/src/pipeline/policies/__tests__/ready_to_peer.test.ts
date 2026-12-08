@@ -214,7 +214,7 @@ describe("a peer's review round", () => {
   });
 
   it("changes nothing on the author's ticket and tells no human, however it is handed back", () => {
-    const before = { status: "review", assignee: { kind: "human", id: "ada.admin" } };
+    const before = { status: "review", assignee: { kind: "agent", id: "sam" } };
     const decided = (status: string, ticket: StaticTicket["status"], assignee = "sam") =>
       traceOf(
         backFromReview(status, { before }),
@@ -222,8 +222,8 @@ describe("a peer's review round", () => {
         options(),
       ).decisions.filter((d) => d.type !== "drop");
 
-    // The author handed back: the ticket is in review with the requester while the peer reviews.
-    expect(decided("done", "review", "ada.admin")).toEqual([]);
+    // The author handed back: the ticket is in review, with the author, while the peer reviews.
+    expect(decided("done", "review")).toEqual([]);
     expect(decided("done", "active")).toEqual([]);
     expect(decided("silent", "active")).toEqual([]);
     expect(decided("blocked", "active")).toEqual([]);
@@ -237,7 +237,7 @@ describe("a peer's review round", () => {
     });
 
     expect(judge("hand_back_done", back, world("active"), options())).toEqual([
-      "act for sam: move ACME-9 to review, assign ACME-9 to human ada.admin",
+      "act for sam: move ACME-9 to review",
     ]);
   });
 });

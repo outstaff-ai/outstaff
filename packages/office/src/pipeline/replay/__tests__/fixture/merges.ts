@@ -121,3 +121,59 @@ export const unrelatedConflict: ReplayScenario = {
     },
   ],
 };
+
+const saved = pr(45, "Saved searches", { by: "sam", head: "sam/acme-127" });
+const savedLinks = { 45: "ACME-127" };
+const savedWorld = (state: "open" | "merged", status: "review" | "done" = "review") => ({
+  tickets: { "ACME-127": ticket(status, "sam") },
+  prs: [{ ...saved, state, verdicts: [approved()] }],
+  links: savedLinks,
+});
+
+export const mergedWhileMerging: ReplayScenario = {
+  title: "The human merges while the agent's merge round runs",
+  steps: [
+    {
+      // In review, still sam's: the approval wakes sam to merge.
+      event: ev("s17-approve-45", "pr.review_submitted", "ada-admin", { pr: 45 }, at(400), {
+        state: "approved",
+        body: "",
+      }),
+      world: savedWorld("open"),
+    },
+    {
+      // A merge round acts on the pull request: its start leaves the ticket alone.
+      event: ev("s17-start", "agent.started", "sam", { pr: 45, ticket: "ACME-127" }, at(401), {
+        kind: "merge",
+      }),
+      world: savedWorld("open"),
+    },
+    {
+      event: ev("s17-merge-45", "pr.merged", "ada-admin", { pr: 45, ticket: "ACME-127" }, at(402)),
+      world: savedWorld("merged"),
+      merge: {},
+    },
+    {
+      // sam finds it merged and hands back done: nothing moves, and nothing is open for the human to review.
+      event: ev("s17-back", "agent.handed_back", "sam", { pr: 45, ticket: "ACME-127" }, at(403), {
+        status: "done",
+        kind: "merge",
+        summary: "Already merged, nothing left to do.",
+        before: { status: "review", assignee: { id: "sam", kind: "agent" } },
+      }),
+      world: savedWorld("merged"),
+    },
+    {
+      // The checks on the merge commit pass: done, and still sam's, who did the work.
+      event: ev(
+        "s17-checks-45",
+        "pr.merge_checks_passed",
+        "office",
+        { pr: 45, ticket: "ACME-127" },
+        at(405),
+        { sha: "4545454" },
+      ),
+      world: savedWorld("merged"),
+    },
+  ],
+};
