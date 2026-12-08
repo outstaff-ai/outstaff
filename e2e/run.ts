@@ -4561,13 +4561,18 @@ async function unblockDependents() {
     waiting13c.push(key);
   }
 
-  // Backlog tickets wait on the blocker too: one in a milestone a human started, one in a milestone still planned.
+  // Backlog tickets wait on the blocker too: one in a milestone a human started, one in a milestone only proposed
+  // (planned to the office; Its a Plan lists it apart from the planned ones, so later steps' next milestone is theirs).
   const { id: started13c } = await stub("POST", "/_test/initiatives", {
     title: "Fonts",
     status: "active",
   });
 
-  const { id: planned13c } = await stub("POST", "/_test/initiatives", { title: "Typography" });
+  const { id: planned13c } = await stub("POST", "/_test/initiatives", {
+    title: "Typography",
+    status: "proposed",
+  });
+
   const backlog13c: string[] = [];
   for (const [title, initiative] of [
     ["Set the font on the cart page", started13c],
