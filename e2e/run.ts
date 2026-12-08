@@ -3050,6 +3050,7 @@ async function followUpForTeammate() {
   await agentIdle();
   await officePolledTwice(`${key} handed back`);
   const miraBefore = wakesOf("mira").length;
+  const backsBefore = handBacksOf("sam");
   const ticketsBefore = (await state()).tickets.length;
   await stub("POST", `/_test/pulls/${opened.number}/review`, {
     state: "changes_requested",
@@ -3067,9 +3068,12 @@ async function followUpForTeammate() {
           (c: Json) => c.author === "acme-sam[bot]" && c.body.includes(`[${filed.key}](`),
         );
 
-      // The hand-back moves the ticket, then reassigns it: wait for both, not just the move.
+      // Wait for the office to judge the review round's hand-back, not just the ticket's move: the ticket stays with sam.
       const t = ticketOf(s, key);
-      return answer && t.status === "In Review" && t.assignee !== "sam"
+      return answer &&
+        t.status === "In Review" &&
+        t.assignee === "sam" &&
+        handBacksOf("sam") > backsBefore
         ? { filed, answer, s }
         : undefined;
     },
