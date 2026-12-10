@@ -5,7 +5,7 @@ sidebar:
   order: 32
 ---
 
-**Status:** accepted ([issue 686](https://github.com/outstaff-ai/outstaff/issues/686), [pull request 734](https://github.com/outstaff-ai/outstaff/pull/734), [pull request 740](https://github.com/outstaff-ai/outstaff/pull/740)). Builds on [0027](/decisions/0027-stale-blocks-resolve-themselves/) and [0028](/decisions/0028-periodic-board-sweep/), which unblock blocked tickets and sweep the board, both leaving the backlog alone.
+**Status:** accepted ([issue 686](https://github.com/outstaff-ai/outstaff/issues/686), [pull request 734](https://github.com/outstaff-ai/outstaff/pull/734), [pull request 740](https://github.com/outstaff-ai/outstaff/pull/740), [issue 741](https://github.com/outstaff-ai/outstaff/issues/741)). Builds on [0027](/decisions/0027-stale-blocks-resolve-themselves/) and [0028](/decisions/0028-periodic-board-sweep/), which unblock blocked tickets and sweep the board, both leaving the backlog alone.
 
 ## Context
 
@@ -29,6 +29,7 @@ Not all backlog work is alike, though. A ticket of an initiative a human already
 - **A backlog ticket of an approved initiative whose blockers are all closed may start.** When its last blocker closes, the office moves it to ready if it is assigned, as it does for a blocked ticket. If it is unassigned, the office wakes the PM to assign it by role and move it.
 - **When the team has capacity, the PM pulls the next tickets of approved initiatives into ready** and assigns them by role. It tells a trusted human afterwards, in one message, what it moved and why. It does not ask first.
 - **The board sweep flags what was missed:** backlog tickets of approved initiatives whose blockers are all closed.
+- **These wakes are the PM's go to start backlog work.** A round on a backlog ticket otherwise only answers or updates it and leaves its status and assignee alone. The PM's wakes above (kinds `capacity` and `reconcile`) land on a backlog ticket by design, so the agent's work prompt leaves that note out for them. They still start no new work, as any round the office started.
 
 ### A new initiative needs a trusted human
 

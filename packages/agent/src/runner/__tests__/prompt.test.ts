@@ -701,6 +701,21 @@ describe("buildWorkPrompt backlog", () => {
     }
   });
 
+  it("says nothing of backlog for the PM's wakes to start backlog work: capacity and the board sweep", () => {
+    for (const kind of ["capacity", "reconcile"]) {
+      const prompt = buildWorkPrompt(on(kind, "backlog"), { resumed: false });
+      expect(prompt).toContain(`(${kind})`);
+      expect(prompt).not.toContain("in backlog");
+      expect(prompt).not.toContain("leave its status and assignee as they are");
+    }
+  });
+
+  it("still tells a comment on a backlog ticket to answer, beside the PM's wakes", () => {
+    const prompt = buildWorkPrompt(on("ticket_comment", "backlog"), { resumed: false });
+    expect(prompt).toContain("The ticket ACME-9 is in backlog");
+    expect(prompt).toContain("leave its status and assignee as they are");
+  });
+
   it("says nothing of backlog for work a chat session attached or filed: a human asked for it", () => {
     const attached = on("assigned", "backlog");
     const origin = {
