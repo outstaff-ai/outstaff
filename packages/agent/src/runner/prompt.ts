@@ -22,9 +22,16 @@ function headerLines(item: OfferedWorkItem): string[] {
   ];
 }
 
-/** A round on a ticket in backlog, but not a human's request in chat: answer, never start the work. */
+/**
+ * Rounds on a backlog ticket that the backlog note leaves alone: a human's chat session, and the PM's look at the
+ * backlog (`capacity`) and the board (`reconcile`), whose instruction is to start backlog tickets that may start
+ * (decision 0032).
+ */
+const STARTS_BACKLOG = new Set(["chat", "capacity", "reconcile"]);
+
+/** A round on a ticket in backlog, but not a human's request in chat nor the PM's wake to start it: answer, never start the work. */
 function backlogLines(item: OfferedWorkItem): string[] {
-  if (item.ticketStatus !== "backlog" || item.kind === "chat" || item.origin) {
+  if (item.ticketStatus !== "backlog" || STARTS_BACKLOG.has(item.kind) || item.origin) {
     return [];
   }
 
