@@ -176,10 +176,23 @@ function escalatedEvent(item: WorkItem, ticket: string, result: HandedBackResult
  * ticket. `agent.escalated` has the office give it to the requester and tell them the blocked agent's question once,
  * with her message as a line of her own.
  */
-async function escalate(deps: HandedBackDeps, item: WorkItem, result: HandedBackResult) {
-  const ticket = item.subject?.type === "ticket" ? item.subject.ref : undefined;
+async function escalate(
+  deps: HandedBackDeps,
+  item: WorkItem,
+  result: HandedBackResult,
+  handedBack: (item: WorkItem, result: HandedBackResult) => Promise<void>,
+) {
+  // The round may be on the blocked pull request (a deploy that failed after its merge): escalate its ticket.
+  const ticket = item.subject
+    ? (await itemEventSubject(deps.store, item.subject))?.ticket
+    : undefined;
+
   if (!ticket) {
-    return;
+    deps.log.warn(`${item.person}'s escalation has no ticket: handed back as blocked instead`, {
+      item: item.id,
+    });
+
+    return handedBack(item, result);
   }
 
   await deps.workState.refreshTicket(ticket, { kind: "agent", id: item.person }).catch(() => {});
@@ -201,7 +214,7 @@ export function createHandedBack(deps: HandedBackDeps) {
   const handedBack = createHandBackEvent(deps);
   return (item: WorkItem, result: HandedBackResult): Promise<void> =>
     result.escalated && item.kind === "unblock"
-      ? escalate(deps, item, result)
+      ? escalate(deps, item, result, handedBack)
       : handedBack(item, result);
 }
 
