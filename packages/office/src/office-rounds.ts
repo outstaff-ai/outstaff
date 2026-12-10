@@ -9,7 +9,7 @@ const ANSWERS = new Set([
   "asked",
   "doc_feedback",
   "unblock",
-  "milestone",
+  "initiative_done",
   "reconcile",
   "capacity",
   ...PEER_REVIEW_KINDS,

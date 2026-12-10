@@ -15,7 +15,7 @@ const BUSY = new Set(["queued", "active"]);
 const RAN = new Set(["done", "waiting", "blocked"]);
 
 /** Rounds that are not work: the PM's own looks at the board and the backlog, and chat sessions. */
-const NOT_WORK = new Set(["capacity", "reconcile", "unblock", "milestone", CHAT_KIND]);
+const NOT_WORK = new Set(["capacity", "reconcile", "unblock", "initiative_done", CHAT_KIND]);
 
 /** Whether the person ran work (not a look at the board or a chat) since the mark. */
 const workedSince = (items: WorkItem[], person: string, mark: string | undefined) =>

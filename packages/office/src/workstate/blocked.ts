@@ -5,13 +5,13 @@ import { isTerminal } from "./derive.js";
 import type { TicketRecord } from "./types.js";
 
 /**
- * Answering a question on a ticket, trying to unblock it, the PM's round on its milestone, or a peer's review or
+ * Answering a question on a ticket, trying to unblock it, the PM's round on the initiative it finished, or a peer's review or
  * re-review of its pull request, is not working on it.
  */
 const NOT_WORK = new Set([
   "asked",
   "unblock",
-  "milestone",
+  "initiative_done",
   "reconcile",
   "capacity",
   ...PEER_REVIEW_KINDS,

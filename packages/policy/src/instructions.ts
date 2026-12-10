@@ -9,6 +9,7 @@ import {
   type PrRef,
 } from "@outstaff/core";
 import { capacityVariables } from "./capacity-lines.js";
+import { initiativeVariables } from "./initiative-lines.js";
 import type { MergeCause } from "./events.types.js";
 
 /** What a pull request event says is wrong with the pull request, for the `pr.problem` variable. */
@@ -49,6 +50,15 @@ export const INSTRUCTION_VARIABLES = [
   "startable",
   "candidates",
   "proposed",
+  "initiative",
+  "initiative.check",
+  "initiative.done",
+  "initiative.canceled",
+  "initiative.followups",
+  "initiative.people",
+  "initiative.dates",
+  "initiative.usage",
+  "initiative.tell",
 ] as const;
 
 const isCause = (v: unknown): v is MergeCause =>
@@ -226,6 +236,7 @@ export function instructionVariables(
     by: stringOf(event.data["by"]),
     note: quoted(stringOf(event.data["note"])),
     ...capacityVariables(event.data),
+    ...initiativeVariables(event.type, event.data),
   };
 }
 

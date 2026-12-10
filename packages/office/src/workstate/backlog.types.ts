@@ -42,4 +42,7 @@ export interface InitiativeProposal {
   /** When the office read it (ISO-8601). */
   at: string;
   url?: string;
+
+  /** The humans it mentions, as tracker events name them: those asked to approve it. */
+  to?: string[];
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parsePrompt } from "#/prompt.js";
-import { milestoneDone, placeFeature, PLAN_PATH, startMilestone } from "#/roadmap.js";
+import {
+  initiativeDone,
+  placeFeature,
+  PLAN_PATH,
+  SHIPPED_FOUNDATIONS,
+  startMilestone,
+} from "#/roadmap.js";
 import { assigned, chat, type Action } from "#/scripts.js";
 
 const base = {
@@ -100,10 +106,15 @@ describe("the roadmap scripts", () => {
     ]);
   });
 
-  it("closes a finished milestone and proposes the next, then starts it with the tickets that can start now", async () => {
+  it("closes a finished milestone and says what it shipped, proposing nothing; a human starts the next", async () => {
     const done = await play(
-      milestoneDone({ ...base, kind: "milestone", milestone: { id: "7", title: "Foundations" } }),
+      initiativeDone({
+        ...base,
+        kind: "initiative_done",
+        milestone: { id: "7", title: "Foundations" },
+      }),
       {
+        ticket_comment: "Commented on SHOP-40: https://t.acme.example/SHOP-40#c9",
         milestone_list: "- 8 [planned] Monitoring: https://t.acme.example/initiative/8",
         doc_create: "Created Roadmap.\nhttps://kb.acme.example/docs/13",
       },
@@ -112,10 +123,19 @@ describe("the roadmap scripts", () => {
     expect(done.tools.map((t) => t.tool)).toEqual([
       "milestone_show",
       "milestone_status",
+      "ticket_comment",
       "milestone_list",
       "doc_create",
-      "ticket_comment",
     ]);
+
+    expect(done.tools[2]!.input).toEqual({ key: base.ticket, body: SHIPPED_FOUNDATIONS });
+    expect(done.tools[4]!.input).toMatchObject({
+      body: "# Roadmap\n\n1. Foundations: done. Shipped: https://t.acme.example/SHOP-40#c9\n2. Monitoring: planned.\n",
+    });
+
+    // A parent a step's sub-tickets finished is not the roadmap's: the round ends silently.
+    const parent = await play(initiativeDone({ ...base, kind: "initiative_done" }), {});
+    expect(parent.tools).toEqual([{ tool: "handback", input: { status: "silent" } }]);
 
     const started = await play(startMilestone(base, "13", "c1", "Monitoring"), {
       milestone_list: "- 7 [done] Foundations: u\n- 8 [planned] Monitoring: u",
@@ -148,7 +168,7 @@ describe("the roadmap scripts", () => {
       "Where does SHOP-40 fit?",
       "- 2026-11-03T10:01:00Z office: pia answered question q1 (Where does SHOP-40 fit? (x)):",
       "Later.",
-      'SHOP-3 was closed as done, and it was the last open ticket of milestone "Foundations" (7) that the office knows.',
+      "- 2026-11-03T10:02:00Z office: Initiative milestone Foundations (7) is finished: everything in it the office knows is done or canceled.",
     ].join("\n");
 
     expect(parsePrompt(prompt)).toMatchObject({

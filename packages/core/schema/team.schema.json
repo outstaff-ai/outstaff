@@ -2868,6 +2868,20 @@
         {
           "type": "object",
           "properties": {
+            "body_starts_with": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "body_starts_with"
+          ],
+          "additionalProperties": false,
+          "description": "The comment in the event starts with this text, after any leading blanks, as `Shipped:` starts the PM's summary of a finished initiative. Case counts."
+        },
+        {
+          "type": "object",
+          "properties": {
             "agent_mentioned": {
               "type": "boolean"
             }

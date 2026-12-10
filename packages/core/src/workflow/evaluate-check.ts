@@ -3,16 +3,9 @@ import type { ApproverCandidate } from "#/policies/types.js";
 import { DEFAULT_FEEDBACK_FROM, DEFAULT_NEEDS_HUMAN_LABEL } from "./constants.js";
 import type { Check, ConditionChecks, ConditionKey, Ctx } from "./evaluate.types.js";
 import { roundOf, statusOf } from "./event-time.js";
+import { COMMENT_CHECKS } from "./comment.js";
 import { INITIATIVE_CHECKS } from "./initiative.js";
-import type { Condition, ConditionEvent, WorkflowPr } from "./types.js";
-
-/** The agents a comment names, first mention first: the handles the office put in `data.mentions`. */
-export const mentionedBy = (event: ConditionEvent): string[] => {
-  const found = event.data["mentions"];
-  return Array.isArray(found)
-    ? [...new Set(found.filter((m): m is string => typeof m === "string" && m !== ""))]
-    : [];
-};
+import type { Condition, WorkflowPr } from "./types.js";
 
 /** The pull requests that count toward a ticket's share: a closed one that never merged does not. */
 export const livePrs = (prs: WorkflowPr[]) => prs.filter((p) => p.state !== "closed");
@@ -165,20 +158,7 @@ const CHECKS: ConditionChecks = {
       detail: `pull request targets ${base ?? "unknown"}, the default branch is ${def ?? "unknown"}, wanted ${wanted ? "the default branch" : "another branch"}`,
     };
   },
-  has_body: (wanted, ctx) => {
-    const has = hasBody(ctx.event);
-    return {
-      ok: has === wanted,
-      detail: `event ${has ? "has" : "has no"} body, wanted ${wanted ? "one" : "none"}`,
-    };
-  },
-  agent_mentioned: (wanted, ctx) => {
-    const found = mentionedBy(ctx.event);
-    return {
-      ok: found.length > 0 === wanted,
-      detail: `comment mentions ${found.length === 0 ? "no agent" : list(found)}, wanted ${wanted ? "an agent mentioned" : "none"}`,
-    };
-  },
+  ...COMMENT_CHECKS,
   hand_back_status: (wanted, ctx) => {
     const s = ctx.event.data["status"];
     return {
@@ -284,14 +264,3 @@ const CHECKS: ConditionChecks = {
 
 /** Condition names in the order they are tried. */
 const CONDITION_KEYS = Object.keys(CHECKS) as ConditionKey[];
-
-/** Whether the event carries text: a non-blank body, or comments. */
-function hasBody(event: ConditionEvent): boolean {
-  const body = event.data["body"];
-  const comments = event.data["comments"];
-
-  return (
-    (typeof body === "string" && body.trim() !== "") ||
-    (Array.isArray(comments) && comments.length > 0)
-  );
-}

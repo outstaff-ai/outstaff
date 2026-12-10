@@ -5,7 +5,7 @@ import { askToConfirm, splitOnAnswer } from "./confirm.js";
 import { handBack } from "./handback.js";
 import { answerTeammate, decideTopic, decideWithPm, teammateInChat } from "./decide.js";
 import { fileForLater, planInChat, plannedTickets, startNextMilestone } from "./plan.js";
-import { milestoneDone, placeFeature, planFeature, startMilestone } from "./roadmap.js";
+import { initiativeDone, placeFeature, planFeature, startMilestone } from "./roadmap.js";
 
 /** The JSON body of an `http` answer: the line between the headers and the data note. */
 const body = (text: string) => /\n\n(\{.*\})\n/.exec(text)?.[1] ?? "(no body)";
@@ -2444,7 +2444,7 @@ export const SCRIPTS: Record<string, (ctx: ItemContext) => Script> = {
   unblock,
   question: (ctx) =>
     /Its plan: /.test(ctx.question?.text ?? "") ? placeFeature(ctx) : answerTeammate(ctx),
-  milestone: milestoneDone,
+  initiative_done: initiativeDone,
   capacity,
   chat,
 };

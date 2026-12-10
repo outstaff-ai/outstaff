@@ -60,6 +60,7 @@ const STARTED_BY_AGENT: Record<string, string> = {
   unblock: "an unblock, started by a teammate's blocked hand-back",
   reconcile: "the office's sweep of the board",
   capacity: "the office's look at the backlog when the team has capacity",
+  initiative_done: "the office's report that an initiative finished",
 };
 
 function startedByAgent(round: Round): string | undefined {

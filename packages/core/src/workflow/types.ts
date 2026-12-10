@@ -218,6 +218,7 @@ export type Condition =
   | { pr_merged: boolean }
   | { pr_base_default: boolean }
   | { has_body: boolean }
+  | { body_starts_with: string }
   | { agent_mentioned: boolean }
   | { review_state: string[] }
   | { hand_back_status: HandBackStatus[] }

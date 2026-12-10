@@ -82,7 +82,7 @@ describe("priorityFor", () => {
       "asked",
       "ticket_comment",
       "doc_feedback",
-      "milestone",
+      "initiative_done",
       "reconcile",
       "request",
       "chat",

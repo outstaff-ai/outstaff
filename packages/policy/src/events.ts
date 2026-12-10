@@ -33,6 +33,7 @@ export const PIPELINE_EVENT_TYPES = [
   "agent.started",
   "agent.handed_back",
   "agent.idle",
+  "initiative.finished",
 ] as const;
 
 /** Derived from a merge: the open pull requests of the repository that the merge changed something under. */

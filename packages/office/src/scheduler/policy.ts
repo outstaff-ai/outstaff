@@ -33,11 +33,11 @@ export const TICKET_CLOSED_KIND = "ticket_closed";
 
 /**
  * Work that exists to react to a closed ticket or a merged pull request, so a close never drops it: the notice round a
- * stop queues, the PM's round on a finished milestone, feedback on a merged pull request and its failed merge checks.
+ * stop queues, the PM's round on a finished initiative, feedback on a merged pull request and its failed merge checks.
  */
 export const REACTS_TO_CLOSE: ReadonlySet<string> = new Set([
   TICKET_CLOSED_KIND,
-  "milestone",
+  "initiative_done",
   "merged_feedback",
   "merge_checks_failed",
 ]);
@@ -50,7 +50,7 @@ export const MERGE_KIND = "merge";
  * answer to their question, the PM's round on their blocked ticket), and the agent's rounds on its own pull requests
  * (failing checks, review feedback, a rebase, a merge, failed merge checks, feedback after the merge), and the notice
  * that a ticket it was working on was closed. Any other kind is new work: a ticket to start or resume, a mention or a
- * comment, a comment on a document, a milestone, the board sweep.
+ * comment, a comment on a document, a finished initiative, the board sweep.
  */
 export const IN_FLIGHT_KINDS: ReadonlySet<string> = new Set([
   ...PEER_REVIEW_KINDS,

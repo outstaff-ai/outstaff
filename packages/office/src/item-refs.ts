@@ -100,5 +100,13 @@ export function itemRefs(store: Store, ports?: { tracker?: Tracker; vcs?: Vcs })
     return refs ? refs(subject, item.person) : [{ type: subject.type, ref: subject.ref }];
   };
 
-  return { subjectsOf, ticketRef, prRef };
+  /** The tickets and pull requests among them, as links a human opens in chat. */
+  const linksOf = async (item: WorkItem) =>
+    (await subjectsOf(item)).flatMap((r) =>
+      r.url && (r.type === "ticket" || r.type === "pr")
+        ? [{ url: r.url, title: r.title ? `${r.ref}: ${r.title}` : r.ref }]
+        : [],
+    );
+
+  return { subjectsOf, linksOf, ticketRef, prRef };
 }

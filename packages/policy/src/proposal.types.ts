@@ -115,8 +115,8 @@ export interface NotifyProposal {
   /** The human, by an identity the team file gives them: tracker, vcs, or their name. */
   human: string;
 
-  /** What is needed from them: a review, or what blocks the work. */
-  need: "review" | "blocked";
+  /** What is needed from them: a review, or what blocks the work; or what an initiative shipped, for them to read. */
+  need: "review" | "blocked" | "shipped";
   ticket?: string | undefined;
   prs?: NoticePr[] | undefined;
 

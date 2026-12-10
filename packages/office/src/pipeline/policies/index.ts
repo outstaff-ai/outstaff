@@ -13,6 +13,7 @@ import { policy as handBackBlockedToPm } from "./hand_back_blocked_to_pm.js";
 import { policy as handBackDone } from "./hand_back_done.js";
 import { policy as handBackSilentRestores } from "./hand_back_silent_restores.js";
 import { policy as idleCapacityToPm } from "./idle_capacity_to_pm.js";
+import { policy as initiativeDoneToPm } from "./initiative_done_to_pm.js";
 import { policy as idlePullsNext } from "./idle_pulls_next.js";
 import { policy as linkDocOnTicket } from "./link_doc_on_ticket.js";
 import { policy as linkReviewComment } from "./link_review_comment.js";
@@ -20,7 +21,6 @@ import { policy as linkUnblockToAgent } from "./link_unblock_to_agent.js";
 import { policy as linkPrOnTicket } from "./link_pr_on_ticket.js";
 import { policy as mergeChecksFailedToAgent } from "./merge_checks_failed_to_agent.js";
 import { policy as mergedClosesTicket } from "./merged_closes_ticket.js";
-import { policy as milestoneDoneToPm } from "./milestone_done_to_pm.js";
 import { policy as mergeReady } from "./merge_ready.js";
 import { policy as mergedFeedbackToAuthor } from "./merged_feedback_to_author.js";
 import { policy as movedActiveToAssignee } from "./moved_active_to_assignee.js";
@@ -31,6 +31,7 @@ import { policy as readyToPeer } from "./ready_to_peer.js";
 import { policy as reReviewToReviewer } from "./re_review_to_reviewer.js";
 import { policy as rebaseToAuthor } from "./rebase_to_author.js";
 import { policy as reviewToAuthor } from "./review_to_author.js";
+import { policy as shippedToHumans } from "./shipped_to_humans.js";
 import { policy as staleBoardToPm } from "./stale_board_to_pm.js";
 import { policy as startMarksActive } from "./start_marks_active.js";
 import { policy as subticketClosedToAgent } from "./subticket_closed_to_agent.js";
@@ -74,7 +75,7 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   subticketsClosedMoveParent,
   subticketsClosedCloseParent,
   subticketsInReviewMoveParent,
-  milestoneDoneToPm,
+  initiativeDoneToPm,
   unblockedToBlockedAgent,
   unblockedToReady,
   unblockedBacklogToPm,
@@ -93,6 +94,7 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   handBackBlockedToPm,
   // After the hand-back policies: the message tells the human what they decided.
   notifyHumanOnHandoff,
+  shippedToHumans,
   idlePullsNext,
   idleCapacityToPm,
 ];

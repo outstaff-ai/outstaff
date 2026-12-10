@@ -1,4 +1,4 @@
-import { mentionedBy } from "./evaluate-check.js";
+import { mentionedBy } from "./comment.js";
 import type { Ctx, Resolved } from "./evaluate.types.js";
 
 const agent = (id: string | undefined, skip: string): Resolved<string> =>

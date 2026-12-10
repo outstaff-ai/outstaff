@@ -88,7 +88,7 @@ describe("the office's document links", () => {
   it("links the roadmap a PM writes on a finished milestone to no ticket, so its comments keep coming", async () => {
     const issue = await tracker.createIssue({ title: "Last of the milestone", body: "" });
     await ws.refreshTicket(issue.key);
-    const item = await itemOn(issue.key, "milestone");
+    const item = await itemOn(issue.key, "initiative_done");
     await officeDocLinks({ store, workState: ws, log: silent }).link("sam", item.id, doc);
     expect(ws.doc("42")).toMatchObject({ author: "sam" });
     expect(ws.doc("42")?.ticket).toBeUndefined();

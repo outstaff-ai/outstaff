@@ -103,12 +103,12 @@ describe("work state: the backlog the PM looks at when the team has capacity", (
     const wishes = await tracker.createInitiative!({ title: "Wish lists" });
     const wish = await ticket("Save a wish", "backlog");
     await tracker.setInitiative!(wish, wishes.id);
-    const comment = (actor: WorkflowEvent["actor"], body: string) =>
+    const comment = (actor: WorkflowEvent["actor"], body: string, more = {}) =>
       apply({
         type: "ticket.commented",
         subject: { ticket: wish },
         actor,
-        data: { body, url: `https://tracker.example/${wish}#c${n}` },
+        data: { body, url: `https://tracker.example/${wish}#c${n}`, ...more },
       });
 
     await comment(DANA, "Proposal: start Wish lists.");
@@ -126,5 +126,9 @@ describe("work state: the backlog the PM looks at when the team has capacity", (
         url: expect.stringContaining(wish),
       },
     ]);
+
+    // The humans it mentions are those asked to approve it: a finished initiative's summary goes to them.
+    await comment(PIA, "Proposal: start Wish lists, @ada.", { mentionedHumans: ["ada.admin"] });
+    expect((await ws.proposals()).at(-1)).toMatchObject({ to: ["ada.admin"] });
   });
 });

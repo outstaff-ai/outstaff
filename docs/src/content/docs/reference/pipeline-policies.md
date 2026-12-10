@@ -38,7 +38,7 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`subtickets_closed_move_parent`](#subtickets_closed_move_parent) | `ticket.closed` | act for the parent's agent: move the parent to `done` and assign it to the agent, when its own pull requests merged, else to `review` and assign it to the agent; when the closed ticket was its last open sub-ticket |
 | [`subtickets_closed_close_parent`](#subtickets_closed_close_parent) | `ticket.closed` | act for the parent's agent (the one it is assigned to, else the one that last worked it, else the closed sub-ticket's): move the parent to `done` and assign it to the agent, when it has no open pull request of its own, else to `review` and assign it to the agent; when the closed ticket was its last open sub-ticket |
 | [`subtickets_in_review_move_parent`](#subtickets_in_review_move_parent) | `ticket.moved`, `ticket.closed` | act for the parent's agent (the one it is assigned to, else the one that last worked it, else the sub-ticket's): move the parent to `review` and assign it to the agent; when every sub-ticket is done, canceled or in review, at least one in review, and no open pull request of its own is a draft |
-| [`milestone_done_to_pm`](#milestone_done_to_pm) | `ticket.closed` | wake the PM (`role:pm`, kind `milestone`) on the closed ticket, when every other ticket of its milestone the office knows is done or canceled |
+| [`initiative_done_to_pm`](#initiative_done_to_pm) | `initiative.finished` | wake `role:pm` (kind `initiative_done`) |
 | [`unblocked_to_blocked_agent`](#unblocked_to_blocked_agent) | `ticket.unblocked` | wake `blocked_agent` (kind `unblocked`) |
 | [`unblocked_to_ready`](#unblocked_to_ready) | `ticket.unblocked` | act for `assignee`: move the ticket to `ready`, then wake them (kind `assigned`), unless the blocker is a sub-ticket of the same parent and the parent is with that agent (`parentAgent`): then only move it; with no agent assigned, act for `closer`: move the ticket to `ready` |
 | [`unblocked_backlog_to_pm`](#unblocked_backlog_to_pm) | `ticket.unblocked` | wake `role:pm` (kind `reconcile`), when the team has a PM |
@@ -56,6 +56,7 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`hand_back_blocked`](#hand_back_blocked) | `agent.handed_back` | act for `actor`: move the ticket to `blocked`, assign it to the requester, when no PM unblocks it, unless the agent handed the ticket over to someone else; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
 | [`hand_back_blocked_to_pm`](#hand_back_blocked_to_pm) | `agent.handed_back` | act for `actor`: move the ticket to `blocked`, assign it to `role:pm`; then wake `role:pm` (kind `unblock`), when the PM is not the blocked agent, unless the agent handed the ticket over to someone else; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
 | [`notify_human_on_handoff`](#notify_human_on_handoff) | `agent.handed_back`, `ticket.assigned`, `pr.opened`, `pr.ready_for_review`, `pr.review_submitted` | notify the human in chat (a direct message, or a reply in the chat thread with them the ticket's work is tied to), as the agent: the requester on a hand-back as done (or the human the agent handed the ticket over to; nothing more when the round posts its own result in a chat thread with that human; nothing at all when the ticket's pull requests are all merged with none open, or the round found the ticket in review and left no pull request open for review with a head the last notice did not name), with every other ticket of the item the hand-back puts in review, the assignee when an agent gives a ticket in review or blocked to a human (not the echo of an office act, nor the agent blocked on it), the requester of the ticket of an agent's pull request opened for review or marked ready; a review notice naming a pull request a peer reviews and has not approved waits, and goes on the peer's approval (`pr.review_submitted`) to the human the ticket is with, else its requester, or with the author's next hand-back once the peer reached `policies.review.max_rounds` without approving; on `policies.notify_handoff` |
+| [`shipped_to_humans`](#shipped_to_humans) | `ticket.commented` | notify in chat, as the PM, each human the `Shipped:` comment mentions, else every trusted human listed, with the comment's text and the ticket |
 | [`idle_pulls_next`](#idle_pulls_next) | `agent.idle` | wake `actor` (kind `assigned`), with its next ready ticket (for a sub-ticket, on its parent) |
 | [`idle_capacity_to_pm`](#idle_capacity_to_pm) | `agent.idle` | wake `role:pm` (kind `capacity`) |
 
@@ -578,22 +579,27 @@ When:
 
 Note posted with the change: none, since the ticket shows the change. A team can add one with `pipeline.policies.subtickets_in_review_move_parent.instruction`.
 
-### milestone_done_to_pm
+### initiative_done_to_pm
 
-The last unfinished ticket of a milestone (a tracker initiative) closing wakes the team's PM, to close the milestone, propose the next one and ask a trusted human to confirm it. The office counts the milestone's tickets it knows; the PM checks the milestone in the tracker first.
+An initiative finished (decision 0040): the last unfinished ticket of a milestone closed, or a parent ticket in no milestone and all of its sub-tickets are done or canceled, as far as the office knows. The office raises `initiative.finished` once for that set of tickets, on the milestone's last closed ticket or on the parent, with the facts: the tickets done with their merged pull requests, those canceled, the follow-ups filed from its work still in the backlog, who worked on it, when, its cost and agent time, and who approved it. The PM is woken to check it, close a milestone, write what it shipped in one `Shipped:` comment on that ticket and link it from the roadmap. She proposes no next initiative: the `capacity` wake does.
 
-Listens to `ticket.closed`. Decides: wake the PM (`role:pm`, kind `milestone`) on the closed ticket, when every other ticket of its milestone the office knows is done or canceled.
+Listens to `initiative.finished`. Decides: wake `role:pm` (kind `initiative_done`).
 
-When:
-
-- all of:
-  - `ticket_status: done, canceled`
-  - `in_milestone: true`
+When: always.
 
 Instruction:
 
 ```text
-{{ticket}} was {{closed}}, and it was the last open ticket of milestone "{{milestone}}" ({{milestone.id}}) that the office knows. Check with `ost milestone show {{milestone.id}}` that nothing in it is left. If it is finished, close it (`ost milestone status {{milestone.id}} done`), update the roadmap, propose the next milestone with what it will deliver, and ask a trusted human to confirm it. File its tickets only once they confirm.
+Initiative {{initiative}} is finished: everything in it the office knows is done or canceled. {{initiative.check}} If something in it is still open, nothing is finished: finish silently.
+What the office knows of it (it keeps finished tickets for a while only: read older ones in the tracker):
+Done, with their merged pull requests:
+{{initiative.done}}
+Canceled (read each one for why):
+{{initiative.canceled}}
+Follow-ups filed from its work, still in the backlog:
+{{initiative.followups}}
+Who worked on it: {{initiative.people}}. When: {{initiative.dates}}. Cost and agent time: {{initiative.usage}}.
+Write what it shipped as `process/initiative-done.md` says, in one comment on {{ticket}} that starts with `Shipped:`; {{initiative.tell}}. Link that comment from the initiative's entry in the roadmap. Propose no next initiative: that is for the `capacity` round.
 ```
 
 ### unblocked_to_blocked_agent
@@ -934,6 +940,18 @@ When:
       - not:
         - `pr_draft: true`
 
+### shipped_to_humans
+
+The PM's `Shipped:` comment on a ticket, her summary of a finished initiative (decision 0040), goes to the humans it mentions in chat, as a direct message from her with the ticket linked after it: the trusted humans who approved the initiative, as far as the office knows. When it mentions no one, it goes to every trusted human the team file lists. Anyone else's comment, or one that does not start with `Shipped:`, sends nothing.
+
+Listens to `ticket.commented`. Decides: notify in chat, as the PM, each human the `Shipped:` comment mentions, else every trusted human listed, with the comment's text and the ticket.
+
+When:
+
+- all of:
+  - `actor_kind: agent`
+  - `body_starts_with: Shipped:`
+
 ### idle_pulls_next
 
 An agent with nothing queued or running is woken with its next ready ticket: the highest tracker priority, then the one ready the longest (policies.pull_ready). For a sub-ticket of an open parent the agent is woken on the parent, so it takes the sub-tickets in the order it planned. A ticket the agent handed back silent (or whose parent it did) is skipped, with a drop that says so, until someone other than the agent acts on it.
@@ -1013,6 +1031,7 @@ Every event the pipeline decides on. A policy's `on` lists some of them.
 - `agent.started`
 - `agent.handed_back`
 - `agent.idle`
+- `initiative.finished`
 
 ## Instruction variables
 
@@ -1061,3 +1080,12 @@ An instruction or note may use these placeholders, written `{{name}}`. One the e
 - `startable`
 - `candidates`
 - `proposed`
+- `initiative`
+- `initiative.check`
+- `initiative.done`
+- `initiative.canceled`
+- `initiative.followups`
+- `initiative.people`
+- `initiative.dates`
+- `initiative.usage`
+- `initiative.tell`

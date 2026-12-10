@@ -16,9 +16,9 @@ export function officeDocLinks(deps: {
 }): DocLinks {
   const { store, workState, log } = deps;
   // A document written while answering comments on another document is for that document's ticket. One the PM writes
-  // on a finished milestone (the roadmap) is the team's, not the closed ticket's: its comments must still reach the PM.
+  // on a finished initiative (the roadmap) is the team's, not the closed ticket's: its comments must still reach the PM.
   const ticketOf = async (item: WorkItem) => {
-    if (item.kind === "milestone") {
+    if (item.kind === "initiative_done") {
       return undefined;
     }
 

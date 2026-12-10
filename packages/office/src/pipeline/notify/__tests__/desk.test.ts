@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { deskHarness, notice, PR9 } from "./support.js";
 
+const ON_TICKET = { type: "ticket", ref: "ACME-1" };
+
 const HAND_BACK = notice({ prs: [PR9], text: "Added the greeting. <@U0BOSS> please look." });
 
 describe("the notice desk", () => {
@@ -24,6 +26,27 @@ describe("the notice desk", () => {
     ]);
 
     expect(h.logged).toContain("notify: sam tells ada.admin in chat");
+  });
+
+  it("sends the PM's summary of a finished initiative once her round on its ticket is over", async () => {
+    const h = deskHarness();
+    const round = { id: "w7", kind: "initiative_done", person: "priya", subject: ON_TICKET };
+    h.item({ ...round, status: "active" });
+    h.rounds.add("priya/ACME-1");
+    const shipped = notice({ as: "priya", need: "shipped", text: "Greetings are live." });
+    await h.desk.add({ ...shipped, policy: "shipped_to_humans" }, "e:shipped");
+    await h.pass(31_000);
+    expect(h.sent).toEqual([]);
+
+    // Her own round on the ticket is not more work on it: the summary is not superseded.
+    h.rounds.delete("priya/ACME-1");
+    await h.desk.flush();
+    expect(h.sent.map((s) => s.person)).toEqual(["priya"]);
+    expect(h.bodies()).toEqual([
+      [
+        "U0ADA: Greetings are live.\nShipped, the summary is on: [ACME-1](https://tracker.example/ACME-1) Add a greeting",
+      ],
+    ]);
   });
 
   it("holds a notice while the agent's round on the ticket runs, then sends it", async () => {

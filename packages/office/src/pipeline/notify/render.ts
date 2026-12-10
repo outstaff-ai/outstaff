@@ -62,7 +62,11 @@ const link = (label: string, url: string | undefined) => (url ? `[${label}](${ur
 const prText = (p: NoticePr) =>
   `${link(p.ref, p.url)}${p.head ? ` (checks passed on ${p.head.slice(0, 7)})` : ""}`;
 
-const NEED = { review: "Ready for your review", blocked: "Blocked, needs you" } as const;
+const NEED = {
+  review: "Ready for your review",
+  blocked: "Blocked, needs you",
+  shipped: "Shipped, the summary is on",
+} as const;
 
 /**
  * What is needed, and the links: the pull requests first, since the human acts on them, with the ticket they are for

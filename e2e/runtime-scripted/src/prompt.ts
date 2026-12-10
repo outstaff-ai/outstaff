@@ -70,7 +70,7 @@ export interface ItemContext {
   /** An answer to a question the agent asked, as the office put it in the journal: its first line. */
   answer?: string;
 
-  /** For the PM's wake after the last open ticket of a milestone closed: the milestone's id and title. */
+  /** For the PM's wake on a finished milestone: the milestone's id and title. */
   milestone?: { id: string; title: string };
 
   /** The prompt says the item's ticket is in backlog: planned for later, so the round answers, never starts it. */
@@ -389,7 +389,7 @@ function parseOpenSubtickets(prompt: string): Pick<ItemContext, "openSubtickets"
 
 // The office's brief of a question: "Question <id> from <asker> (<role>):" over the question; an answer the asker gets:
 // "<who> answered question <id> (<question>):" over the answer, or, in a follow-up round, "- <who> on question <id>
-// (<question>): <answer>"; and the milestone wake's instruction.
+// (<question>): <answer>"; and the milestone a finished initiative's wake names.
 function parseConversations(
   prompt: string,
 ): Pick<ItemContext, "question" | "answer" | "milestone"> {
@@ -398,7 +398,7 @@ function parseConversations(
     /answered question \S+ \([^\n]*\):\n(.+)/.exec(prompt)?.[1] ??
     /^- \S+ on question \S+ \([^\n]*\): (.+)$/m.exec(prompt)?.[1];
 
-  const m = /the last open ticket of milestone "(.+?)" \((\S+?)\)/.exec(prompt);
+  const m = /Initiative milestone (.+?) \((\S+?)\) is finished:/.exec(prompt);
   return {
     ...(q ? { question: { id: q[1]!, from: q[2]!, text: q[3]! } } : {}),
     ...(a ? { answer: a } : {}),
