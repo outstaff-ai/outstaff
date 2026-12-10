@@ -39,10 +39,12 @@ describe("the start of an item", () => {
 
           refreshed.push(key);
         },
-        ticket: (key: string) =>
-          key === "ACME-1"
-            ? { status: "review", assignee: { id: "ada.admin", kind: "human" } }
-            : undefined,
+        ticket: (key: string) => {
+          const status = { "ACME-1": "review", "ACME-23": "blocked" }[key];
+          return status ? { status, assignee: { id: "ada.admin", kind: "human" } } : undefined;
+        },
+        // Sam's blocked hand-back on ACME-23, which the PM then gave to the human.
+        blockedAt: (key: string) => (key === "ACME-23" ? "2100-01-01T00:00:00.000Z" : undefined),
       } as unknown as WorkState,
       async judge(event, meta) {
         if (judgeFails) {
@@ -83,6 +85,23 @@ describe("the start of an item", () => {
     const run = await store.startRun(w.id);
     await started()(w);
     expect(judged[1]?.externalId).toBe(`started:${w.id}:${run.id}`);
+  });
+
+  it("says when the ticket went to a human, blocked, after the item was queued: the start leaves it with them", async () => {
+    const w = await item({ subject: { type: "ticket", ref: "ACME-23" } });
+    await started()(w);
+    expect(judged[0]?.event.data).toEqual({
+      workItem: w.id,
+      kind: "assigned",
+      escalatedSinceQueued: "2100-01-01T00:00:00.000Z",
+    });
+
+    expect((await store.getSubject("round_start", w.id))?.data).toEqual({
+      ticket: "ACME-23",
+      status: "blocked",
+      assignee: { id: "ada.admin", kind: "human" },
+      escalated: true,
+    });
   });
 
   it("raises it for a pull request's ticket, and not for a pull request without one or other subjects", async () => {

@@ -1198,17 +1198,21 @@ export async function* ticketComment(ctx: ItemContext): Script {
 /** `ost handback` refuses a done or silent hand-back once while the ticket a round resumes is still blocked or with a human. */
 const STILL_BLOCKED = /Not handed back yet: \S+ is still (blocked|assigned to)/;
 
+/** The rounds that resume a ticket the agent blocked: a comment on it, or a human's answer the office gave it back for. */
+const RESUMING = new Set(["ticket_comment", "unblocked"]);
+
 /**
- * A comment on a ticket the agent blocked: the round's start left it blocked, with the human or the PM. The agent
- * first hands back done as if it had carried on with nothing to do on the ticket; that is refused while the ticket is
- * still blocked, and only then does it take the ticket (itself, active) and go on. Taking it only on the refusal shows
- * the refusal in the ticket's history. Nothing for a ticket that is not blocked, nor in a round of another kind.
+ * A comment on a ticket the agent blocked: the round's start left it blocked, with the human or the PM, or with the
+ * agent when the office gave it back for a human's answer. The agent first hands back done as if it had carried on with
+ * nothing to do on the ticket; that is refused while the ticket is still blocked, and only then does it take the ticket
+ * (itself, active) and go on. Taking it only on the refusal shows the refusal in the ticket's history. Nothing for a
+ * ticket that is not blocked, nor in a round of another kind.
  */
 async function* takeIfStillBlocked(
   kind: string,
   key: string,
 ): AsyncGenerator<Action, void, string> {
-  if (kind !== "ticket_comment") {
+  if (!RESUMING.has(kind)) {
     return;
   }
 
@@ -1218,7 +1222,8 @@ async function* takeIfStillBlocked(
   }
 
   try {
-    yield { type: "tool", tool: "handback", input: { status: "done" } };
+    // A human's answer is something to learn from: the lesson's refusal comes first, then the ticket's.
+    yield* handBack({ status: "done" });
   } catch (e) {
     if (!STILL_BLOCKED.test(String(e))) {
       throw e;
@@ -2426,6 +2431,8 @@ export const SCRIPTS: Record<string, (ctx: ItemContext) => Script> = {
   merge,
   doc_feedback: docFeedback,
   ticket_comment: ticketComment,
+  // A human's answer on a ticket the agent blocked, which the office gave back to it: a comment's round.
+  unblocked: ticketComment,
   asked: mentioned,
   rebase: conflict,
   ci_failed: ciFailed,

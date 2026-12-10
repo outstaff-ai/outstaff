@@ -5,6 +5,7 @@ import { CHAT_KIND, priorityFor, REACTS_TO_CLOSE, TICKET_CLOSED_KIND } from "#/s
 import type { Store, WorkItem } from "#/store/types.js";
 import { isTerminal, type PrRecord, type TicketRecord, type WorkState } from "#/workstate/index.js";
 import type { LiveOptions, StopRecord } from "./live.types.js";
+import { supersededByEscalation } from "./superseded.js";
 
 /** The subject type that keeps the latest stop of each closed ticket, by ticket key. */
 export const STOP_SUBJECT = "ticket_stop";
@@ -157,13 +158,24 @@ async function closedSinceQueued(
   return `Dropped: ${rec.key} was ${how} at ${at}, after this work was queued and before it started.`;
 }
 
+/** Why the item must not start because its ticket closed, or went to a human, after it was queued. */
+const changedSinceQueued = async (
+  deps: { store: Reader; workState: Pick<WorkState, "ticket" | "blockedAt"> },
+  item: WorkItem,
+  rec: TicketRecord | undefined,
+) => (await closedSinceQueued(deps.store, item, rec)) ?? (await supersededByEscalation(deps, item));
+
 /**
  * The start-time check: why a queued item must not start any more, or undefined. It must not when its ticket is closed
  * and was closed after the item was queued, whoever closed it; a stop of the ticket recorded after the item was queued
  * says who closed it. Work that reacts to the close (a notice round, a finished milestone, feedback on a merged pull
- * request) and work queued after the close (feedback on a merged pull request) start.
+ * request) and work queued after the close (feedback on a merged pull request) start. Nor when the ticket went to a
+ * human, blocked, after the item was queued, with nothing new for it since (`supersededByEscalation`).
  */
-export function stoppedWork(deps: { store: Reader; workState: Pick<WorkState, "ticket"> }) {
+export function stoppedWork(deps: {
+  store: Reader;
+  workState: Pick<WorkState, "ticket" | "blockedAt">;
+}) {
   return async (item: WorkItem): Promise<string | undefined> => {
     if (SPARED_KINDS.has(item.kind)) {
       return undefined;
@@ -180,6 +192,6 @@ export function stoppedWork(deps: { store: Reader; workState: Pick<WorkState, "t
       return isTerminal(rec?.status) ? stop.line : undefined;
     }
 
-    return closedSinceQueued(deps.store, item, rec);
+    return changedSinceQueued(deps, item, rec);
   };
 }

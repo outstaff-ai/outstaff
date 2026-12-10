@@ -98,6 +98,19 @@ describe("the hand-back of an item", () => {
       before: { status: "review", assignee: { id: "ada.admin", kind: "human" } },
       notified: { human: "ada.admin", prs: {} },
     });
+
+    // A round queued before its ticket went to a human, blocked, says its start left the ticket with them.
+    const queued = await done({ kind: "assigned", subject: { type: "ticket", ref: "ACME-1" } });
+    await store.upsertSubject("round_start", queued.id, {
+      ticket: "ACME-1",
+      status: "blocked",
+      escalated: true,
+    });
+
+    await handedBack()(queued, { summary: "Still blocked.", status: "blocked" });
+    expect(judged.at(-1)?.data).toMatchObject({
+      before: { status: "blocked", escalated: true },
+    });
   });
 
   it("re-reads a ticket attached to the round before judging, without handing it to anyone", async () => {

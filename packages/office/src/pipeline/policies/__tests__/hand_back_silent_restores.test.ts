@@ -70,6 +70,16 @@ describe("hand_back_silent_restores", () => {
 
       expect(judge("hand_back_silent_restores", unblocked, world("active"))).toEqual([left]);
     }
+
+    // A round queued before the ticket went to the human, blocked: its start left the ticket with them.
+    const escalated = { status: "blocked", assignee: ADA_TARGET, escalated: true };
+    const assigned = event("agent.handed_back", {
+      subject: { ticket: "ACME-1" },
+      actor: SAM,
+      data: { status: "silent", kind: "assigned", before: escalated },
+    });
+
+    expect(judge("hand_back_silent_restores", assigned, world("active"))).toEqual([left]);
   });
 
   it("keeps a ticket the round found ready active while it waits on work in flight: the idle pull would start it again", () => {

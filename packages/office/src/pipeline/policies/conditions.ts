@@ -40,17 +40,23 @@ export const COMMENT_ON_BLOCKED: PipelineCondition = {
   all: [{ work_kind: ["ticket_comment"] }, { ticket_status: ["blocked"] }],
 };
 
-/** Whether the start of a round of this kind, on a ticket it found in this status, left the ticket alone. */
-export const startLeftAlone = (kind: unknown, foundStatus: unknown): boolean =>
-  kind === "ticket_comment" && foundStatus === "blocked";
+/** The ticket as a round's start found it (`data.before` of a hand-back). */
+type Found = { status?: unknown; escalated?: unknown } | null | undefined;
 
 /**
- * Whether a round of this kind, on a ticket it found in this status, resumes a ticket the agent blocked with nothing
- * of its start to undo: a comment's round on the blocked ticket, or an `unblocked` round, which no start acts on. The
- * agent takes the ticket itself when the work goes on, so a silent finish keeps what it did.
+ * Whether the start of a round of this kind, on a ticket as it found it, left the ticket alone: a comment's round on a
+ * blocked ticket, or a round queued before the ticket went to a human, blocked (`escalated`, decision 0042).
  */
-export const resumedLeftAlone = (kind: unknown, foundStatus: unknown): boolean =>
-  startLeftAlone(kind, foundStatus) || kind === "unblocked";
+export const startLeftAlone = (kind: unknown, found: Found): boolean =>
+  found?.escalated === true || (kind === "ticket_comment" && found?.status === "blocked");
+
+/**
+ * Whether a round of this kind, on a ticket as it found it, has nothing of its start to undo: one whose start left the
+ * ticket alone, or an `unblocked` round, which no start acts on. The agent takes the ticket itself when the work goes
+ * on, so a silent finish keeps what it did.
+ */
+export const resumedLeftAlone = (kind: unknown, found: Found): boolean =>
+  startLeftAlone(kind, found) || kind === "unblocked";
 
 /** A blocked ticket an agent is blocked on: a comment on it goes to that agent. */
 export const BLOCKED_ON_AGENT: PipelineCondition = { blocked_agent: true };

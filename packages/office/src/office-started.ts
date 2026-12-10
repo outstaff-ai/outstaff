@@ -4,16 +4,19 @@ import type { Store, WorkItem } from "./store/types.js";
 import type { WorkState } from "./workstate/index.js";
 import { ROUND_START } from "./round-start.js";
 import { readOrigin } from "./chat/origin.js";
+import { escalatedSinceQueued } from "./escalated-since.js";
 
 /**
  * Keeps the ticket as the round finds it, before its start moves or assigns it: a round that finishes silently puts
- * back what its start changed (`hand_back_silent_restores`).
+ * back what its start changed (`hand_back_silent_restores`). A round queued before its ticket went to a human, blocked,
+ * says so (`escalated`): its start leaves the ticket with them.
  */
 async function recordRoundStart(
   store: Pick<Store, "upsertSubject">,
   workState: Pick<WorkState, "ticket">,
   item: WorkItem,
   ticket: string,
+  escalated: boolean,
 ) {
   const record = workState.ticket(ticket);
   const assignee = record?.assignee;
@@ -22,7 +25,20 @@ async function recordRoundStart(
     ...(record?.status ? { status: record.status } : {}),
     // Whom to give the ticket back to, as an act names them.
     ...(assignee ? { assignee: { id: assignee.id, kind: assignee.kind } } : {}),
+    ...(escalated ? { escalated: true } : {}),
   });
+}
+
+/** The `agent.started` event's data: the item, its kind, and what its start must respect. */
+async function startData(store: Store, item: WorkItem, escalated: string | undefined) {
+  return {
+    workItem: item.id,
+    kind: item.kind,
+    // Work a human asked for in chat (a session, or work it filed or attached) starts even on a backlog ticket.
+    ...((await readOrigin(store, item.id)) ? { fromChat: true } : {}),
+    // The ticket went to a human, blocked, after the item was queued: the start leaves it with them.
+    ...(escalated ? { escalatedSinceQueued: escalated } : {}),
+  };
 }
 
 /**
@@ -52,18 +68,14 @@ export function createStarted(deps: {
         log.warn("refreshing the ticket before a start failed", { error: String(error) });
       });
 
-      await recordRoundStart(store, workState, item, subject.ticket);
+      const escalated = escalatedSinceQueued(workState, subject.ticket, item);
+      await recordRoundStart(store, workState, item, subject.ticket, escalated !== undefined);
       const runs = await store.listRuns(item.id);
       const event: WorkflowEvent = {
         type: "agent.started",
         subject,
         actor: { kind: "agent", id: item.person },
-        // Work a human asked for in chat (a session, or work it filed or attached) starts even on a backlog ticket.
-        data: {
-          workItem: item.id,
-          kind: item.kind,
-          ...((await readOrigin(store, item.id)) ? { fromChat: true } : {}),
-        },
+        data: await startData(store, item, escalated),
       };
 
       await judge(event, {

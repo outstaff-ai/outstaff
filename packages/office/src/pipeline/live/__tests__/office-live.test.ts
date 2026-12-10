@@ -20,6 +20,7 @@ import { manualClock } from "#/clock.js";
 import { createOffice } from "#/office.js";
 import type { Office } from "#/office.types.js";
 import { openStore, type Store } from "#/store/index.js";
+import { ITEM_WOKEN_SUBJECT } from "#/pipeline/live/wake.js";
 import type { Trace } from "#/pipeline/trace.types.js";
 
 const OFFICE_ACCOUNT: Member = { id: "u-1", name: "Office", kind: "agent" };
@@ -711,6 +712,243 @@ describe("the office with the event pipeline live", () => {
     await tracker.as(ada).comment(design.key, "Thanks!");
     await office!.parts.intake.pollOnce();
     expect(decided(await commentTrace(design.key, 4))).toEqual(["drop"]);
+  });
+
+  /**
+   * Sam blocks on a ticket and asks the human there; pia, the PM, holds it to unblock it and gives it to the human,
+   * asking them too. Sam's agent is connected and idle.
+   */
+  async function escalate() {
+    const env = await start();
+    const { tracker, config, ada, sam, pia } = env;
+    conn = agent(tracker, config, sam);
+    await conn.whenConnected();
+    const offers = conn.offers()[Symbol.asyncIterator]();
+    const issue = await tracker.as(ada).createIssue({
+      title: "Move the team to the new workspace",
+      body: "",
+      status: "ready",
+      assignee: sam.id,
+    });
+
+    await office!.parts.intake.pollOnce();
+    const first = (await offers.next()).value!.workItem;
+    await conn.accept(first.id, { runtime: "claude", level: "mid", model: "sonnet" });
+    await until(async () => office!.parts.workState.ticketStatus(issue.key) === "active");
+    clock.advance(1_000);
+    await tracker.as(sam).comment(issue.key, "@ada-admin which workspace: 1, 2 or 3?");
+    await conn.handBack(first.id, { summary: "Needs the workspace.", status: "blocked" });
+    await until(async () => office!.parts.workState.assignee(issue.key)?.id === "pia");
+
+    clock.advance(1_000);
+    // Her comment comes while she holds the ticket, so it is hers to the human, not one for sam.
+    await tracker.as(pia).comment(issue.key, "@ada-admin needs your pick, see sam's comment.");
+    await office!.parts.intake.pollOnce();
+    await tracker.as(pia).assign(issue.key, ada.id);
+    await office!.parts.intake.pollOnce();
+    return { ...env, issue, offers };
+  }
+
+  it("gives a human's answer to the blocked agent straight back to it: one round, no PM, no relay", async () => {
+    const { tracker, ada, sam, issue } = await escalate();
+    const piaItems = (await store.listItems({ person: "pia" })).map((i) => i.id);
+    const samItems = (await store.listItems({ person: "sam" })).map((i) => i.id);
+    const comments = (await tracker.listComments(issue.key)).length;
+
+    clock.advance(1_000);
+    await tracker
+      .as(ada)
+      .comment(issue.key, "Hey @sam, yes, we need to move the team to the new workspace");
+
+    await office!.parts.intake.pollOnce();
+    const answer = await commentTrace(issue.key, 3);
+    expect(decided(answer)).toEqual(["drop", "drop", "drop", "act", "wake sam (unblocked)"]);
+    expect(answer.decisions.at(-1)).toMatchObject({ policy: "answer_to_blocked_agent" });
+
+    // Sam's process gives itself the ticket, still blocked; the tracker's echo of it wakes no one.
+    await until(async () => (await tracker.getIssue(issue.key)).assignee?.id === sam.id);
+    await office!.parts.intake.pollOnce();
+    const echo = (await traces()).find(
+      (t) => t.event.data["echo"] === `${answer.event.id}:answer_to_blocked_agent`,
+    )!;
+
+    expect(echo.event).toMatchObject({ type: "ticket.assigned", actor: { id: "sam" } });
+    expect(echo.decisions.filter((d) => d.type === "wake")).toEqual([]);
+
+    // One round for sam, none for pia, and nobody restates the answer on the ticket.
+    const woken = (await store.listItems({ person: "sam" })).filter(
+      (i) => !samItems.includes(i.id),
+    );
+
+    expect(woken.map((i) => [i.kind, i.trigger])).toEqual([["unblocked", "human"]]);
+    expect((await store.listItems({ person: "pia" })).map((i) => i.id)).toEqual(piaItems);
+    expect(await tracker.listComments(issue.key)).toHaveLength(comments + 1);
+    expect(await tracker.getIssue(issue.key)).toMatchObject({
+      status: { canonical: "blocked" },
+      assignee: { id: sam.id },
+    });
+  });
+
+  it("gives the answer to the agent after the PM escalated it, also after a retry it blocked again", async () => {
+    const { tracker, config, ada, sam, pia } = await start();
+    conn = agent(tracker, config, sam);
+    await conn.whenConnected();
+    const samOffers = conn.offers()[Symbol.asyncIterator]();
+    const issue = await tracker.as(ada).createIssue({
+      title: "Move the team to the new workspace",
+      body: "",
+      status: "ready",
+      assignee: sam.id,
+    });
+
+    const piaConn = agent(tracker, config, pia, createFakeChat({ now: clock.now }), "pia");
+    await piaConn.whenConnected();
+    const piaOffers = piaConn.offers()[Symbol.asyncIterator]();
+    const work = async (offers: typeof samOffers, by: OfficeConnection) => {
+      const item = (await offers.next()).value!.workItem;
+      await by.accept(item.id, { runtime: "claude", level: "mid", model: "sonnet" });
+      return item;
+    };
+
+    // Sam blocks; pia, the PM, cannot unblock it and escalates: the office gives the ticket to ada.
+    const blockAndEscalate = async () => {
+      const round = await work(samOffers, conn!);
+      await until(async () => office!.parts.workState.ticketStatus(issue.key) === "active");
+      clock.advance(1_000);
+      await tracker.as(sam).transition(issue.key, "blocked");
+      await conn!.handBack(round.id, { summary: "Needs the workspace.", status: "blocked" });
+      const unblock = await work(piaOffers, piaConn);
+      expect(unblock.kind).toBe("unblock");
+      await piaConn.handBack(unblock.id, { summary: "Only ada knows.", status: "blocked" });
+      await until(async () => (await tracker.getIssue(issue.key)).assignee?.id === ada.id);
+      await office!.parts.intake.pollOnce();
+    };
+
+    try {
+      await office!.parts.intake.pollOnce();
+      await blockAndEscalate();
+      // Ada gives the ticket to sam again; he is still blocked, and the PM escalates it again.
+      clock.advance(1_000);
+      await tracker.as(ada).assign(issue.key, sam.id);
+      await office!.parts.intake.pollOnce();
+      await blockAndEscalate();
+
+      const piaItems = (await store.listItems({ person: "pia" })).map((i) => i.id);
+      clock.advance(1_000);
+      await tracker.as(ada).comment(issue.key, "@sam use workspace 2.");
+      await office!.parts.intake.pollOnce();
+      const answer = (await traces()).find(
+        (t) =>
+          t.event.type === "ticket.commented" && t.event.data["body"] === "@sam use workspace 2.",
+      )!;
+
+      expect(decided(answer).filter((d) => d !== "drop")).toEqual(["act", "wake sam (unblocked)"]);
+      const unblocked = await work(samOffers, conn);
+      expect(unblocked.kind).toBe("unblocked");
+      expect((await store.listItems({ person: "pia" })).map((i) => i.id)).toEqual(piaItems);
+      expect(await tracker.getIssue(issue.key)).toMatchObject({
+        status: { canonical: "blocked" },
+        assignee: { id: sam.id },
+      });
+    } finally {
+      await piaConn.stop();
+    }
+  });
+
+  /**
+   * The assignment's round for sam on a ticket, queued before his round that blocks it (a comment's), still waits behind
+   * a round on another ticket when pia gives the blocked ticket to the human. Sam then finishes that other round.
+   */
+  async function queuedBeforeEscalation(touch?: (item: string) => Promise<void>) {
+    const { tracker, config, ada, sam, pia } = await start();
+    conn = agent(tracker, config, sam);
+    await conn.whenConnected();
+    const offers = conn.offers()[Symbol.asyncIterator]();
+    const accept = async () => {
+      const item = (await offers.next()).value!.workItem;
+      await conn!.accept(item.id, { runtime: "claude", level: "mid", model: "sonnet" });
+      return item;
+    };
+
+    const give = async (title: string) => {
+      const created = await tracker
+        .as(ada)
+        .createIssue({ title, body: "", status: "ready", assignee: sam.id });
+
+      await office!.parts.intake.pollOnce();
+      return created;
+    };
+
+    await give("Rename the billing page");
+    const busy = await accept();
+    const issue = await give("Move the team to the new workspace");
+    clock.advance(1_000);
+    await tracker.as(ada).comment(issue.key, "Also keep the old workspace read-only.");
+    await office!.parts.intake.pollOnce();
+    await give("Archive the old invoices");
+    // Sam answers the comment first; the assignment's round waits last, as the PM's relay queued it on the acme team.
+    const queued = await store.listItems({ person: "sam", status: "queued" });
+    const assigned = queued.find((i) => i.kind === "assigned" && i.subject?.ref === issue.key)!;
+    await office!.parts.scheduler.move(assigned.id, { last: true });
+
+    await conn.handBack(busy.id, { summary: "Renamed it.", status: "done", toReview: ["x"] });
+    const blocking = await accept();
+    expect(blocking.subject).toEqual({ type: "ticket", ref: issue.key });
+    await conn.handBack(blocking.id, { summary: "Needs the workspace.", status: "blocked" });
+    await until(async () => office!.parts.workState.assignee(issue.key)?.id === "pia");
+    const other = await accept();
+
+    clock.advance(1_000);
+    await tracker.as(pia).assign(issue.key, ada.id);
+    await office!.parts.intake.pollOnce();
+    await touch?.(assigned.id);
+    await conn.handBack(other.id, { summary: "Archived them.", status: "done", toReview: ["x"] });
+    return { tracker, ada, issue, assigned, offers };
+  }
+
+  it("drops a round queued before its ticket went to the human, with nothing new since: it never takes it back", async () => {
+    const { tracker, ada, issue, assigned } = await queuedBeforeEscalation();
+    await until(async () => (await store.getItem(assigned.id))?.status === "canceled");
+    const journal = (await store.readJournal(assigned.id)).map((j) => j.text);
+    expect(journal).toContainEqual(
+      expect.stringMatching(
+        new RegExp(`^Dropped as superseded: ${issue.key} was handed back as blocked at `),
+      ),
+    );
+
+    expect(await tracker.getIssue(issue.key)).toMatchObject({
+      status: { canonical: "blocked" },
+      assignee: { id: ada.id },
+    });
+  });
+
+  it("runs such a round when something new came for it, and its start leaves the ticket with the human", async () => {
+    const { tracker, ada, issue, assigned, offers } = await queuedBeforeEscalation(async (id) => {
+      clock.advance(1_000);
+      await store.upsertSubject(ITEM_WOKEN_SUBJECT, id, { at: clock.now().toISOString() });
+    });
+
+    const offered = (await offers.next()).value!.workItem;
+    expect(offered.id).toBe(assigned.id);
+    await conn!.accept(offered.id, { runtime: "claude", level: "mid", model: "sonnet" });
+    const begun = async () =>
+      (await traces()).find(
+        (t) => t.event.type === "agent.started" && t.event.data["workItem"] === assigned.id,
+      );
+
+    await until(async () => (await begun()) !== undefined);
+    expect((await begun())!.decisions).toMatchObject([
+      {
+        type: "drop",
+        policy: "start_marks_active",
+        reason: expect.stringMatching(/the start leaves it with them$/),
+      },
+    ]);
+
+    expect(await tracker.getIssue(issue.key)).toMatchObject({
+      status: { canonical: "blocked" },
+      assignee: { id: ada.id },
+    });
   });
 
   it("bounds two agents that keep mentioning each other with the loop guard", async () => {

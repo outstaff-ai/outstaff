@@ -8,7 +8,7 @@ import {
   stackedOn,
   toWorkflowPr,
 } from "./derive.js";
-import { blockedAgent, inRound, openBlockers } from "./blocked.js";
+import { blockedAgent, blockedWork, finished, inRound, openBlockers } from "./blocked.js";
 import { createDecisions } from "./decisions.js";
 import { createDocs } from "./docs.js";
 import { createEvents } from "./events.js";
@@ -260,6 +260,7 @@ export async function createWorkState(opts: WorkstateOptions): Promise<WorkState
 
     lastWorker: (t) => workers.get(t),
     blockedAgent: (t) => blockedAgent(tickets.get(t), work.get(t) ?? []),
+    blockedAt: (t) => blockedWork(tickets.get(t), finished(work.get(t) ?? []))?.to,
     openBlockers: (t) => openBlockers(tickets.get(t)),
     inRound: (t, person, at) => inRound(work.get(t) ?? [], person, at),
     requester: (t) => tickets.get(t)?.requester,

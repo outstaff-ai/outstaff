@@ -42,6 +42,18 @@ describe("start_marks_active", () => {
     ).toEqual(["act for sam: assign ACME-1 to agent sam, move ACME-1 to active"]);
   });
 
+  it("leaves a ticket that went to a human, blocked, after the round was queued with them", () => {
+    const queuedBefore = event("agent.started", {
+      subject: { ticket: "ACME-1" },
+      actor: SAM,
+      data: { workItem: "w-1", kind: "assigned", escalatedSinceQueued: "2026-10-05T07:31:52.000Z" },
+    });
+
+    expect(judge("start_marks_active", queuedBefore, world("blocked", "ada.admin"))).toEqual([
+      "drop: ACME-1 went to a human, blocked, after this round was queued (its blocked hand-back at 2026-10-05T07:31:52.000Z): the start leaves it with them",
+    ]);
+  });
+
   it("acts on the ticket of a pull request's round", () => {
     const onPr = event("agent.started", {
       subject: { pr: prRef(9), ticket: "ACME-9" },

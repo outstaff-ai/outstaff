@@ -9,17 +9,15 @@ export function requesterOf(ctx: PolicyContext): string | undefined {
 
 /**
  * Whether the ticket is still with whom the round found it, in a round whose start left it alone (a comment's round
- * on a blocked ticket): the agent gave it to nobody.
+ * on a blocked ticket, or a round queued before the ticket went to a human): the agent gave it to nobody.
  */
 function stillAsFound(ctx: PolicyContext, assignee: string): boolean {
   const before = ctx.event.data["before"] as
-    | { status?: string; assignee?: { id?: string } }
+    | { status?: string; assignee?: { id?: string }; escalated?: boolean }
     | null
     | undefined;
 
-  return (
-    startLeftAlone(ctx.event.data["kind"], before?.status) && before?.assignee?.id === assignee
-  );
+  return startLeftAlone(ctx.event.data["kind"], before) && before?.assignee?.id === assignee;
 }
 
 /**

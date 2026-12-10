@@ -1626,6 +1626,30 @@ describe("ticket comment", () => {
     ]);
   });
 
+  it("keeps nothing from the answer when asked for a lesson first, then takes the ticket it blocked", async () => {
+    const refusals = [
+      "Not handed back yet: no note changed in this round. ... hand back again with --nothing-to-keep.",
+      STILL,
+    ];
+
+    const { seen } = await onBlocked(
+      "The staging key is rotated.",
+      (a) => isTool(a, "handback") && (refusals.shift() ?? false),
+    );
+
+    expect(
+      seen.map((a) => [(a as { tool?: string }).tool, (a as { input?: unknown }).input]),
+    ).toEqual([
+      ["ticket_show", { key: "SHOP-1" }],
+      ["handback", { status: "done" }],
+      ["handback", { status: "done", nothingToKeep: true }],
+      ["ticket_assign", { key: "SHOP-1", to: "me" }],
+      ["ticket_move", { key: "SHOP-1", to: "active" }],
+      ["ticket_comment", { key: "SHOP-1", body: "Noted: The staging key is rotated." }],
+      ["ticket_move", { key: "SHOP-1", to: "review" }],
+    ]);
+  });
+
   it("leaves a blocked ticket alone when the hand-back is taken, and fails on another refusal", async () => {
     const { seen } = await onBlocked("The date is Friday.", () => false);
     expect(seen.some((a) => isTool(a, "ticket_assign"))).toBe(false);

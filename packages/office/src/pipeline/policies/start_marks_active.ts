@@ -1,4 +1,4 @@
-import { definePolicy } from "@outstaff/policy";
+import { definePolicy, type ActSpec } from "@outstaff/policy";
 import { COMMENT_ON_BLOCKED, NOT_BACKLOG, NOT_CLOSED } from "./conditions.js";
 import { acts } from "./spec.js";
 
@@ -12,10 +12,12 @@ const ROUNDS = [
   "merge_checks_failed",
 ];
 
+const marks: ActSpec = { as: "actor", ops: [{ assign: "self" }, { move: "active" }] };
+
 export const policy = definePolicy({
   id: "start_marks_active",
   summary:
-    "A round of work starting on a ticket assigns the ticket to the agent and moves it to active, for the agent. A round on a ticket in backlog (a comment or a mention on it) leaves its status and assignee alone: backlog is work for later, and only a human starts it, by moving the ticket on or by asking for the work in chat (a round from a chat request does start it). A comment's round on a blocked ticket leaves it alone too: the agent judges whether the comment unblocks the work, and if so takes the ticket and moves it to active itself.",
+    "A round of work starting on a ticket assigns the ticket to the agent and moves it to active, for the agent. A round on a ticket in backlog (a comment or a mention on it) leaves its status and assignee alone: backlog is work for later, and only a human starts it, by moving the ticket on or by asking for the work in chat (a round from a chat request does start it). A comment's round on a blocked ticket leaves it alone too: the agent judges whether the comment unblocks the work, and if so takes the ticket and moves it to active itself. So does a round queued before the ticket went to a human, blocked (an escalation after a blocked hand-back): a queued round never takes a ticket back from a human.",
   on: ["agent.started"],
   when: {
     all: [
@@ -25,5 +27,17 @@ export const policy = definePolicy({
       { not: COMMENT_ON_BLOCKED },
     ],
   },
-  ...acts({ as: "actor", ops: [{ assign: "self" }, { move: "active" }] }),
+  decides: `${acts(marks).decides}; nothing when the round was queued before the ticket went to a human, blocked (\`data.escalatedSinceQueued\`)`,
+  decide: (event, ctx) => {
+    const since = event.data["escalatedSinceQueued"];
+    // `agent.started` is raised for a ticket only, so the event has one.
+    return typeof since === "string"
+      ? [
+          {
+            type: "drop",
+            reason: `${ctx.ticket!} went to a human, blocked, after this round was queued (its blocked hand-back at ${since}): the start leaves it with them`,
+          },
+        ]
+      : ctx.act(marks);
+  },
 });

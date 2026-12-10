@@ -119,6 +119,26 @@ describe("hand_back_blocked_to_pm", () => {
     ).toEqual([
       "drop: sam handed ACME-1 over to human grace.lead during the work, and a hand-back does not undo a hand-over",
     ]);
+
+    // Unless the round was queued before the ticket went to the human: its start left it with them.
+    const escalated = event("agent.handed_back", {
+      subject: { ticket: "ACME-1" },
+      actor: SAM,
+      data: {
+        status: "blocked",
+        kind: "assigned",
+        before: {
+          status: "blocked",
+          assignee: { kind: "human", id: "grace.lead" },
+          escalated: true,
+        },
+      },
+    });
+
+    expect(judge("hand_back_blocked_to_pm", escalated, world("blocked", "grace.lead"))).toEqual([
+      "act for sam: assign ACME-1 to agent priya",
+      "wake priya (unblock) on ticket ACME-1",
+    ]);
   });
 
   it("leaves the ticket to hand_back_blocked when the team has no PM or the PM is the blocked agent", () => {
