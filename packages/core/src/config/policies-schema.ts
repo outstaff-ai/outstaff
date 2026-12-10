@@ -8,8 +8,10 @@ import {
   backlogSchema,
   feedbackSchema,
   handBackSchema,
+  reconcileSchema,
   reviewSchema,
   ticketsSchema,
+  unblockSchema,
   usageSchema,
 } from "./policies-work-schema.js";
 import { d } from "./schema-meta.js";
@@ -59,7 +61,7 @@ export const policiesSchema = z
       .default(true)
       .meta(
         d(
-          "Have an agent tell a human in a direct message in chat when work lands on them: a ticket it hands back for their review (the ticket stays the agent's), a blocked ticket given to them (a PM that cannot unblock it, for example), or a pull request it opens for their review. The message leads with the agent's own words for the human from its hand-back, whole, then says what is needed and links the pull requests and the ticket they are for. One agent's messages to one human are batched (pipeline.notify.debounce_seconds), and a review notice waits for the checks on its pull requests' heads to pass (only the required ones, when the repository requires any): nothing is sent when they fail. While a peer reviews an agent's pull request (policies.review.peers and policies.review.paths), its review notice waits for the approval of each peer asked, then names the peers who approved it, links the last review and lists the review threads still open. Nothing is sent while more work of the agent on the same ticket or pull request is queued or running: the round that finishes last tells the human. A ticket whose work is tied to a chat thread of the agent with that human is told as a reply in that thread instead, and nothing is sent for a round that put nothing new in front of them. A human with no identities.chat is sent nothing, and the office logs it. Default on.",
+          "Have an agent tell a human in a direct message in chat when work lands on them: a ticket it hands back for their review (the ticket stays the agent's), a blocked ticket given to them (a PM that cannot unblock it, for example), or a pull request it opens for their review. The message leads with the agent's own words for the human from its hand-back, whole, then says what is needed and links the pull requests and the ticket they are for. One agent's messages to one human are batched (pipeline.notify.debounce_seconds), and a review notice waits for the checks on its pull requests' heads to pass (only the required ones, when the repository requires any): nothing is sent when they fail. While a peer reviews an agent's pull request (policies.review.peers and policies.review.paths), its review notice waits for the approval of each peer asked, then names the peers who approved it, links the last review and lists the review threads still open. Nothing is sent while more work of the agent on the same ticket or pull request is queued or running: the round that finishes last tells the human. A ticket whose work is tied to a chat thread of the agent with that human is told as a reply in that thread instead, and nothing is sent for a round that put nothing new in front of them. A human with no identities.chat is sent nothing, and the office logs it. A question that waits on a human gets a reminder after policies.unblock.remind_after working days. Default on.",
         ),
       ),
     pull_ready: z
@@ -191,33 +193,8 @@ export const policiesSchema = z
           "The checks that run on a pull request's merge commit in the default branch, such as a deploy. A ticket closes only once they pass; when one fails, the author is woken with its log.",
         ),
       ),
-    reconcile: z
-      .strictObject({
-        every: z
-          .union([z.literal("off"), z.string().regex(/^\d+(\.\d+)?[mh]$/)])
-          .default("2h")
-          .meta(
-            d(
-              "How often the office sweeps the open tickets in active, review and blocked for ones whose status or assignee no longer matches what it knows, and wakes the PM with the list when it finds any, and closes the blocked work items whose ticket or pull request is closed already: minutes (`30m`) or hours (`2h`), fractions allowed, or `off`. Default 2h.",
-            ),
-          ),
-        stale_hours: z
-          .number()
-          .positive()
-          .max(8760)
-          .default(48)
-          .meta(
-            d(
-              "Hours a blocked ticket assigned to a human may go without a change in the tracker before the sweep lists it. Default 48.",
-            ),
-          ),
-      })
-      .default({ every: "2h", stale_hours: 48 })
-      .meta(
-        d(
-          "The periodic board sweep: the office checks each open ticket against the facts it has (pull requests merged, blockers closed, no work running) and wakes the PM only when one disagrees, with the facts for each.",
-        ),
-      ),
+    reconcile: reconcileSchema,
+    unblock: unblockSchema,
     messages: z
       .strictObject({
         max_lines: z

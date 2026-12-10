@@ -30,6 +30,12 @@ export interface HandBackResult {
   silentAgain?: string | undefined;
 
   /**
+   * For a PM's `blocked` hand-back of an `unblock` round, which the office takes as `done`: only a human can unblock
+   * the ticket, and the office gives it to them with the blocked agent's question (`agent.escalated`).
+   */
+  escalated?: boolean | undefined;
+
+  /**
    * Set when the round had something to learn from (a trusted human's or a teammate's feedback, or a review the agent
    * ran): whether `ost handback` refused once because no note changed, and what the agent kept. The journal and the hand-back's event carry it.
    */

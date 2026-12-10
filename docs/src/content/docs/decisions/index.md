@@ -49,3 +49,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0038](/decisions/0038-lost-runs-retry-and-tell/)             | A run lost to an agent restart is retried, then blocked and told                             |
 | [0039](/decisions/0039-work-in-flight-before-new-work/)       | Work in flight runs before new work                                                          |
 | [0040](/decisions/0040-pm-summarises-a-finished-initiative/)  | When an initiative finishes, the PM says what it shipped                                     |
+| [0041](/decisions/0041-escalation-asks-the-human-once/)       | An escalation asks the human once, with the blocked agent's question                         |

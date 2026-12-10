@@ -5,7 +5,7 @@ sidebar:
   order: 26
 ---
 
-**Status:** accepted. Replaces the guard of the agent's words in [0025](/decisions/0025-agents-tell-humans-work-landed/). Amended by [0033](/decisions/0033-notices-link-the-agents-references/): the office also links the ticket keys and pull request references in the agent's words.
+**Status:** accepted. Replaces the guard of the agent's words in [0025](/decisions/0025-agents-tell-humans-work-landed/). Amended by [0033](/decisions/0033-notices-link-the-agents-references/): the office also links the ticket keys and pull request references in the agent's words. Amended by [0041](/decisions/0041-escalation-asks-the-human-once/): the PM's escalation leads with the blocked agent's question, linked, and one line of hers.
 
 ## Context
 

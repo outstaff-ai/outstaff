@@ -18,6 +18,7 @@ const stateOf = (world: ReplayWorld): PipelineState => ({
   ...createStaticWorkflowState(world),
   readyTickets: (person) => world.ready?.[person] ?? [],
   waitingOn: (ticket, human) => world.waiting?.[ticket]?.[human] ?? [],
+  escalatedTo: () => undefined,
   workload: (person) => world.load?.[person] ?? 0,
 });
 

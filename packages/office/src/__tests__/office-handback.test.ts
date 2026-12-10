@@ -112,4 +112,69 @@ describe("the hand-back of an item", () => {
     expect(refreshed).toEqual(["ACME-1", "ACME-2"]);
     expect(judged.at(-1)?.data).toEqual(base(round.id));
   });
+
+  it("raises agent.escalated for the PM's unblock round that only a human can finish, and nothing else", async () => {
+    const pm = { handle: "pia", name: "Pia", role: "pm", level: "mid" };
+    const escalated = (team?: Parameters<typeof createHandedBack>[0]["team"]) =>
+      createHandedBack({
+        store,
+        workState: {
+          refreshTicket: async (key: string) => void refreshed.push(key),
+        } as unknown as WorkState,
+        judge: async (event) => void judged.push(event),
+        log: silentLogger,
+        ...(team ? { team } : {}),
+      });
+
+    const w = await store.enqueue({
+      person: "pia",
+      kind: "unblock",
+      title: "t",
+      trigger: "agent",
+      subject: { type: "ticket", ref: "ACME-1" },
+    });
+
+    const item = await store.updateItem(w.id, { status: "done" });
+    const result = {
+      summary: "Only ada can choose.",
+      message: "The plan does not settle this.",
+      status: "done" as const,
+      escalated: true,
+    };
+
+    await escalated({ people: [pm], policies: undefined } as never)(item, result);
+    await escalated({
+      people: [pm],
+      policies: { hand_back: { blocked_notify: "agent" } },
+    } as never)(item, result);
+
+    // A done unblock round changes nothing on the ticket: no event.
+    await escalated()(item, { summary: "Answered.", status: "done" });
+    expect(refreshed).toEqual(["ACME-1", "ACME-1"]);
+    expect(judged.map((e) => [e.type, e.subject, e.actor, e.data])).toEqual([
+      [
+        "agent.escalated",
+        { ticket: "ACME-1" },
+        { kind: "agent", id: "pia" },
+        {
+          workItem: item.id,
+          kind: "unblock",
+          summary: "Only ada can choose.",
+          message: "The plan does not settle this.",
+        },
+      ],
+      [
+        "agent.escalated",
+        { ticket: "ACME-1" },
+        { kind: "agent", id: "pia" },
+        {
+          workItem: item.id,
+          kind: "unblock",
+          summary: "Only ada can choose.",
+          message: "The plan does not settle this.",
+          told: true,
+        },
+      ],
+    ]);
+  });
 });

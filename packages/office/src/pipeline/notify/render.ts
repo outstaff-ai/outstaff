@@ -46,11 +46,13 @@ export function groupNotices(entries: readonly NoticeEntry[]): NoticeGroup[] {
     const latest = group.at(-1)!;
     const text = group.findLast((e) => e.text)?.text;
     const peer = group.findLast((e) => e.peer)?.peer;
+    const question = group.findLast((e) => e.question)?.question;
     return {
       need: latest.need,
       ...(latest.ticket ? { ticket: latest.ticket } : {}),
       prs: unionPrs(group),
       ...(text ? { text } : {}),
+      ...(question ? { question } : {}),
       ...(peer ? { peer } : {}),
     };
   });
@@ -66,6 +68,7 @@ const NEED = {
   review: "Ready for your review",
   blocked: "Blocked, needs you",
   shipped: "Shipped, the summary is on",
+  reminder: "Still blocked, needs you",
 } as const;
 
 /**

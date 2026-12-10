@@ -6,6 +6,7 @@ import { policy as chatToAddressed } from "./chat_to_addressed.js";
 import { policy as ciFailedToAuthor } from "./ci_failed_to_author.js";
 import { policy as closedStopsWork } from "./closed_stops_work.js";
 import { policy as decisionGivenToPm } from "./decision_given_to_pm.js";
+import { policy as escalatedToRequester } from "./escalated_to_requester.js";
 import { policy as docCommentToAgent } from "./doc_comment_to_agent.js";
 import { policy as docCommentToMentionedAgent } from "./doc_comment_to_mentioned_agent.js";
 import { policy as handBackBlocked } from "./hand_back_blocked.js";
@@ -30,6 +31,7 @@ import { policy as openedToReview } from "./opened_to_review.js";
 import { policy as readyToPeer } from "./ready_to_peer.js";
 import { policy as reReviewToReviewer } from "./re_review_to_reviewer.js";
 import { policy as rebaseToAuthor } from "./rebase_to_author.js";
+import { policy as remindHumanOfQuestion } from "./remind_human_of_question.js";
 import { policy as reviewToAuthor } from "./review_to_author.js";
 import { policy as shippedToHumans } from "./shipped_to_humans.js";
 import { policy as staleBoardToPm } from "./stale_board_to_pm.js";
@@ -92,9 +94,11 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   handBackSilentRestores,
   handBackBlocked,
   handBackBlockedToPm,
+  escalatedToRequester,
   // After the hand-back policies: the message tells the human what they decided.
   notifyHumanOnHandoff,
   shippedToHumans,
+  remindHumanOfQuestion,
   idlePullsNext,
   idleCapacityToPm,
 ];
@@ -111,7 +115,8 @@ export const POLICY_ON_WHEN: Readonly<
 
 /**
  * Built-in policies that are on only while a `policies` switch is: the merge wake (`policies.merge.on_approval`), the
- * idle pull (`policies.pull_ready`), the message to a human that work landed on (`policies.notify_handoff`), and the
+ * idle pull (`policies.pull_ready`), the message to a human that work landed on and the reminder of a question that
+ * waits on them (`policies.notify_handoff`), and the
  * PM's look at a block that may have cleared or that a human's answer settles (`policies.recheck_blocked`).
  */
 export const POLICY_SWITCH_OF: Readonly<Record<string, string>> = {
@@ -119,6 +124,7 @@ export const POLICY_SWITCH_OF: Readonly<Record<string, string>> = {
   idle_pulls_next: "pull_ready",
   idle_capacity_to_pm: "backlog.capacity",
   notify_human_on_handoff: "notify_handoff",
+  remind_human_of_question: "notify_handoff",
   blocked_maybe_resolved_to_pm: "recheck_blocked",
   decision_given_to_pm: "recheck_blocked",
 };

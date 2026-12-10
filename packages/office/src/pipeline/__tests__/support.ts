@@ -5,7 +5,13 @@ import {
   type StaticWorkflowData,
   type WorkflowPr,
 } from "@outstaff/core";
-import type { PipelineEvent, PipelineEventType, ReadyTicket, WaitingAgent } from "@outstaff/policy";
+import type {
+  EscalatedQuestion,
+  PipelineEvent,
+  PipelineEventType,
+  ReadyTicket,
+  WaitingAgent,
+} from "@outstaff/policy";
 import type { PipelineOptions, PipelineState } from "#/pipeline/state.types.js";
 
 export const REPO = { host: "github.com", owner: "acme-example", name: "shop" };
@@ -37,6 +43,7 @@ export const HUMAN_AUTHOR = { login: "grace-lead", kind: "human" } as const;
 export type World = StaticWorkflowData & {
   ready?: Record<string, ReadyTicket[]>;
   waiting?: Record<string, Record<string, WaitingAgent[]>>;
+  escalated?: Record<string, EscalatedQuestion>;
   load?: Record<string, number>;
 };
 
@@ -44,6 +51,7 @@ export const stateOf = (world: World = {}): PipelineState => ({
   ...createStaticWorkflowState(world),
   readyTickets: (person) => world.ready?.[person] ?? [],
   waitingOn: (ticket, human) => world.waiting?.[ticket]?.[human] ?? [],
+  escalatedTo: (ticket) => world.escalated?.[ticket],
   workload: (person) => world.load?.[person] ?? 0,
 });
 

@@ -149,3 +149,14 @@ export async function checkedResult(
   const taken = await checkedRepeat(checked, item, await checkedStatus(checked, item, result));
   return taken.status === "blocked" ? checkedBacklog(checked, item, taken) : taken;
 }
+
+/**
+ * A `blocked` hand-back of an `unblock` round is the PM's escalation: only a human can unblock the ticket. The round is
+ * over, so the item ends `done`, not as a blocked item of the PM's; the office gives the ticket to the requester with
+ * the blocked agent's question (`agent.escalated`). A retried hand-back finds the item done and is taken the same way.
+ */
+export function escalation(item: Pick<WorkItem, "kind">, result: HandBackResult): HandBackResult {
+  return item.kind === "unblock" && result.status === "blocked"
+    ? { ...result, status: "done", escalated: true }
+    : result;
+}

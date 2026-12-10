@@ -95,6 +95,15 @@ export interface WaitingAgent {
   url?: string | undefined;
 }
 
+/** A blocked ticket's question the PM escalated to a human, who has not answered it yet. */
+export interface EscalatedQuestion {
+  /** The human it was escalated to: the ticket's requester then. */
+  human: string;
+
+  /** When the PM escalated it (ISO-8601). */
+  at: string;
+}
+
 /** The world a policy reads, after the event happened: the office's work state, read-only. */
 export interface PolicyState extends WorkflowState {
   /** Ready tickets assigned to the agent that it has not picked up yet, in any order. */
@@ -105,6 +114,14 @@ export interface PolicyState extends WorkflowState {
    * (ISO-8601): each mentioned them there before it, after their last comment there. Oldest comment first.
    */
   waitingOn(ticket: string, human: string, at: string): WaitingAgent[];
+
+  /**
+   * The ticket's question the PM escalated to a human (`agent.escalated`), while it is open: until a trusted human
+   * comments on the ticket, moves or assigns it, answers what it waits on elsewhere (`ticket.decision_given`), an agent
+   * gives it to another agent, or it closes. An agent taking the ticket itself (a round of its own starting) leaves it
+   * open.
+   */
+  escalatedTo(ticket: string): EscalatedQuestion | undefined;
 
   /** How busy the agent is: its queued and active work items. */
   workload(person: string): number;

@@ -12,7 +12,7 @@ import type {
   WorkflowEvent,
   WorkflowState,
 } from "@outstaff/core";
-import type { WaitingAgent } from "@outstaff/policy";
+import type { EscalatedQuestion, WaitingAgent } from "@outstaff/policy";
 import type { Clock } from "#/types.js";
 import type { IntakeMeta } from "#/intake/index.js";
 import type { MergeChecks } from "./merge-checks.types.js";
@@ -237,7 +237,10 @@ export interface WorkState extends WorkflowState {
    */
   waitingOn(ticket: string, human: string, at: string): WaitingAgent[];
 
-  /** Takes in an event the office judged: see `silencedAt` and `waitingOn`. */
+  /** The ticket's question the PM escalated to a human, while it is open (`createEscalated`). */
+  escalatedTo(ticket: string): EscalatedQuestion | undefined;
+
+  /** Takes in an event the office judged: see `silencedAt`, `waitingOn` and `escalatedTo`. */
   heard(event: HeardEvent): Promise<void>;
 
   /**

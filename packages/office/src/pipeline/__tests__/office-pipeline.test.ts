@@ -61,6 +61,7 @@ async function make() {
       ...createStaticWorkflowState({}),
       readyTickets: () => [],
       waitingOn: () => [],
+      escalatedTo: () => undefined,
       heard: async () => {},
     } as never,
     scheduler: { enqueue: () => Promise.reject(new Error("not in this test")) },

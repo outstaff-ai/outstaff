@@ -57,7 +57,8 @@ describe("hand_back_blocked_to_pm", () => {
     expect(decisions[0]).not.toHaveProperty("note");
     const wake = decisions[1] as { instruction: string };
     expect(wake.instruction).toContain("assign it back to sam");
-    expect(wake.instruction).toContain("assign it to the requester, ada.admin, with a comment");
+    expect(wake.instruction).toContain("hand back blocked");
+    expect(wake.instruction).toContain("the office gives the ticket to the requester, ada.admin");
   });
 
   it("gives the office's reason when it took a second silent hand-back as blocked", () => {

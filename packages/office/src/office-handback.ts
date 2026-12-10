@@ -1,4 +1,4 @@
-import type { Logger, WorkflowEvent } from "@outstaff/core";
+import { blockedNotify, type Logger, type TeamConfig, type WorkflowEvent } from "@outstaff/core";
 import type { ChatRequests } from "./chat/desk.types.js";
 import type { BlockNotice } from "./scheduler/index.js";
 import type { NoticeSeen } from "@outstaff/policy";
@@ -136,26 +136,79 @@ async function toldOf(
   return { ...(chat.length > 0 ? { chat } : {}), ...(notified ? { notified } : {}) };
 }
 
-/**
- * What follows an agent's hand-back of an item: an `agent.handed_back` event for its ticket or pull request, with the
- * summary the agent handed back.
- */
-export function createHandedBack(deps: {
+type HandedBackDeps = {
   store: Store;
   workState: WorkState;
 
   /** Has the event judged by the pipeline. */
   judge: (event: WorkflowEvent, meta: { source: string; externalId: string }) => Promise<unknown>;
   log: Logger;
-}) {
+
+  /** The team: whether the blocked agent told the requester itself (`policies.hand_back.blocked_notify`). */
+  team?: Pick<TeamConfig, "people" | "policies"> | undefined;
+};
+
+type HandedBackResult = Pick<
+  HandBackResult,
+  "summary" | "message" | "status" | "waitingOn" | "silentAgain" | "lesson" | "escalated"
+>;
+
+/** The escalation's event: the PM's message, and `told` when the blocked agent told the requester itself. */
+function escalatedEvent(item: WorkItem, ticket: string, result: HandedBackResult, told: boolean) {
+  const event: WorkflowEvent = {
+    type: "agent.escalated",
+    subject: { ticket },
+    actor: { kind: "agent", id: item.person },
+    data: {
+      workItem: item.id,
+      kind: item.kind,
+      summary: result.summary,
+      ...(result.message ? { message: result.message } : {}),
+      ...(told ? { told } : {}),
+    },
+  };
+
+  return event;
+}
+
+/**
+ * The PM's escalation: her `unblock` round handed back as blocked (`escalation`), so only a human can unblock the
+ * ticket. `agent.escalated` has the office give it to the requester and tell them the blocked agent's question once,
+ * with her message as a line of her own.
+ */
+async function escalate(deps: HandedBackDeps, item: WorkItem, result: HandedBackResult) {
+  const ticket = item.subject?.type === "ticket" ? item.subject.ref : undefined;
+  if (!ticket) {
+    return;
+  }
+
+  await deps.workState.refreshTicket(ticket, { kind: "agent", id: item.person }).catch(() => {});
+  const told = deps.team !== undefined && blockedNotify(deps.team) === "agent";
+  const run = (await deps.store.listRuns(item.id)).at(-1)?.id ?? "0";
+  await deps.judge(escalatedEvent(item, ticket, result, told), {
+    source: "workstate",
+    externalId: `escalated:${item.id}:${run}`,
+  });
+
+  deps.log.info(`${item.person} escalated ${ticket} to a human`, { item: item.id });
+}
+
+/**
+ * What follows an agent's hand-back of an item: an `agent.handed_back` event for its ticket or pull request, with the
+ * summary the agent handed back; for the PM's escalation of an `unblock` round, `agent.escalated`.
+ */
+export function createHandedBack(deps: HandedBackDeps) {
+  const handedBack = createHandBackEvent(deps);
+  return (item: WorkItem, result: HandedBackResult): Promise<void> =>
+    result.escalated && item.kind === "unblock"
+      ? escalate(deps, item, result)
+      : handedBack(item, result);
+}
+
+/** The `agent.handed_back` event of an item's hand-back on its ticket or pull request, judged. */
+function createHandBackEvent(deps: HandedBackDeps) {
   const { store, workState, judge, log } = deps;
-  return async (
-    item: WorkItem,
-    result: Pick<
-      HandBackResult,
-      "summary" | "message" | "status" | "waitingOn" | "silentAgain" | "lesson"
-    >,
-  ): Promise<void> => {
+  return async (item: WorkItem, result: HandedBackResult): Promise<void> => {
     if (!HANDED_BACK.has(item.status) || !item.subject || NOT_ON_TICKET.has(item.kind)) {
       return;
     }

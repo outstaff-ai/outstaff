@@ -39,6 +39,7 @@ const entryOf = (n: Notify, eventId: string, at: string, thread?: NoticeThread):
   ...(n.ticket ? { ticket: n.ticket } : {}),
   prs: n.prs ?? [],
   ...(n.text ? { text: n.text } : {}),
+  ...(n.question ? { question: n.question } : {}),
   ...(thread ? { thread } : {}),
   ...(n.seen ? { seen: n.seen } : {}),
   ...(n.peer ? { peer: n.peer } : {}),

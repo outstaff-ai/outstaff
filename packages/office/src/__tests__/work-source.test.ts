@@ -427,3 +427,63 @@ describe("work source: the lesson check of a round with something to learn from"
     ]);
   });
 });
+
+describe("work source: the PM's escalation of an unblock round", () => {
+  let store: Store;
+  let clock: ManualClock;
+
+  beforeEach(async () => {
+    clock = manualClock();
+    store = await openStore("sqlite://:memory:", { now: () => clock.now() });
+  });
+
+  afterEach(async () => {
+    await store.close();
+  });
+
+  it("ends a blocked unblock round done, as an escalation, also when the hand-back is retried", async () => {
+    const scheduler = createScheduler({ store, team, clock });
+    const handedBack: { status: string; escalated?: boolean | undefined }[] = [];
+    const source = schedulerWorkSource({
+      scheduler,
+      store,
+      team,
+      onHandedBack: async (_item, result) => void handedBack.push(result),
+    });
+
+    const item = await scheduler.enqueue({
+      person: "pia",
+      kind: "unblock",
+      title: "Unblock ACME-23",
+      trigger: "agent",
+      subject: { type: "ticket", ref: "ACME-23" },
+    });
+
+    expect((await source.next("pia"))?.workItem.id).toBe(item.id);
+    const back = { summary: "Only ada can choose.", links: [], status: "blocked" as const };
+    await source.handBack("pia", item.id, back);
+    await source.handBack("pia", item.id, back);
+
+    expect((await store.getItem(item.id))?.status).toBe("done");
+    expect(handedBack).toMatchObject([
+      { status: "done", escalated: true },
+      { status: "done", escalated: true },
+    ]);
+  });
+
+  it("leaves a blocked hand-back of any other kind blocked", async () => {
+    const scheduler = createScheduler({ store, team, clock });
+    const source = schedulerWorkSource({ scheduler, store, team });
+    const item = await scheduler.enqueue({
+      person: "sam",
+      kind: "assigned",
+      title: "ACME-23",
+      trigger: "human",
+      subject: { type: "ticket", ref: "ACME-23" },
+    });
+
+    await source.next("sam");
+    await source.handBack("sam", item.id, { summary: "stuck", links: [], status: "blocked" });
+    expect((await store.getItem(item.id))?.status).toBe("blocked");
+  });
+});

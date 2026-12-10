@@ -7,6 +7,7 @@ import type {
   NoticeDesk,
   NoticeDeskOptions,
   NoticeEntry,
+  NoticeGroup,
   NoticeThread,
   PendingNotices,
 } from "./notify.types.js";
@@ -16,7 +17,7 @@ import { askedInChat, tiedThread } from "./asked.js";
 import { createChecksGate } from "./checks.js";
 import { createSupersede } from "./superseded.js";
 import { writeNotified } from "./seen.js";
-import { escalationText } from "./text.js";
+import { escalationText, questionText } from "./text.js";
 import { peerThreads } from "./threads.js";
 
 /** How long a notice waits for more to join it, when the team sets nothing (`pipeline.notify.debounce_seconds`). */
@@ -77,13 +78,28 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
   };
 
   /**
+   * A group's words: with an agent's question, the question (linked) and the sender's line, or only its link for a
+   * reminder; else the agent's own words, or, for a blocked ticket it gave to a human, its latest comment on it.
+   */
+  async function textOf(p: PendingNotices, g: NoticeGroup) {
+    if (g.question || g.need === "reminder") {
+      return questionText(opts, g);
+    }
+
+    return (
+      g.text ??
+      (g.ticket && g.need === "blocked" ? escalationText(opts, p.as, g.ticket) : undefined)
+    );
+  }
+
+  /**
    * The message for the groups not told yet, or undefined when the human was told all of it. A hand-back (a notice
-   * with the agent's words) and the end of a peer review are always news; a pull request or an assignment told in the
+   * with the agent's words), an agent's question and the end of a peer review are always news; a pull request or an assignment told in the
    * last hour is not.
    */
   async function message(p: PendingNotices, sent: ReadonlySet<string>) {
     const groups = groupNotices(p.entries).filter(
-      (g) => g.text || g.peer || keysOf(p.human, g).some((k) => !sent.has(k)),
+      (g) => g.text || g.peer || g.question || keysOf(p.human, g).some((k) => !sent.has(k)),
     );
 
     if (groups.length === 0) {
@@ -94,11 +110,7 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
       groups.map(async (g) => ({
         ...g,
         threads: await peerThreads(opts, g),
-        text:
-          g.text ??
-          (g.ticket && g.need === "blocked"
-            ? await escalationText(opts, p.as, g.ticket)
-            : undefined),
+        text: await textOf(p, g),
         ticket: g.ticket
           ? {
               key: g.ticket,

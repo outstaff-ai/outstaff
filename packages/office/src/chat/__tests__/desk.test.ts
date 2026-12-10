@@ -416,6 +416,32 @@ describe("chat requests", () => {
         await desk.handedBack(blocked, { summary: "stuck", links: [] });
         expect((await desk.report("pat", blocked.id, "blocked")).post).toBe(true);
       });
+
+      it("is not reported for the PM's unblock round: her escalation tells the requester once", async () => {
+        desk = makeDesk(teamConfig(true));
+        const item = await scheduler.enqueue({
+          person: "pat",
+          kind: "unblock",
+          title: "Unblock: ACME-4",
+          trigger: "agent",
+          subject: { type: "ticket", ref: "ACME-4" },
+        });
+
+        await scheduler.markActive(item.id);
+        await scheduler.block(item.id, "Reply 1, 2 or 3 on the ticket.");
+        const blocked = (await store.getItem(item.id))!;
+        await desk.handedBack(blocked, {
+          summary: "stuck",
+          message: "Reply 1, 2 or 3 on the ticket.",
+          links: [],
+        });
+
+        expect(await desk.queued("pat")).toEqual([]);
+        expect(await desk.report("pat", blocked.id, "blocked")).toEqual({
+          post: false,
+          links: [],
+        });
+      });
     });
   });
 

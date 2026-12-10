@@ -16,13 +16,13 @@ function subjectsOf(workState: NoticeDeskOptions["workState"], e: NoticeEntry): 
 }
 
 /**
- * Whether the item is more work on the entry's ticket or pull requests. A blocked notice is superseded only by the
- * reply to it: work a human started on the ticket since the block was told.
+ * Whether the item is more work on the entry's ticket or pull requests. A blocked notice, or a reminder of one, is
+ * superseded only by the reply to it: work a human started on the ticket since the block was told.
  */
 const supersedes = (e: NoticeEntry, subjects: ReadonlySet<string>) => (i: WorkItem) =>
   !!i.subject &&
   subjects.has(`${i.subject.type}:${i.subject.ref}`) &&
-  (e.need !== "blocked" || (i.trigger === "human" && Date.parse(i.updatedAt) >= Date.parse(e.at)));
+  (e.need === "review" || (i.trigger === "human" && Date.parse(i.updatedAt) >= Date.parse(e.at)));
 
 /**
  * Drops the notices that more work of the same agent on the same ticket or pull request, queued or running, makes

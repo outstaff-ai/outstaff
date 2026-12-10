@@ -78,6 +78,24 @@ function codeRanges(text: string): [number, number][] {
 const norm = (s: string) => s.toLowerCase();
 const stripBot = (s: string) => s.replace(/\[bot\]$/i, "");
 
+const escaped = (s: string) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Which of `logins` the text mentions with "@", outside code, where an "@" mentions nobody. A login may hold dots, as
+ * tracker usernames do (`@ada.admin`), so each is looked for whole, not continued by a word.
+ */
+export function mentionsOf(text: string, logins: readonly string[]): string[] {
+  const code = codeRanges(text);
+  const outside = (at: number) => !code.some(([from, to]) => at >= from && at < to);
+  return logins.filter((login) =>
+    [
+      ...text.matchAll(
+        new RegExp(`(?<![\\w.\\-/@\\\\])@${escaped(login)}(?![\\w@/-]|\\.\\w)`, "gi"),
+      ),
+    ].some((m) => outside(m.index)),
+  );
+}
+
 /**
  * On the code host an "@login" notifies whoever owns that username, and a teammate's handle is not their username
  * there: it reaches a stranger. So `@sam` for the teammate sam becomes "Sam", a configured human's `identities.vcs`

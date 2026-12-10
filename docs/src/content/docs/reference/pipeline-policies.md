@@ -54,9 +54,11 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`hand_back_done`](#hand_back_done) | `agent.handed_back` | act for `actor`: move the ticket to `review`, assign it to the agent acted for, unless the agent handed the ticket over to someone else; a ticket with open sub-tickets stays `active` with the agent instead, unless every sub-ticket is in review or closed; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
 | [`hand_back_silent_restores`](#hand_back_silent_restores) | `agent.handed_back` | act for the agent: move the ticket back to the status it had before the round, and assign it back to whom it had, for each of the two still as the round's start set it; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
 | [`hand_back_blocked`](#hand_back_blocked) | `agent.handed_back` | act for `actor`: move the ticket to `blocked`, assign it to the requester, when no PM unblocks it, unless the agent handed the ticket over to someone else; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
-| [`hand_back_blocked_to_pm`](#hand_back_blocked_to_pm) | `agent.handed_back` | act for `actor`: move the ticket to `blocked`, assign it to `role:pm`; then wake `role:pm` (kind `unblock`), when the PM is not the blocked agent, unless the agent handed the ticket over to someone else; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
-| [`notify_human_on_handoff`](#notify_human_on_handoff) | `agent.handed_back`, `ticket.assigned`, `pr.opened`, `pr.ready_for_review`, `pr.review_submitted` | notify the human in chat (a direct message, or a reply in the chat thread with them the ticket's work is tied to), as the agent: the requester on a hand-back as done (or the human the agent handed the ticket over to; nothing more when the round posts its own result in a chat thread with that human; nothing at all when the ticket's pull requests are all merged with none open, or the round found the ticket in review and left no pull request open for review with a head the last notice did not name), with every other ticket of the item the hand-back puts in review, the assignee when an agent gives a ticket in review or blocked to a human (not the echo of an office act, nor the agent blocked on it), the requester of the ticket of an agent's pull request opened for review or marked ready; a review notice naming a pull request a peer reviews and has not approved waits, and goes on the peer's approval (`pr.review_submitted`) to the human the ticket is with, else its requester, or with the author's next hand-back once the peer reached `policies.review.max_rounds` without approving; on `policies.notify_handoff` |
+| [`hand_back_blocked_to_pm`](#hand_back_blocked_to_pm) | `agent.handed_back` | act for `actor`: move the ticket to `blocked`, assign it to `role:pm`; then wake `role:pm` (kind `unblock`), when the PM is not the blocked agent, unless the agent handed the ticket over to someone else; or, while a question the PM escalated on it still waits on the requester, act for `actor`: move the ticket to `blocked`, assign it to the requester; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
+| [`escalated_to_requester`](#escalated_to_requester) | `agent.escalated` | act for `actor`: assign it to the requester, while the ticket is still with the PM and waits on no other ticket |
+| [`notify_human_on_handoff`](#notify_human_on_handoff) | `agent.handed_back`, `agent.escalated`, `ticket.assigned`, `pr.opened`, `pr.ready_for_review`, `pr.review_submitted` | notify the human in chat (a direct message, or a reply in the chat thread with them the ticket's work is tied to), as the agent: the requester on a hand-back as done (or the human the agent handed the ticket over to; nothing more when the round posts its own result in a chat thread with that human; nothing at all when the ticket's pull requests are all merged with none open, or the round found the ticket in review and left no pull request open for review with a head the last notice did not name), with every other ticket of the item the hand-back puts in review, the assignee when an agent gives a ticket in review or blocked to a human (not the echo of an office act, nor the agent blocked on it), the requester on the PM's escalation (`agent.escalated`: the blocked agent's question linked and her message's first line; not when the blocked agent told them itself, nor when the ticket is no longer with her or waits on another ticket), the requester of the ticket of an agent's pull request opened for review or marked ready; a review notice naming a pull request a peer reviews and has not approved waits, and goes on the peer's approval (`pr.review_submitted`) to the human the ticket is with, else its requester, or with the author's next hand-back once the peer reached `policies.review.max_rounds` without approving; on `policies.notify_handoff` |
 | [`shipped_to_humans`](#shipped_to_humans) | `ticket.commented` | notify in chat, as the PM, each human the `Shipped:` comment mentions, else every trusted human listed, with the comment's text and the ticket |
+| [`remind_human_of_question`](#remind_human_of_question) | `ticket.question_waiting` | notify the human the ticket is with in chat, as the team's PM (else the agent blocked on the ticket): a reminder that links the question of the agent blocked on it; on `policies.notify_handoff` |
 | [`idle_pulls_next`](#idle_pulls_next) | `agent.idle` | wake `actor` (kind `assigned`), with its next ready ticket (for a sub-ticket, on its parent) |
 | [`idle_capacity_to_pm`](#idle_capacity_to_pm) | `agent.idle` | wake `role:pm` (kind `capacity`) |
 
@@ -875,9 +877,9 @@ Note posted with the change: none, since the ticket shows the change. A team can
 
 ### hand_back_blocked_to_pm
 
-A hand-back as blocked, or as done on a ticket the agent moved to blocked, on a team with a PM other than the blocked agent, moves the ticket to blocked and gives it to the PM, for the agent, then wakes the PM to unblock it; unless the agent handed the ticket over to someone other than the PM during the work. The work item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) go to review and stay with the agent.
+A hand-back as blocked, or as done on a ticket the agent moved to blocked, on a team with a PM other than the blocked agent, moves the ticket to blocked and gives it to the PM, for the agent, then wakes the PM to unblock it; unless the agent handed the ticket over to someone other than the PM during the work. While a question the PM escalated on the ticket still waits on the requester (no trusted human acted on the ticket or answered it since), the ticket goes back to the requester instead, blocked, with no note, no message and no PM round: the human is not asked again. The work item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) go to review and stay with the agent.
 
-Listens to `agent.handed_back`. Decides: act for `actor`: move the ticket to `blocked`, assign it to `role:pm`; then wake `role:pm` (kind `unblock`), when the PM is not the blocked agent, unless the agent handed the ticket over to someone else; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent.
+Listens to `agent.handed_back`. Decides: act for `actor`: move the ticket to `blocked`, assign it to `role:pm`; then wake `role:pm` (kind `unblock`), when the PM is not the blocked agent, unless the agent handed the ticket over to someone else; or, while a question the PM escalated on it still waits on the requester, act for `actor`: move the ticket to `blocked`, assign it to the requester; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent.
 
 When:
 
@@ -895,16 +897,28 @@ When:
 Instruction:
 
 ```text
-{{actor.id}} handed {{ticket}} back as blocked, and it is assigned to you to unblock. Try everything before involving a human: answer from what you know, find the information, or ask the right teammate with `ost ask`. You start no new work: file no ticket and open no pull request (both are refused in this round); a workaround that needs new work is a proposal for the human. When it is unblocked, comment the answer on the ticket and assign it back to {{actor.id}}. Only if a human is needed, assign it to the requester, {{requester}}, with a comment that says exactly what is needed. If all it waits on is a review the human already has (the ticket or its pull request is in review), nothing is blocked: leave it, send no new message, and hand back silent.
+{{actor.id}} handed {{ticket}} back as blocked, and it is assigned to you to unblock. Try everything before involving a human: answer from what you know, find the information, or ask the right teammate with `ost ask`. You start no new work: file no ticket and open no pull request (both are refused in this round); a workaround that needs new work is a proposal for the human. When it is unblocked, comment the answer on the ticket and assign it back to {{actor.id}}. Only if a human is needed, hand back blocked, with what you checked or propose in one line of --message: the office gives the ticket to the requester, {{requester}}, and sends them {{actor.id}}'s question from the ticket, linked, with your line. Do not assign it to them, mention them or repeat the question: {{actor.id}}'s comment already asks them. If all it waits on is a review the human already has (the ticket or its pull request is in review), nothing is blocked: leave it, send no new message, and hand back silent.
 ```
 
 Note posted with the change: none; the instruction is the wake's.
 
+### escalated_to_requester
+
+The PM's `unblock` round ended blocked (`ost handback blocked`): only a human can unblock the ticket. The ticket, still blocked, goes to the requester, for the PM, with no comment: the blocked agent's comment already asks them, and `notify_human_on_handoff` sends them that question once. A ticket no longer blocked, no longer with the PM (she gave it on during the round, or it is with a human already), or waiting on another ticket's question (linked as blocked by it) is left alone.
+
+Listens to `agent.escalated`. Decides: act for `actor`: assign it to the requester, while the ticket is still with the PM and waits on no other ticket.
+
+When:
+
+- `ticket_status: blocked`
+
+Note posted with the change: none, since the ticket shows the change. A team can add one with `pipeline.policies.escalated_to_requester.instruction`.
+
 ### notify_human_on_handoff
 
-When work lands on a human, the agent tells them in chat: its own message from the hand-back first (its summary when it gave none), then what is needed, with the pull request links and the ticket they are for: a hand-back as done that puts the ticket in review for them (the requester, or the human the agent handed it over to; the ticket stays with the agent), listing every ticket it puts in review (the item's sub-tickets in review and the tickets of the pull requests it opened too), a ticket in review or blocked that an agent gives to them (a PM that cannot unblock it, for example), or an agent's pull request opened for review (or a draft marked ready), for the requester of its ticket. While a peer reviews an agent's pull request (`ready_to_peer` asked one and it has not approved; with reviews by path, each one asked), a review notice naming it waits: it goes when the last peer approves, to the human the ticket is with (else its requester), naming the peers who approved it, with a link to the last review and the review threads still open; or, when a peer reached `policies.review.max_rounds` without approving it, with the author's next hand-back, for the human to decide. With no peer review (peer review off, the author's role reviewed by no one, nobody eligible) it goes as before. It is a direct message, or a reply in the chat thread of the agent with that human the ticket's work is tied to (work filed or attached from chat, and its later rounds). Nothing more is sent for a round that posts its own result in a chat thread with that human, nor for a round that put nothing new in front of them: the ticket's pull requests are all merged with none open (a merge round on a pull request the human merged meanwhile), or it found the ticket in review and left no pull request open for review with a head they were not told of, such as a rebase that pushed nothing. The office batches one agent's messages to one human.
+When work lands on a human, the agent tells them in chat: its own message from the hand-back first (its summary when it gave none), then what is needed, with the pull request links and the ticket they are for: a hand-back as done that puts the ticket in review for them (the requester, or the human the agent handed it over to; the ticket stays with the agent), listing every ticket it puts in review (the item's sub-tickets in review and the tickets of the pull requests it opened too), a ticket in review or blocked that an agent gives to them, the PM's escalation of an unblock round only a human can finish (`agent.escalated`, which `escalated_to_requester` gives the ticket to the requester for): the blocked agent's question on the ticket, linked, then one line of the PM's own, unless the blocked agent told the requester itself (`policies.hand_back.blocked_notify: agent`), or an agent's pull request opened for review (or a draft marked ready), for the requester of its ticket. While a peer reviews an agent's pull request (`ready_to_peer` asked one and it has not approved; with reviews by path, each one asked), a review notice naming it waits: it goes when the last peer approves, to the human the ticket is with (else its requester), naming the peers who approved it, with a link to the last review and the review threads still open; or, when a peer reached `policies.review.max_rounds` without approving it, with the author's next hand-back, for the human to decide. With no peer review (peer review off, the author's role reviewed by no one, nobody eligible) it goes as before. It is a direct message, or a reply in the chat thread of the agent with that human the ticket's work is tied to (work filed or attached from chat, and its later rounds). Nothing more is sent for a round that posts its own result in a chat thread with that human, nor for a round that put nothing new in front of them: the ticket's pull requests are all merged with none open (a merge round on a pull request the human merged meanwhile), or it found the ticket in review and left no pull request open for review with a head they were not told of, such as a rebase that pushed nothing. The office batches one agent's messages to one human.
 
-Listens to `agent.handed_back`, `ticket.assigned`, `pr.opened`, `pr.ready_for_review`, `pr.review_submitted`. Decides: notify the human in chat (a direct message, or a reply in the chat thread with them the ticket's work is tied to), as the agent: the requester on a hand-back as done (or the human the agent handed the ticket over to; nothing more when the round posts its own result in a chat thread with that human; nothing at all when the ticket's pull requests are all merged with none open, or the round found the ticket in review and left no pull request open for review with a head the last notice did not name), with every other ticket of the item the hand-back puts in review, the assignee when an agent gives a ticket in review or blocked to a human (not the echo of an office act, nor the agent blocked on it), the requester of the ticket of an agent's pull request opened for review or marked ready; a review notice naming a pull request a peer reviews and has not approved waits, and goes on the peer's approval (`pr.review_submitted`) to the human the ticket is with, else its requester, or with the author's next hand-back once the peer reached `policies.review.max_rounds` without approving; on `policies.notify_handoff`.
+Listens to `agent.handed_back`, `agent.escalated`, `ticket.assigned`, `pr.opened`, `pr.ready_for_review`, `pr.review_submitted`. Decides: notify the human in chat (a direct message, or a reply in the chat thread with them the ticket's work is tied to), as the agent: the requester on a hand-back as done (or the human the agent handed the ticket over to; nothing more when the round posts its own result in a chat thread with that human; nothing at all when the ticket's pull requests are all merged with none open, or the round found the ticket in review and left no pull request open for review with a head the last notice did not name), with every other ticket of the item the hand-back puts in review, the assignee when an agent gives a ticket in review or blocked to a human (not the echo of an office act, nor the agent blocked on it), the requester on the PM's escalation (`agent.escalated`: the blocked agent's question linked and her message's first line; not when the blocked agent told them itself, nor when the ticket is no longer with her or waits on another ticket), the requester of the ticket of an agent's pull request opened for review or marked ready; a review notice naming a pull request a peer reviews and has not approved waits, and goes on the peer's approval (`pr.review_submitted`) to the human the ticket is with, else its requester, or with the author's next hand-back once the peer reached `policies.review.max_rounds` without approving; on `policies.notify_handoff`.
 
 On only while `policies.notify_handoff` is on.
 
@@ -939,6 +953,9 @@ When:
       - `pr_open: true`
       - not:
         - `pr_draft: true`
+    - all of:
+      - `work_kind: unblock`
+      - `ticket_status: blocked`
 
 ### shipped_to_humans
 
@@ -951,6 +968,20 @@ When:
 - all of:
   - `actor_kind: agent`
   - `body_starts_with: Shipped:`
+
+### remind_human_of_question
+
+A question has waited on a human for `policies.unblock.remind_after` working days (`ticket.question_waiting`, which the work state raises for a ticket blocked and assigned to a human, once per period): the PM (the agent blocked on it on a team without a PM) reminds them in chat, in one short message that links the question (the latest comment of the agent blocked on the ticket) without restating it. A ticket no longer with that human, or with no agent blocked on it, is left alone.
+
+Listens to `ticket.question_waiting`. Decides: notify the human the ticket is with in chat, as the team's PM (else the agent blocked on the ticket): a reminder that links the question of the agent blocked on it; on `policies.notify_handoff`.
+
+On only while `policies.notify_handoff` is on.
+
+When:
+
+- all of:
+  - `ticket_status: blocked`
+  - `assignee_kind: human`
 
 ### idle_pulls_next
 
@@ -1023,6 +1054,7 @@ Every event the pipeline decides on. A policy's `on` lists some of them.
 - `ticket.unblocked`
 - `ticket.block_maybe_resolved`
 - `ticket.decision_given`
+- `ticket.question_waiting`
 - `board.stale`
 - `ticket.closed`
 - `doc.commented`
@@ -1030,6 +1062,7 @@ Every event the pipeline decides on. A policy's `on` lists some of them.
 - `link.acted`
 - `agent.started`
 - `agent.handed_back`
+- `agent.escalated`
 - `agent.idle`
 - `initiative.finished`
 
