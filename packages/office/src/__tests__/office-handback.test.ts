@@ -190,4 +190,51 @@ describe("the hand-back of an item", () => {
       ],
     ]);
   });
+
+  it("escalates the ticket of a pull request the PM's unblock round is on, and hands back one with no ticket", async () => {
+    const escalate = createHandedBack({
+      store,
+      workState: {
+        refreshTicket: async (key: string) => void refreshed.push(key),
+      } as unknown as WorkState,
+      judge: async (event) => void judged.push(event),
+      log: silentLogger,
+    });
+
+    const result = {
+      summary: "Only ada can fix the key.",
+      status: "done" as const,
+      escalated: true,
+    };
+
+    const onPr = async (ref: string) => {
+      const w = await store.enqueue({
+        person: "pia",
+        kind: "unblock",
+        title: "t",
+        trigger: "agent",
+        subject: { type: "pr", ref },
+      });
+
+      return store.updateItem(w.id, { status: "done" });
+    };
+
+    await store.upsertSubject("pr", "pr:22", { ref: { number: 22 }, ticket: "ACME-58" });
+    await escalate(await onPr("pr:22"), result);
+    // A pull request with no ticket the office knows: nothing to escalate, and nothing to hand back on either.
+    await escalate(await onPr("pr:23"), result);
+    const bare = await store.enqueue({
+      person: "pia",
+      kind: "unblock",
+      title: "t",
+      trigger: "agent",
+    });
+
+    await escalate(await store.updateItem(bare.id, { status: "done" }), result);
+
+    expect(refreshed).toEqual(["ACME-58"]);
+    expect(judged.map((e) => [e.type, e.subject])).toEqual([
+      ["agent.escalated", { ticket: "ACME-58" }],
+    ]);
+  });
 });
