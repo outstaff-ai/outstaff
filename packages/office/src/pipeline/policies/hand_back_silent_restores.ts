@@ -12,6 +12,9 @@ import { HANDED_IN, withHandedIn } from "./hand-in.js";
 interface Before {
   status?: CanonicalStatus | undefined;
   assignee?: ActTarget | undefined;
+
+  /** The round was queued before the ticket went to a human, blocked: its start left the ticket alone. */
+  escalated?: boolean | undefined;
 }
 
 const beforeOf = (event: PipelineEvent): Before | undefined =>
@@ -76,7 +79,7 @@ const staysActive = (event: PipelineEvent, before: Before, now: string | undefin
  */
 function leftAlone(event: PipelineEvent, ctx: PolicyContext): Proposal[] | undefined {
   const before = beforeOf(event);
-  return ctx.ticket && resumedLeftAlone(event.data["kind"], before?.status)
+  return ctx.ticket && resumedLeftAlone(event.data["kind"], before)
     ? [
         {
           type: "drop",

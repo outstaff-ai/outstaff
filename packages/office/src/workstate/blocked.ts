@@ -66,19 +66,21 @@ function endedBlocked(w: TicketWork, rec: TicketRecord): boolean {
 }
 
 /**
- * The agent blocked on a blocked ticket: of each agent's latest work on it, the latest that ended blocked. An unblock
- * round or another agent's round does not change it; the agent working on the ticket again clears it.
+ * The work that blocked a blocked ticket: of each agent's latest work on it, the latest that ended blocked. An unblock
+ * round or another agent's round does not change it; the agent working on the ticket again clears it. A canceled item
+ * is no work: closing an older blocked attempt that a newer one superseded, or a round dropped before it started, ends
+ * it after the work that blocked the ticket and would otherwise clear it.
  */
-export function blockedAgent(
+export function blockedWork(
   rec: TicketRecord | undefined,
   work: readonly TicketWork[],
-): string | undefined {
+): TicketWork | undefined {
   if (rec?.status !== "blocked") {
     return undefined;
   }
 
   const latest = new Map<string, TicketWork>();
-  for (const w of work.filter((x) => worksOnTicket(x.kind))) {
+  for (const w of work.filter((x) => worksOnTicket(x.kind) && x.status !== "canceled")) {
     const seen = latest.get(w.person);
     if (!seen || time(seen.to) < time(w.to)) {
       latest.set(w.person, w);
@@ -87,8 +89,18 @@ export function blockedAgent(
 
   return [...latest.values()]
     .filter((w) => endedBlocked(w, rec))
-    .toSorted((a, b) => time(b.to) - time(a.to))[0]?.person;
+    .toSorted((a, b) => time(b.to) - time(a.to))[0];
 }
+
+/** The work that ended, without the rounds still under way (a round that just started on the ticket, say). */
+export const finished = (work: readonly TicketWork[]): TicketWork[] =>
+  work.filter((w) => w.status !== "active" && w.status !== "waiting");
+
+/** The agent blocked on a blocked ticket: whose work blocked it (`blockedWork`). */
+export const blockedAgent = (
+  rec: TicketRecord | undefined,
+  work: readonly TicketWork[],
+): string | undefined => blockedWork(rec, work)?.person;
 
 /** The tickets that block the ticket and are still open, as last read. */
 export const openBlockers = (rec: TicketRecord | undefined): string[] =>

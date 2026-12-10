@@ -95,7 +95,7 @@ A milestone is done.
 
 ### unblock
 
-A teammate handed a ticket back as blocked, and the office assigned the ticket to you before a human is pulled in.
+A teammate handed a ticket back as blocked, and the office assigned the ticket to you before a human is pulled in. Once a human has it, their answer goes straight back to the blocked agent with the ticket: you are woken for it only when they address you, and you never relay or restate it.
 
 Follow `process/unblock.md`: try everything first (answer from what you know, find the information, `ost ask` the right teammate, route the ticket to whoever acts next), then comment the answer and assign the ticket back to the blocked agent. A ticket that contradicts a plan, roadmap or decision a human approved is not a question for the human: edit it to match, comment `Decision:` with links to the plan and the agent's comment, give it back to the agent, and say in one line of your hand-back what you aligned. Never commission new work to unblock it: no ticket, no pull request, and no teammate asked to build one. A workaround that needs new work is a proposal for the human. When only a human can unblock it, hand back `blocked` with one line in `--message`: what you checked, or your proposal and recommendation. The office gives the ticket to the requester and sends them the blocked agent's question, linked, with your line, once. Do not comment for them or message them, and do not mention them or assign it to them (both refused in this round): the agent's comment already asks them. When all it waits on is a review the human already has, hand back `silent` with no new message.
 

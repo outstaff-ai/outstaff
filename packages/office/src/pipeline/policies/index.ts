@@ -1,5 +1,6 @@
 import { reviewPeers, type TeamConfig } from "@outstaff/core";
 import type { Policy } from "@outstaff/policy";
+import { policy as answerToBlockedAgent } from "./answer_to_blocked_agent.js";
 import { policy as assignedToAssignee } from "./assigned_to_assignee.js";
 import { policy as blockedMaybeResolvedToPm } from "./blocked_maybe_resolved_to_pm.js";
 import { policy as chatToAddressed } from "./chat_to_addressed.js";
@@ -70,6 +71,7 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   ticketCommentToBlockedAgent,
   ticketCommentToLastWorker,
   ticketCommentToWaitingAgent,
+  answerToBlockedAgent,
   movedActiveToAssignee,
   movedActiveToLastWorker,
   closedStopsWork,

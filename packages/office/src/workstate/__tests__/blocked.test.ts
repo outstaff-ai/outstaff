@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { WorkItem } from "#/store/index.js";
-import { blockedAgent, CLOCK_SKEW_MS, inRound, ticketWork } from "#/workstate/blocked.js";
+import {
+  blockedAgent,
+  blockedWork,
+  CLOCK_SKEW_MS,
+  finished,
+  inRound,
+  ticketWork,
+} from "#/workstate/blocked.js";
 import type { TicketWork } from "#/workstate/core.types.js";
 import type { TicketRecord } from "#/workstate/types.js";
 
@@ -21,6 +28,18 @@ const ticket = (status: NonNullable<TicketRecord["status"]>, since?: number): Ti
   ...(since === undefined ? {} : { statusSince: at(since) }),
   labels: [],
   updatedAt: at(0),
+});
+
+describe("the work that blocked a ticket", () => {
+  it("is the blocked agent's work, whose end is when it blocked; a round under way is left out to find it", () => {
+    const blocked = work("sam", "blocked", 0, 10);
+    const running = work("sam", "active", 12, 12);
+    expect(blockedWork(ticket("blocked", 11), [blocked])).toEqual(blocked);
+    // The round that just started is the agent's latest work, so it is no longer blocked on the ticket.
+    expect(blockedWork(ticket("blocked", 11), [blocked, running])).toBeUndefined();
+    expect(finished([blocked, running, work("sam", "waiting", 13, 13)])).toEqual([blocked]);
+    expect(blockedWork(ticket("blocked", 11), finished([blocked, running]))).toEqual(blocked);
+  });
 });
 
 describe("the agent blocked on a ticket", () => {
@@ -56,6 +75,16 @@ describe("the agent blocked on a ticket", () => {
     const rounds = [work("sam", "blocked", 0, 10), work("sam", "active", 20, 20, "ticket_comment")];
     expect(blockedAgent(ticket("blocked", 11), rounds)).toBeUndefined();
     expect(blockedAgent(ticket("blocked", 11), rounds.toReversed())).toBeUndefined();
+  });
+
+  it("is unchanged by a canceled item: an older blocked attempt closed as superseded, or a round dropped before it ran", () => {
+    // The retry blocked again at 20; closing the first attempt, which it superseded, ended that one a moment later.
+    const rounds = [work("sam", "blocked", 12, 20), work("sam", "canceled", 0, 21)];
+    expect(blockedWork(ticket("blocked", 19), rounds)).toEqual(rounds[0]);
+    expect(blockedAgent(ticket("blocked", 19), rounds.toReversed())).toBe("sam");
+    expect(blockedAgent(ticket("blocked", 19), [...rounds, work("sam", "canceled", 22, 23)])).toBe(
+      "sam",
+    );
   });
 
   it("is the latest of the agents blocked on it", () => {

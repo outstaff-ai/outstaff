@@ -77,11 +77,20 @@ async function beforeOf(
   }
 
   const start = (await store.getSubject(ROUND_START, item.id))?.data as
-    | { ticket: string; status?: string; assignee?: { id: string; kind: string } }
+    | {
+        ticket: string;
+        status?: string;
+        assignee?: { id: string; kind: string };
+        escalated?: boolean;
+      }
     | undefined;
 
   return start?.ticket === ticket
-    ? { status: start.status, ...(start.assignee ? { assignee: start.assignee } : {}) }
+    ? {
+        status: start.status,
+        ...(start.assignee ? { assignee: start.assignee } : {}),
+        ...(start.escalated ? { escalated: true } : {}),
+      }
     : undefined;
 }
 

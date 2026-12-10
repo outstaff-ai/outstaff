@@ -47,22 +47,27 @@ describe("ticket_comment_to_blocked_agent", () => {
     ]);
   });
 
-  it("a human's comment wakes the blocked agent, not the last worker as well", () => {
-    expect(decisions(comment(ADA), blocked())).toEqual([
-      "ticket_comment_to_blocked_agent: wake sam",
+  it("a human's answer on the ticket with them wakes the blocked agent once, not the last worker as well", () => {
+    // The answer goes back to the blocked agent with the ticket (`answer_to_blocked_agent`), which replaces this wake.
+    expect(decisions(comment(ADA), blocked())).toEqual(["answer_to_blocked_agent: wake sam"]);
+    expect(decisions(comment(ADA), blocked("ada.admin", { lastWorker: "mira" }))).toEqual([
+      "answer_to_blocked_agent: wake sam",
     ]);
 
-    expect(decisions(comment(ADA), blocked("ada.admin", { lastWorker: "mira" }))).toEqual([
+    // On a blocked ticket nobody holds, the comment's round is this policy's.
+    expect(decisions(comment(ADA), blocked(""))).toEqual([
       "ticket_comment_to_blocked_agent: wake sam",
     ]);
   });
 
-  it("a human's mention wakes the agent mentioned, through ticket_comment_to_mentioned_agent alone", () => {
-    for (const mentioned of ["sam", "mira"]) {
-      expect(decisions(comment(ADA, { mentions: [mentioned] }), blocked())).toEqual([
-        `ticket_comment_to_mentioned_agent: wake ${mentioned}`,
-      ]);
-    }
+  it("a human's mention wakes the agent mentioned once: the blocked agent with the ticket given back", () => {
+    expect(decisions(comment(ADA, { mentions: ["sam"] }), blocked())).toEqual([
+      "answer_to_blocked_agent: wake sam",
+    ]);
+
+    expect(decisions(comment(ADA, { mentions: ["mira"] }), blocked())).toEqual([
+      "ticket_comment_to_mentioned_agent: wake mira",
+    ]);
   });
 
   it("an agent's mention wakes the agent mentioned, through ticket_comment_to_mentioned_agent alone", () => {

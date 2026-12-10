@@ -240,6 +240,12 @@ export interface WorkState extends WorkflowState {
   /** The ticket's question the PM escalated to a human, while it is open (`createEscalated`). */
   escalatedTo(ticket: string): EscalatedQuestion | undefined;
 
+  /**
+   * When the work that blocked a blocked ticket ended (`blockedAgent`'s hand-back), in the office's time, leaving out the
+   * rounds still under way; undefined for a ticket that is not blocked or that no agent's work blocked.
+   */
+  blockedAt(ticket: string): string | undefined;
+
   /** Takes in an event the office judged: see `silencedAt`, `waitingOn` and `escalatedTo`. */
   heard(event: HeardEvent): Promise<void>;
 

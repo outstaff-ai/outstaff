@@ -5,7 +5,7 @@ sidebar:
   order: 35
 ---
 
-**Status:** accepted ([issue 709](https://github.com/outstaff-ai/outstaff/issues/709), [pull request 710](https://github.com/outstaff-ai/outstaff/pull/710)). Amends [0020](/decisions/0020-office-marks-work-started/): its consequence that a blocked ticket a human sends back is made active when the agent picks it up no longer holds for a comment on the ticket.
+**Status:** accepted ([issue 709](https://github.com/outstaff-ai/outstaff/issues/709), [pull request 710](https://github.com/outstaff-ai/outstaff/pull/710)). Amends [0020](/decisions/0020-office-marks-work-started/): its consequence that a blocked ticket a human sends back is made active when the agent picks it up no longer holds for a comment on the ticket. Amended by [0042](/decisions/0042-answers-go-to-the-blocked-agent/): a human's answer on a ticket that waits on them gives the ticket back to the blocked agent, still blocked, with an `unblocked` round.
 
 ## Context
 

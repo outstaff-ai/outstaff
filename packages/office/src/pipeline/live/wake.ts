@@ -12,6 +12,9 @@ export const WAKE_SUBJECT = "pipeline_wake";
 
 /** The events whose wakes queued or joined an item, by item id, in the order they came. */
 export const ITEM_EVENTS_SUBJECT = "pipeline_item_events";
+
+/** When an event's wake last queued or joined an item, by item id, in the office's time (`{ at }`). */
+export const ITEM_WOKEN_SUBJECT = "pipeline_item_woken";
 const LIVE = new Set(["queued", "active"]);
 
 /**
@@ -57,7 +60,7 @@ function titleOf(event: PipelineEvent, wake: Wake, opts: LiveOptions): string {
 const eventsOf = async (opts: LiveOptions, itemId: string): Promise<string[]> =>
   ((await opts.store.getSubject(ITEM_EVENTS_SUBJECT, itemId))?.data as string[] | undefined) ?? [];
 
-/** Adds the event to the item's events; returns them all, in the order they came. */
+/** Adds the event to the item's events, and notes when; returns them all, in the order they came. */
 async function linkEvent(opts: LiveOptions, itemId: string, eventId: string): Promise<string[]> {
   const ids = await eventsOf(opts, itemId);
 
@@ -67,6 +70,10 @@ async function linkEvent(opts: LiveOptions, itemId: string, eventId: string): Pr
 
   const all = [...ids, eventId];
   await opts.store.upsertSubject(ITEM_EVENTS_SUBJECT, itemId, all);
+  await opts.store.upsertSubject(ITEM_WOKEN_SUBJECT, itemId, {
+    at: opts.clock.now().toISOString(),
+  });
+
   return all;
 }
 

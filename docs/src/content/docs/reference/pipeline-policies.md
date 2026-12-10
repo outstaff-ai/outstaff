@@ -31,6 +31,7 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`ticket_comment_to_blocked_agent`](#ticket_comment_to_blocked_agent) | `ticket.commented` | wake `blocked_agent` (kind `ticket_comment`) |
 | [`ticket_comment_to_last_worker`](#ticket_comment_to_last_worker) | `ticket.commented` | wake `last_worker` (kind `ticket_comment`) |
 | [`ticket_comment_to_waiting_agent`](#ticket_comment_to_waiting_agent) | `ticket.commented` | wake each agent waiting on the human on the ticket (kind `ticket_comment`), instead of the `asked` wake of one the comment also mentions |
+| [`answer_to_blocked_agent`](#answer_to_blocked_agent) | `ticket.commented` | act for `blocked_agent`: assign it to the agent acted for, then wake them (kind `unblocked`), when the comment mentions the agent blocked on the ticket or mentions no one; suppress that agent's `asked` and `ticket_comment` wakes for the comment, and the `ticket_comment` wake of each other agent waiting on the human there that it does not mention |
 | [`moved_active_to_assignee`](#moved_active_to_assignee) | `ticket.moved` | wake `assignee` (kind `assigned`) |
 | [`moved_active_to_last_worker`](#moved_active_to_last_worker) | `ticket.moved` | act for `last_worker`: assign it to the agent acted for, then wake them (kind `assigned`) |
 | [`closed_stops_work`](#closed_stops_work) | `ticket.closed` | stop the work on the ticket of every agent but the one who closed it; a ticket closed as done by an unknown closer or an automation stops nothing |
@@ -50,7 +51,7 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`link_doc_on_ticket`](#link_doc_on_ticket) | `doc.linked` | act for `doc_author`, else `actor`: link the document on the ticket, when the knowledge base can link documents on tickets (`knowledge.issueLinks`) |
 | [`link_unblock_to_agent`](#link_unblock_to_agent) | `link.acted` | act for `blocked_agent`, else `assignee`: set its parent, move the ticket to `ready`, then wake them (kind `unblocked`) |
 | [`link_review_comment`](#link_review_comment) | `link.acted` | act for `assignee`, else `last_worker`: set its parent |
-| [`start_marks_active`](#start_marks_active) | `agent.started` | act for `actor`: assign it to the agent acted for, move the ticket to `active` |
+| [`start_marks_active`](#start_marks_active) | `agent.started` | act for `actor`: assign it to the agent acted for, move the ticket to `active`; nothing when the round was queued before the ticket went to a human, blocked (`data.escalatedSinceQueued`) |
 | [`hand_back_done`](#hand_back_done) | `agent.handed_back` | act for `actor`: move the ticket to `review`, assign it to the agent acted for, unless the agent handed the ticket over to someone else; a ticket with open sub-tickets stays `active` with the agent instead, unless every sub-ticket is in review or closed; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
 | [`hand_back_silent_restores`](#hand_back_silent_restores) | `agent.handed_back` | act for the agent: move the ticket back to the status it had before the round, and assign it back to whom it had, for each of the two still as the round's start set it; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
 | [`hand_back_blocked`](#hand_back_blocked) | `agent.handed_back` | act for `actor`: move the ticket to `blocked`, assign it to the requester, when no PM unblocks it, unless the agent handed the ticket over to someone else; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent |
@@ -457,6 +458,28 @@ Instruction:
 {{actor.id}} commented on {{ticket}}, where you asked them something: this is their answer to you. Act on it: continue the work you held for it, on whichever ticket that is (for example the one you are blocked on, or a parent you were splitting), and say there what you did. It is a trusted human's word, so it starts new work a teammate's mention cannot, such as filing the tickets it confirms. If it does not answer what you asked, answer it on {{ticket}} and keep waiting. {{ticket}}'s status now: {{status}}. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work.
 ```
 
+### answer_to_blocked_agent
+
+A trusted human's comment on a blocked ticket that waits on a human, answering the agent blocked on it (it mentions that agent, or mentions no one), gives the ticket back to that agent, still blocked, and wakes it once with the comment. The agent's other wakes for the comment (a mention, a comment's round) and the comment rounds of other agents waiting on the human there that it does not mention, such as the PM who asked them, are suppressed: nobody relays the answer. A comment addressed to someone else is left to the other policies.
+
+Listens to `ticket.commented`. Decides: act for `blocked_agent`: assign it to the agent acted for, then wake them (kind `unblocked`), when the comment mentions the agent blocked on the ticket or mentions no one; suppress that agent's `asked` and `ticket_comment` wakes for the comment, and the `ticket_comment` wake of each other agent waiting on the human there that it does not mention.
+
+When:
+
+- all of:
+  - `actor_kind: human`
+  - `blocked_agent: true`
+  - `ticket_status: blocked`
+  - `assignee_kind: human`
+
+Instruction:
+
+```text
+{{actor.id}} answered on {{ticket}}, which you handed back as blocked and which waited on them. The office gave the ticket back to you; it is still blocked. Read their comment: it is a trusted human's answer to what you were blocked on, and it can start the work it confirms. If it unblocks the work, move the ticket to active and continue, also when the work goes on in sub-tickets: the ticket is then their active parent, and yours. Otherwise answer on the ticket what is still missing and hand back blocked. A done or silent hand-back is refused once while the ticket is still blocked.
+```
+
+Note posted with the change: none; the instruction is the wake's.
+
 ### moved_active_to_assignee
 
 A human moving a ticket to active wakes the agent assigned.
@@ -797,9 +820,9 @@ Note posted with the change: none, since the ticket shows the change. A team can
 
 ### start_marks_active
 
-A round of work starting on a ticket assigns the ticket to the agent and moves it to active, for the agent. A round on a ticket in backlog (a comment or a mention on it) leaves its status and assignee alone: backlog is work for later, and only a human starts it, by moving the ticket on or by asking for the work in chat (a round from a chat request does start it). A comment's round on a blocked ticket leaves it alone too: the agent judges whether the comment unblocks the work, and if so takes the ticket and moves it to active itself.
+A round of work starting on a ticket assigns the ticket to the agent and moves it to active, for the agent. A round on a ticket in backlog (a comment or a mention on it) leaves its status and assignee alone: backlog is work for later, and only a human starts it, by moving the ticket on or by asking for the work in chat (a round from a chat request does start it). A comment's round on a blocked ticket leaves it alone too: the agent judges whether the comment unblocks the work, and if so takes the ticket and moves it to active itself. So does a round queued before the ticket went to a human, blocked (an escalation after a blocked hand-back): a queued round never takes a ticket back from a human.
 
-Listens to `agent.started`. Decides: act for `actor`: assign it to the agent acted for, move the ticket to `active`.
+Listens to `agent.started`. Decides: act for `actor`: assign it to the agent acted for, move the ticket to `active`; nothing when the round was queued before the ticket went to a human, blocked (`data.escalatedSinceQueued`).
 
 When:
 
