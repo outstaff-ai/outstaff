@@ -13,8 +13,12 @@ export const PM_ROLE = "pm";
 
 const reportId = (r: { itemId: string; key: string }) => `${r.itemId}:${r.key}`;
 
-/** Work that answers something and changes no ticket: a blocked end of it tells no requester. */
-const SILENT_KINDS = new Set(["asked", "doc_feedback"]);
+/**
+ * Work that answers something or unblocks a teammate, and changes no ticket of the requester's: a blocked end of it
+ * tells no requester. The PM's `unblock` round that only a human can finish is her escalation, which the office tells
+ * the requester once, with the blocked agent's question (`agent.escalated`).
+ */
+const SILENT_KINDS = new Set(["asked", "doc_feedback", "unblock"]);
 
 const firstLine = (text: string, max = 80) => {
   const line = text.split("\n", 1)[0]!.trim();
@@ -35,12 +39,14 @@ export function createReports(opts: ChatDeskOptions): Reports {
   /**
    * Whether the blocked agent reports blocked work to the requester itself. Always in the thread a human asked in (the
    * agent replying there is not a notification); for work without a chat origin only when the team leaves it to the
-   * agent (`policies.hand_back.blocked_notify`), or the blocked agent is the PM, who has nobody to leave it to.
+   * agent (`policies.hand_back.blocked_notify`), or the blocked agent is the PM, who has nobody to leave it to, and
+   * never for work that changes no ticket of the requester's (`SILENT_KINDS`).
    */
   const reportsBlocked = (item: WorkItem, origin: ChatOriginRecord | undefined) =>
     origin !== undefined ||
-    blockedNotify(opts.team) === "agent" ||
-    opts.team.people.some((p) => p.handle === item.person && p.role === PM_ROLE);
+    (!SILENT_KINDS.has(item.kind) &&
+      (blockedNotify(opts.team) === "agent" ||
+        opts.team.people.some((p) => p.handle === item.person && p.role === PM_ROLE)));
 
   const claim = async (item: WorkItem, origin: ChatOriginRecord, kind: string) => {
     // The agent acknowledges everything a session filed in one reply, keyed by how many requests it had filed then.
@@ -93,11 +99,7 @@ export function createReports(opts: ChatDeskOptions): Reports {
 
       // The result is for the chat thread that asked; a blocked item is reported when the agent is the one to do it.
       // Answering someone else's question or a document comment is not the work the requester waits for.
-      if (
-        kind === "result"
-          ? !origin
-          : !reportsBlocked(item, origin) || (!origin && SILENT_KINDS.has(item.kind))
-      ) {
+      if (kind === "result" ? !origin : !reportsBlocked(item, origin)) {
         return;
       }
 
@@ -175,7 +177,7 @@ export function createReports(opts: ChatDeskOptions): Reports {
       // The thread a human asked in always gets its agent's reply; other work only when the agent reports it, or when
       // its runs were lost, which nobody else sees.
       const told = lost !== undefined || reportsBlocked(item, origin);
-      if (!clock || origin?.filed || !told || (!origin && !lost && SILENT_KINDS.has(item.kind))) {
+      if (!clock || origin?.filed || !told) {
         return;
       }
 

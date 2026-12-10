@@ -5,7 +5,7 @@ sidebar:
   order: 34
 ---
 
-**Status:** proposed ([issue 707](https://github.com/outstaff-ai/outstaff/issues/707)). Amends [0027](/decisions/0027-stale-blocks-resolve-themselves/): a human's comment on another ticket no longer wakes the PM per ticket it names; the answer wakes her once. Extends [0028](/decisions/0028-periodic-board-sweep/) with one more reason.
+**Status:** proposed ([issue 707](https://github.com/outstaff-ai/outstaff/issues/707)). Amends [0027](/decisions/0027-stale-blocks-resolve-themselves/): a human's comment on another ticket no longer wakes the PM per ticket it names; the answer wakes her once. Extends [0028](/decisions/0028-periodic-board-sweep/) with one more reason. Amended by [0041](/decisions/0041-escalation-asks-the-human-once/): the PM asks a question by escalating it, and the office tells the human once.
 
 ## Context
 

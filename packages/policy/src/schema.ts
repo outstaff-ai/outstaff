@@ -103,8 +103,9 @@ export const proposalSchema = z.discriminatedUnion("type", [
     type: z.literal("notify"),
     as: text,
     human: text,
-    need: z.enum(["review", "blocked", "shipped"]),
+    need: z.enum(["review", "blocked", "reminder", "shipped"]),
     ticket: text.optional(),
+    question: text.optional(),
     prs: z
       .array(z.strictObject({ ref: text, url: text.optional(), title: z.string().optional() }))
       .optional(),

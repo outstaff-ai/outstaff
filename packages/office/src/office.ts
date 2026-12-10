@@ -158,7 +158,7 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
 
   const humans = trackerHumans(ports, log);
   const started = createStarted({ store, workState, judge, log });
-  const handedBack = createHandedBack({ store, workState, judge, log });
+  const handedBack = createHandedBack({ store, workState, judge, log, team });
   const idle = createIdlePull({ ...pipelineOptions, pipeline });
   const initiatives = createInitiatives({ ...pipelineOptions, pipeline });
   const rounds = createOfficeRounds({ store, scheduler, workState, team, logger: log, notify });

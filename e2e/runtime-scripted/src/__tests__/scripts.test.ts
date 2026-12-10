@@ -293,7 +293,7 @@ describe("unblock", () => {
     kind: "unblock",
     title: "unblock: SHOP-1 Tone",
     journal:
-      "- 2026-01-01T00:00:00Z office: sam handed SHOP-1 back as blocked. Only if a human is needed, assign it to the requester, ada.admin, with a comment that says exactly what is needed.",
+      "- 2026-01-01T00:00:00Z office: sam handed SHOP-1 back as blocked. Only if a human is needed, hand back blocked, with what you checked or propose in one line of --message.",
     feedback: [{ kind: "blocked" as const, actor: "sam", body: "Stopped.", threads: [] }],
   };
 
@@ -364,25 +364,25 @@ describe("unblock", () => {
     expect(done.text).toBe("Applied the decision to SHOP-1, SHOP-2 and gave each back.");
   });
 
-  it("gives the ticket to the requester, saying what is needed, when it cannot answer", async () => {
+  it("escalates it with one line, commenting and assigning nothing, when it cannot answer", async () => {
     const human = await play(unblock(pm), () => "SHOP-1 Key\nblocked: no credentials");
     expect(tools(human.seen)).toEqual([
       ["ticket_show", { key: "SHOP-1" }],
       [
-        "ticket_comment",
+        "handback",
         {
-          key: "SHOP-1",
-          body: "Needs a human: no credentials. Nobody on the team can provide it; sam carries on once it is here.",
+          status: "blocked",
+          message:
+            "Needs a human: no credentials. Nobody on the team can provide it; sam carries on once it is here.",
         },
       ],
-      ["ticket_assign", { key: "SHOP-1", to: "ada.admin" }],
     ]);
 
     const bare = await play(unblock(pm), () => "SHOP-1 Key");
-    expect(bare.text).toBe("SHOP-1 needs a human: see the ticket. Gave it to ada.admin.");
+    expect(bare.text).toBe("SHOP-1 needs a human: see the ticket. Escalated it to the requester.");
   });
 
-  it("proposes a workaround to the human when filing it is refused, then gives the ticket to the requester", async () => {
+  it("proposes a workaround to the human when filing it is refused, then escalates the ticket", async () => {
     const shown = "SHOP-1 Shots\nblocked: no browser\npm would file: Add a CI screenshot job";
     const refusal =
       "This round is an unblock, started by a teammate's blocked hand-back, not a trusted human's request, so it does not file a ticket: only a trusted human starts new work.";
@@ -404,13 +404,13 @@ describe("unblock", () => {
         },
       ],
       [
-        "ticket_comment",
+        "handback",
         {
-          key: "SHOP-1",
-          body: "Needs a human: no browser. Nobody on the team can provide it; sam carries on once it is here.",
+          status: "blocked",
+          message:
+            "Needs a human: no browser. Nobody on the team can provide it; sam carries on once it is here.",
         },
       ],
-      ["ticket_assign", { key: "SHOP-1", to: "ada.admin" }],
     ]);
 
     const filed = await play(unblock(pm), () => shown);
@@ -456,19 +456,12 @@ describe("unblock", () => {
     );
 
     const noPlan = await play(unblock(pm), () => shown.replace(/^plan: .+$/m, ""));
-    expect(tools(noPlan.seen).at(-1)).toEqual([
-      "ticket_assign",
-      { key: "SHOP-1", to: "ada.admin" },
-    ]);
+    expect(tools(noPlan.seen).at(-1)).toMatchObject(["handback", { status: "blocked" }]);
   });
 
-  it("needs the blocked agent and the requester", async () => {
+  it("needs the blocked agent", async () => {
     await expect(play(unblock({ ...pm, feedback: [] }), () => "")).rejects.toThrow(
       "the agent who is blocked",
-    );
-
-    await expect(play(unblock({ ...pm, journal: "" }), () => "SHOP-1")).rejects.toThrow(
-      "the requester",
     );
   });
 });

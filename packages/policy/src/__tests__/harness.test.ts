@@ -110,6 +110,17 @@ describe("describeProposal", () => {
         reason: "r",
       }),
     ).toBe("notify ada.admin as sam (review) of ACME-1 with acme/shop#7, told in the chat thread");
+
+    expect(
+      describeProposal({
+        ...notice,
+        as: "priya",
+        need: "blocked",
+        ticket: "ACME-1",
+        question: "sam",
+        reason: "r",
+      }),
+    ).toBe("notify ada.admin as priya (blocked) of ACME-1, linking sam's question");
   });
 });
 
@@ -119,5 +130,11 @@ describe("harnessState", () => {
     expect(state.workload("sam")).toBe(2);
     expect(state.workload("noor")).toBe(0);
     expect(harnessState().workload("sam")).toBe(0);
+  });
+
+  it("says which ticket's question waits on a human after an escalation, none when not listed", () => {
+    const open = { human: "ada.admin", at: "2026-01-05T09:00:00.000Z" };
+    expect(harnessState({ escalated: { "ACME-1": open } }).escalatedTo("ACME-1")).toEqual(open);
+    expect(harnessState().escalatedTo("ACME-1")).toBeUndefined();
   });
 });

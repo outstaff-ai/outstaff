@@ -5,7 +5,7 @@ import { ProtocolError } from "./protocol/errors.js";
 import type { WorkSource } from "./protocol/source.types.js";
 import { orderOpen, type Scheduler } from "./scheduler/index.js";
 import type { WorkItem } from "./store/types.js";
-import { checkedResult } from "./hand-back-checks.js";
+import { checkedResult, escalation } from "./hand-back-checks.js";
 import { lessonLine } from "./lesson-line.js";
 import { workMoves } from "./work-moves.js";
 import { reconciler } from "./work-reconcile.js";
@@ -188,10 +188,12 @@ export function schedulerWorkSource(opts: WorkSourceOptions): WorkSource {
     async handBack(person, id, handedBack) {
       const item = await own(person, id);
       // A retry of a done hand-back the office took as blocked stays blocked.
-      const result =
+      const result = escalation(
+        item,
         item.status === "active"
           ? await checkedResult(opts, item, handedBack)
-          : { ...handedBack, ...(item.status === "blocked" ? { status: "blocked" as const } : {}) };
+          : { ...handedBack, ...(item.status === "blocked" ? { status: "blocked" as const } : {}) },
+      );
 
       // A retried hand-back finds the item already finished and only repeats the follow-up.
       if (item.status === "active") {

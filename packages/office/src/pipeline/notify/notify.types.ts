@@ -18,6 +18,9 @@ export interface NoticeEntry {
   prs: NoticePr[];
   text?: string | undefined;
 
+  /** The agent whose question on the ticket the notice links (`Notify.question`). */
+  question?: string | undefined;
+
   /** The chat thread with the human the ticket's work is tied to, which the notice goes to instead of a direct message. */
   thread?: NoticeThread | undefined;
 
@@ -68,6 +71,7 @@ export interface NoticeGroup {
   ticket?: string | undefined;
   prs: NoticePr[];
   text?: string | undefined;
+  question?: string | undefined;
   peer?: NoticePeer | undefined;
 }
 
@@ -139,4 +143,12 @@ export interface NoticeLinkerOptions {
 
   vcs?: { links?: Pick<Vcs["links"], "pr"> | undefined } | undefined;
   tracker?: Pick<Tracker, "links"> | undefined;
+}
+
+/** What a notice with an agent's question says about it. */
+export interface QuestionNotice {
+  need: string;
+  ticket?: string | undefined;
+  question?: string | undefined;
+  text?: string | undefined;
 }

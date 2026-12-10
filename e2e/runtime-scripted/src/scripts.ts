@@ -2115,35 +2115,24 @@ async function* proposeWorkaround(
   return comment;
 }
 
-/** The PM cannot unblock it: the ticket goes to the requester with what is needed, and any workaround as a proposal. */
+/**
+ * The PM cannot unblock it: she escalates it by handing back blocked, with one line for the human; the office gives the
+ * ticket to the requester with the blocked agent's question (decision 0041). Any workaround is a proposal on the ticket.
+ */
 async function* toRequester(
-  ctx: ItemContext,
   key: string,
   blocked: string,
   shown: string,
 ): AsyncGenerator<Action, string, string> {
-  const requester = need(
-    /assign it to the requester, (\S+?), with a comment/.exec(ctx.journal)?.[1],
-    "the requester",
-  );
-
   const blocker = /^blocked: (.+)$/m.exec(shown)?.[1] ?? "see the ticket";
   const workaround = /^pm would file: (.+)$/m.exec(shown)?.[1];
   if (workaround) {
     yield* proposeWorkaround(key, workaround);
   }
 
-  yield {
-    type: "tool",
-    tool: "ticket_comment",
-    input: {
-      key,
-      body: `Needs a human: ${blocker}. Nobody on the team can provide it; ${blocked} carries on once it is here.`,
-    },
-  };
-
-  yield { type: "tool", tool: "ticket_assign", input: { key, to: requester } };
-  return `${key} needs a human: ${blocker}. Gave it to ${requester}.`;
+  const message = `Needs a human: ${blocker}. Nobody on the team can provide it; ${blocked} carries on once it is here.`;
+  yield { type: "tool", tool: "handback", input: { status: "blocked", message } };
+  return `${key} needs a human: ${blocker}. Escalated it to the requester.`;
 }
 
 /**
@@ -2249,8 +2238,8 @@ async function* waitOnQuestion(
  * The PM unblocks a ticket an agent handed back as blocked. A ticket that contradicts the approved plan is aligned
  * with it (`alignWithPlan`). A ticket that says `pm knows: <answer>` is answered on the ticket, in a comment that
  * mentions the blocked agent when it says `pm mentions: yes`, and given back to the blocked agent; any other needs a
- * human, so it goes to the requester the office named, with what is needed, and with the workaround she would have
- * filed (`pm would file: <title>`) as a proposal.
+ * human, so she escalates it, with what is needed in one line, and with the workaround she would have filed
+ * (`pm would file: <title>`) as a proposal on the ticket.
  */
 export async function* unblock(ctx: ItemContext): Script {
   const decided = yield* applyDecision(ctx);
@@ -2285,7 +2274,7 @@ export async function* unblock(ctx: ItemContext): Script {
     return `Unblocked ${key}: ${answer}. Gave it back to ${blocked}.`;
   }
 
-  return yield* toRequester(ctx, key, blocked, shown);
+  return yield* toRequester(key, blocked, shown);
 }
 
 /** The first line of a refusal, or nothing when the step went through. */

@@ -1,6 +1,6 @@
 import type { StaticWorkflowData } from "@outstaff/core";
 import type { PipelineEvent, PipelineEventType } from "./events.types.js";
-import type { ReadyTicket, WaitingAgent } from "./policy.types.js";
+import type { EscalatedQuestion, ReadyTicket, WaitingAgent } from "./policy.types.js";
 import type { ErrorProposal, Proposal } from "./proposal.types.js";
 
 /**
@@ -10,6 +10,9 @@ import type { ErrorProposal, Proposal } from "./proposal.types.js";
 export interface HarnessWorld extends StaticWorkflowData {
   ready?: Record<string, ReadyTicket[]>;
   waiting?: Record<string, Record<string, WaitingAgent[]>>;
+
+  /** The questions escalated to a human and still open, by ticket. */
+  escalated?: Record<string, EscalatedQuestion>;
 
   /** Queued and active work items by agent; none when not listed. */
   load?: Record<string, number>;

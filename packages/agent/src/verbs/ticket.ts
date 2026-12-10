@@ -5,6 +5,7 @@ import { MAX_ATTACHMENT_BYTES, humanSize } from "#/runner/attachments.js";
 import { canAttach, mimetypeOf } from "./attachments.js";
 import { readInputBytes } from "./files.js";
 import { mentionGuard } from "./mentions.js";
+import { requireNoHumanMention, requireNotToHuman } from "./unblock-round.js";
 import { requireTracker, ticketLinker } from "./support.js";
 import { defineVerb, result } from "./define.js";
 import { key, resolveAssignee, roleLine, summary, who } from "./ticket-support.js";
@@ -68,7 +69,8 @@ export const ticketShow = defineVerb({
 export const ticketComment = defineVerb({
   name: "ticket.comment",
   summary: "Add a comment to a ticket.",
-  description: "Adds a comment to a ticket and returns the link to it.",
+  description:
+    "Adds a comment to a ticket and returns the link to it. In an unblock round a comment that mentions a human is refused: the blocked agent's comment already asks them, and a blocked hand-back escalates it to them.",
   input: z.strictObject({
     key,
     body: z.string().min(1).max(20_000).describe("Comment text, Markdown."),
@@ -77,6 +79,7 @@ export const ticketComment = defineVerb({
   examples: ['ost ticket comment ACME-12 "Pull request is up for review."'],
   async run(env, input) {
     const tracker = requireTracker(env);
+    requireNoHumanMention(env, input.body);
     const guarded = tracker.mentionsUsers ? mentionGuard(env.team).apply(input.body) : input.body;
     const body = ticketLinker(env).format(guarded, "tracker");
     const comment = await tracker.comment(input.key, body);
@@ -92,7 +95,7 @@ export const ticketAssign = defineVerb({
   name: "ticket.assign",
   summary: "Assign a ticket to a member, a role, yourself or nobody.",
   description:
-    'Assigns a ticket. "to" is a tracker member (username, name or id), "me" for yourself, "none" to unassign, or role:<role> for the least busy person with that role: the office picks them as ost ask routes a question, never you for your own role, and refuses a role nobody has. The result says who it went to.',
+    'Assigns a ticket. "to" is a tracker member (username, name or id), "me" for yourself, "none" to unassign, or role:<role> for the least busy person with that role: the office picks them as ost ask routes a question, never you for your own role, and refuses a role nobody has. The result says who it went to. In an unblock round it gives no ticket to a human: hand back blocked instead, and the office gives it to the requester with the blocked agent\'s question.',
   input: z.strictObject({
     key,
     to: z
@@ -112,6 +115,7 @@ export const ticketAssign = defineVerb({
     let to: ResolvedAssignee | undefined;
     if (input.to.toLowerCase() !== "none") {
       to = await resolveAssignee(env, tracker, input.to);
+      requireNotToHuman(env, to.member);
     }
 
     const issue = await tracker.assign(input.key, to?.member.id ?? null);

@@ -1727,7 +1727,7 @@ What happens to a ticket when an agent hands its work back.
 
 #### policies.hand_back.blocked_notify
 
-Who tells the requester about blocked work that did not come from chat: agent has the blocked agent tell them itself, in its own direct message; pm leaves it to the team's PM, who gives the ticket to the requester, saying what is needed, only when it cannot unblock it, and the blocked agent sends nothing. Either way a blocked ticket goes to the PM to unblock when the team has one; this only decides who sends the chat message. Without a PM role the agent always does. Work the office blocked for lost runs (scheduler.lost_runs) is always told by the agent. The office never posts to people. Default pm.
+Who tells the requester about blocked work that did not come from chat: agent has the blocked agent tell them itself, in its own direct message; pm leaves it to the team's PM: only when she cannot unblock it is the ticket given to the requester, and her agent sends them the blocked agent's question from the ticket, linked, once; the blocked agent sends nothing. Either way a blocked ticket goes to the PM to unblock when the team has one; this only decides who sends the chat message. Without a PM role the agent always does. Work the office blocked for lost runs (scheduler.lost_runs) is always told by the agent. The office never posts to people. Default pm.
 
 - Type: `string`
 - Optional
@@ -1821,7 +1821,7 @@ Days an initiative the PM proposed, and a trusted human has not approved, is lef
 
 ### policies.notify_handoff
 
-Have an agent tell a human in a direct message in chat when work lands on them: a ticket it hands back for their review (the ticket stays the agent's), a blocked ticket given to them (a PM that cannot unblock it, for example), or a pull request it opens for their review. The message leads with the agent's own words for the human from its hand-back, whole, then says what is needed and links the pull requests and the ticket they are for. One agent's messages to one human are batched (pipeline.notify.debounce_seconds), and a review notice waits for the checks on its pull requests' heads to pass (only the required ones, when the repository requires any): nothing is sent when they fail. While a peer reviews an agent's pull request (policies.review.peers and policies.review.paths), its review notice waits for the approval of each peer asked, then names the peers who approved it, links the last review and lists the review threads still open. Nothing is sent while more work of the agent on the same ticket or pull request is queued or running: the round that finishes last tells the human. A ticket whose work is tied to a chat thread of the agent with that human is told as a reply in that thread instead, and nothing is sent for a round that put nothing new in front of them. A human with no identities.chat is sent nothing, and the office logs it. Default on.
+Have an agent tell a human in a direct message in chat when work lands on them: a ticket it hands back for their review (the ticket stays the agent's), a blocked ticket given to them (a PM that cannot unblock it, for example), or a pull request it opens for their review. The message leads with the agent's own words for the human from its hand-back, whole, then says what is needed and links the pull requests and the ticket they are for. One agent's messages to one human are batched (pipeline.notify.debounce_seconds), and a review notice waits for the checks on its pull requests' heads to pass (only the required ones, when the repository requires any): nothing is sent when they fail. While a peer reviews an agent's pull request (policies.review.peers and policies.review.paths), its review notice waits for the approval of each peer asked, then names the peers who approved it, links the last review and lists the review threads still open. Nothing is sent while more work of the agent on the same ticket or pull request is queued or running: the round that finishes last tells the human. A ticket whose work is tied to a chat thread of the agent with that human is told as a reply in that thread instead, and nothing is sent for a round that put nothing new in front of them. A human with no identities.chat is sent nothing, and the office logs it. A question that waits on a human gets a reminder after policies.unblock.remind_after working days. Default on.
 
 - Type: `boolean`
 - Optional
@@ -1991,6 +1991,22 @@ Hours a blocked ticket assigned to a human may go without a change in the tracke
 - Optional
 - Default: `48`
 - Maximum 8760
+
+### policies.unblock
+
+What happens to a question that waits on a human.
+
+- Type: `object`
+- Optional
+- Default: `{"remind_after":2}`
+
+#### policies.unblock.remind_after
+
+Working days (Monday to Friday, in UTC) a question may wait on a human before they are reminded of it: a ticket blocked and assigned to a human. The reminder is one short chat message, as the PM (as the agent blocked on it on a team without one), that links the question without restating it; the next one comes after as many working days again, while the ticket still waits on the same human. `off` sends none. Default 2.
+
+- Type: `string or integer`
+- Optional
+- Default: `2`
 
 ### policies.messages
 

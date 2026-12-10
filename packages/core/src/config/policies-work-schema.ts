@@ -110,7 +110,7 @@ export const handBackSchema = z
       .default("pm")
       .meta(
         d(
-          "Who tells the requester about blocked work that did not come from chat: agent has the blocked agent tell them itself, in its own direct message; pm leaves it to the team's PM, who gives the ticket to the requester, saying what is needed, only when it cannot unblock it, and the blocked agent sends nothing. Either way a blocked ticket goes to the PM to unblock when the team has one; this only decides who sends the chat message. Without a PM role the agent always does. Work the office blocked for lost runs (scheduler.lost_runs) is always told by the agent. The office never posts to people. Default pm.",
+          "Who tells the requester about blocked work that did not come from chat: agent has the blocked agent tell them itself, in its own direct message; pm leaves it to the team's PM: only when she cannot unblock it is the ticket given to the requester, and her agent sends them the blocked agent's question from the ticket, linked, once; the blocked agent sends nothing. Either way a blocked ticket goes to the PM to unblock when the team has one; this only decides who sends the chat message. Without a PM role the agent always does. Work the office blocked for lost runs (scheduler.lost_runs) is always told by the agent. The office never posts to people. Default pm.",
         ),
       ),
     fallback: z
@@ -209,5 +209,47 @@ export const backlogSchema = z
   .meta(
     d(
       "What the PM does with the backlog when the team has capacity (decision 0032): start work in approved initiatives, or propose the next one.",
+    ),
+  );
+
+export const unblockSchema = z
+  .strictObject({
+    remind_after: z
+      .union([z.literal("off"), z.int().min(1).max(30)])
+      .default(2)
+      .meta(
+        d(
+          "Working days (Monday to Friday, in UTC) a question may wait on a human before they are reminded of it: a ticket blocked and assigned to a human. The reminder is one short chat message, as the PM (as the agent blocked on it on a team without one), that links the question without restating it; the next one comes after as many working days again, while the ticket still waits on the same human. `off` sends none. Default 2.",
+        ),
+      ),
+  })
+  .default({ remind_after: 2 })
+  .meta(d("What happens to a question that waits on a human."));
+
+export const reconcileSchema = z
+  .strictObject({
+    every: z
+      .union([z.literal("off"), z.string().regex(/^\d+(\.\d+)?[mh]$/)])
+      .default("2h")
+      .meta(
+        d(
+          "How often the office sweeps the open tickets in active, review and blocked for ones whose status or assignee no longer matches what it knows, and wakes the PM with the list when it finds any, and closes the blocked work items whose ticket or pull request is closed already: minutes (`30m`) or hours (`2h`), fractions allowed, or `off`. Default 2h.",
+        ),
+      ),
+    stale_hours: z
+      .number()
+      .positive()
+      .max(8760)
+      .default(48)
+      .meta(
+        d(
+          "Hours a blocked ticket assigned to a human may go without a change in the tracker before the sweep lists it. Default 48.",
+        ),
+      ),
+  })
+  .default({ every: "2h", stale_hours: 48 })
+  .meta(
+    d(
+      "The periodic board sweep: the office checks each open ticket against the facts it has (pull requests merged, blockers closed, no work running) and wakes the PM only when one disagrees, with the facts for each.",
     ),
   );

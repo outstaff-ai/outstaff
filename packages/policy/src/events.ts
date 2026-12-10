@@ -25,6 +25,7 @@ export const PIPELINE_EVENT_TYPES = [
   "ticket.unblocked",
   "ticket.block_maybe_resolved",
   "ticket.decision_given",
+  "ticket.question_waiting",
   "board.stale",
   "ticket.closed",
   "doc.commented",
@@ -32,6 +33,7 @@ export const PIPELINE_EVENT_TYPES = [
   "link.acted",
   "agent.started",
   "agent.handed_back",
+  "agent.escalated",
   "agent.idle",
   "initiative.finished",
 ] as const;

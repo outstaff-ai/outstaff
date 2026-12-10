@@ -20,6 +20,7 @@ export const harnessState = (world: HarnessWorld = {}): PolicyState => ({
   ...createStaticWorkflowState(world),
   readyTickets: (person) => world.ready?.[person] ?? [],
   waitingOn: (ticket, human) => world.waiting?.[ticket]?.[human] ?? [],
+  escalatedTo: (ticket) => world.escalated?.[ticket],
   workload: (person) => world.load?.[person] ?? 0,
 });
 
@@ -67,7 +68,7 @@ const stopWords = (p: StopProposal) =>
   `stop the work on ${p.ticket}${p.except?.length ? ` except ${p.except.join(", ")}'s` : ""}: ${p.notice}`;
 
 const notifyWords = (p: NotifyProposal) =>
-  `notify ${p.human} as ${p.as} (${p.need})${p.ticket ? ` of ${p.ticket}` : ""}${p.prs?.length ? ` with ${p.prs.map((x) => x.ref).join(", ")}` : ""}${p.told ? ", told in the chat thread" : ""}`;
+  `notify ${p.human} as ${p.as} (${p.need})${p.ticket ? ` of ${p.ticket}` : ""}${p.prs?.length ? ` with ${p.prs.map((x) => x.ref).join(", ")}` : ""}${p.question ? `, linking ${p.question}'s question` : ""}${p.told ? ", told in the chat thread" : ""}`;
 
 /** The ticket or document a change is on. */
 const opTarget = (o: BookkeepingOp): string =>

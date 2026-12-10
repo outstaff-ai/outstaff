@@ -701,10 +701,10 @@ describe("designer skill: Design canvas", () => {
       dump(renderPerson({ team, handle: "priya", catalog: real }).files);
 
     expect(text(acme)).toContain("your agent sends them your `--message` in chat");
-    expect(text(acme)).toContain("your agent sends them your comment in a direct message");
+    expect(text(acme)).toContain("your agent sends them the agent's question from the ticket");
     const off = { ...acme, policies: { ...acme.policies!, notify_handoff: false } };
     expect(text(off)).not.toContain("with the ticket and pull request links after it");
-    expect(text(off)).not.toContain("your agent sends them your comment");
+    expect(text(off)).not.toContain("your agent sends them the agent's question");
   });
 
   it("drops the canvas guidance when the team switches the canvas off", () => {

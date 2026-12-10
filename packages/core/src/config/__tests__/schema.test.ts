@@ -147,6 +147,7 @@ describe("parseTeamConfig", () => {
       merge: { on_approval: false, approvers: ["humans"] },
       merge_checks: { wait_for_start_minutes: 5, timeout_minutes: 120, settle_minutes: 2 },
       reconcile: { every: "2h", stale_hours: 48 },
+      unblock: { remind_after: 2 },
       retry: { base_minutes: 1, cap_minutes: 30, max_failures: 3 },
       messages: { max_lines: 3, always_link: true, omit: ["ci", "mergeability", "hashes"] },
       chat: { parallel_sessions: 2, profile: true, catch_up_hours: 24 },

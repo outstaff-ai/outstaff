@@ -108,7 +108,10 @@ describe("the office with the event pipeline live", () => {
     office = await createOffice({
       team: config,
       registry,
-      secrets: envSecretSource({ OUTSTAFF_AGENT_TOKEN_SAM: "sam-token" }, "/nonexistent"),
+      secrets: envSecretSource(
+        { OUTSTAFF_AGENT_TOKEN_SAM: "sam-token", OUTSTAFF_AGENT_TOKEN_PIA: "pia-token" },
+        "/nonexistent",
+      ),
       store,
       clock,
       options: { agentPort: 0, agentHost: "127.0.0.1" },
@@ -119,17 +122,21 @@ describe("the office with the event pipeline live", () => {
     return { tracker, vcs, config, ada, sam, pia, registry };
   }
 
-  /** Sam's agent process: its connection to the office, which makes sam's acts with sam's own tracker account. */
+  /**
+   * Sam's agent process (or another person's): its connection to the office, which makes its acts with its own
+   * tracker account.
+   */
   function agent(
     tracker: FakeTracker,
     config: TeamConfig,
     sam: Member,
     chat = createFakeChat({ now: clock.now }),
+    person = "sam",
   ) {
     const c = createOfficeConnection({
       url: `ws://127.0.0.1:${office!.agentPort()}/agent`,
-      person: "sam",
-      token: "sam-token",
+      person,
+      token: `${person}-token`,
       agentVersion: "test",
       clock,
     });
@@ -430,6 +437,98 @@ describe("the office with the event pipeline live", () => {
     // The hand-off stays: pia was woken once in all, and the ticket is sam's.
     expect((await store.listItems({ person: "pia" })).map((i) => i.kind)).toEqual(["unblock"]);
     expect((await tracker.getIssue(issue.key)).assignee?.id).toBe(sam.id);
+  });
+
+  it("asks the human once when the PM escalates: the blocked agent's question, linked, and her line", async () => {
+    const { tracker, config, ada, sam, pia } = await start();
+    conn = agent(tracker, config, sam);
+    await conn.whenConnected();
+    const issue = await tracker.as(ada).createIssue({
+      title: "Pick the export's scope",
+      body: "",
+      status: "ready",
+      assignee: sam.id,
+    });
+
+    await tracker.as(ada).assign(issue.key, sam.id);
+    await office!.parts.intake.pollOnce();
+    const work = (await conn.offers()[Symbol.asyncIterator]().next()).value!.workItem;
+    await conn.accept(work.id, { runtime: "claude", level: "mid", model: "sonnet" });
+    await until(async () => office!.parts.workState.ticketStatus(issue.key) === "active");
+    // Ada adds to the ticket while sam works: a second round of his is queued for later.
+    await tracker.as(ada).comment(issue.key, "Also keep the CSV columns as they are.");
+    await office!.parts.intake.pollOnce();
+    await until(async () =>
+      (await store.listItems({ person: "sam" })).some((i) => i.status === "queued"),
+    );
+
+    const question = await tracker
+      .as(sam)
+      .comment(issue.key, "Blocked: reply 1, 2 or 3.\n1. Mock it\n2. Wait\n3. Drop it");
+
+    await conn.handBack(work.id, { summary: "Needs a pick.", status: "blocked" });
+    await until(async () => office!.parts.workState.assignee(issue.key)?.id === "pia");
+    await conn.stop();
+
+    // Pia's agent process takes the unblock round and cannot answer it: she hands back blocked, with her line.
+    const chat = createFakeChat({ now: clock.now });
+    const reports: unknown[] = [];
+    conn = agent(tracker, config, pia, chat, "pia");
+    conn.onReports?.((r) => void reports.push(...r));
+    await conn.whenConnected();
+    const unblock = (await conn.offers()[Symbol.asyncIterator]().next()).value!.workItem;
+    expect(unblock.kind).toBe("unblock");
+    await conn.accept(unblock.id, { runtime: "claude", level: "mid", model: "sonnet" });
+    await conn.handBack(unblock.id, {
+      summary: "Only ada can pick.",
+      message: "The approved plan does not settle this.\nReply 1, 2 or 3: sam recommends 1.",
+      status: "blocked",
+    });
+
+    await until(async () => (await tracker.getIssue(issue.key)).assignee?.id === ada.id);
+    const escalated = await tracker.getIssue(issue.key);
+    expect([escalated.status.canonical, escalated.assignee?.id]).toEqual(["blocked", ada.id]);
+    // Her round ended as handed off, not as a blocked item of hers.
+    expect((await store.getItem(unblock.id))?.status).toBe("done");
+
+    clock.advance(1_100);
+    await until(async () => chat.posts.length > 0);
+    await office!.parts.intake.pollOnce();
+    clock.advance(1_100);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(chat.posts.map((p) => [p.channel, p.text])).toEqual([
+      [
+        await chat.openDirect("U-ada"),
+        `[sam's question](${question.url}):\nBlocked: reply 1, 2 or 3.\n1. Mock it\n2. Wait\n3. Drop it\n\nThe approved plan does not settle this.\nBlocked, needs you: [${issue.key}](${tracker.links.issue(issue.key)}) Pick the export's scope`,
+      ],
+    ]);
+
+    // No comment of hers on the ticket, and no blocked report of her round for the requester.
+    const comments = await tracker.listComments(issue.key);
+    expect(comments.map((c) => c.author.id)).toEqual([ada.id, sam.id]);
+    expect(reports).toEqual([]);
+    await conn.stop();
+
+    // Sam's queued round starts before ada answers, takes the ticket back, and ends blocked again.
+    conn = agent(tracker, config, sam);
+    await conn.whenConnected();
+    const stale = (await conn.offers()[Symbol.asyncIterator]().next()).value!.workItem;
+    await conn.accept(stale.id, { runtime: "claude", level: "mid", model: "sonnet" });
+    await until(async () => office!.parts.workState.assignee(issue.key)?.id === "sam");
+    await conn.handBack(stale.id, { summary: "Still waits on the pick.", status: "blocked" });
+
+    // The ticket goes back to ada at once: no second unblock round for pia, no comment, no message.
+    await until(async () => (await tracker.getIssue(issue.key)).assignee?.id === ada.id);
+    await office!.parts.intake.pollOnce();
+    clock.advance(1_100);
+    await new Promise((r) => setTimeout(r, 50));
+    expect((await tracker.getIssue(issue.key)).status.canonical).toBe("blocked");
+    expect((await store.listItems({ person: "pia" })).map((i) => i.id)).toEqual([unblock.id]);
+    expect(chat.posts).toHaveLength(1);
+    expect((await tracker.listComments(issue.key)).map((c) => c.author.id)).toEqual([
+      ada.id,
+      sam.id,
+    ]);
   });
 
   it("wakes the PM once when the tracker reports the round's start only after the blocked hand-back", async () => {

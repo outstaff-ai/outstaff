@@ -115,9 +115,18 @@ export interface NotifyProposal {
   /** The human, by an identity the team file gives them: tracker, vcs, or their name. */
   human: string;
 
-  /** What is needed from them: a review, or what blocks the work; or what an initiative shipped, for them to read. */
-  need: "review" | "blocked" | "shipped";
+  /**
+   * What is needed from them: a review, what blocks the work, a reminder of a question that still waits on them
+   * (`policies.unblock.remind_after`), or what an initiative shipped, for them to read.
+   */
+  need: "review" | "blocked" | "reminder" | "shipped";
   ticket?: string | undefined;
+
+  /**
+   * The agent whose latest comment on the ticket is the question the human is asked: the office links it, and a blocked
+   * notice leads with it, before `text`. A reminder only links it.
+   */
+  question?: string | undefined;
   prs?: NoticePr[] | undefined;
 
   /** What is needed, in the agent's words (the hand-back summary); the message keeps its first lines. */
