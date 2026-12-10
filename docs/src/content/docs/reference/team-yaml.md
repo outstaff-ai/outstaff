@@ -1373,6 +1373,12 @@ An extra condition that must hold as well: narrows the policy, never widens it.
 - Type: `boolean`
 - Required
 
+#### pipeline.policies.<key>.when.body_starts_with
+
+- Type: `string`
+- Required
+- Minimum length 1
+
 #### pipeline.policies.<key>.when.agent_mentioned
 
 - Type: `boolean`

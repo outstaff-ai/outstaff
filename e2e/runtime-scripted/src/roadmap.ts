@@ -1,3 +1,4 @@
+import { handBack } from "./handback.js";
 import type { ItemContext } from "./prompt.js";
 import type { Action, Script } from "./scripts.js";
 
@@ -6,7 +7,7 @@ export const PLAN_PATH = "plans/resource-monitoring.md";
 export const PIECE_NOW = "Collect resource metrics on the server";
 export const PIECE_LATER = "Show the history in the dashboard";
 
-/** The roadmap the PM keeps; its line for the proposed milestone is what a human confirms. */
+/** The roadmap the PM keeps; its line for the next milestone is what a human asks to start. */
 export const ROADMAP_PATH = "roadmap.md";
 
 const planText = (feature: string) =>
@@ -90,37 +91,46 @@ export async function* placeFeature(ctx: ItemContext): Script {
   return answer;
 }
 
+/** What the PM writes when Foundations, the roadmap's first milestone, finished: what it shipped, for a human. */
+export const SHIPPED_FOUNDATIONS =
+  "Shipped: Foundations is done: visitors get a greeting, and the service has its health page. Cut: nothing. Follow-ups: none in the backlog.";
+
 /**
- * The last open ticket of a milestone closed: the PM checks it, closes it, proposes the next one in the roadmap and
- * asks a human, on the closed ticket, to confirm it on the roadmap.
+ * An initiative finished. For the roadmap's milestone, Foundations, the PM checks it, closes it, writes what it
+ * shipped in a `Shipped:` comment on its last ticket, mentioning no one (the office sends it to the humans in chat), and
+ * marks it done in the roadmap with a link to that comment, the next milestone still planned: she proposes nothing.
+ * Any other initiative a step finishes along the way (a parent its sub-tickets closed) is not the roadmap's: she
+ * finishes silently.
  */
-export async function* milestoneDone(ctx: ItemContext): Script {
+export async function* initiativeDone(ctx: ItemContext): Script {
   const key = need(ctx.ticket, "the ticket");
-  const done = need(ctx.milestone, "the milestone");
+  const done = ctx.milestone;
+  if (done?.title !== "Foundations") {
+    yield* handBack({ status: "silent" });
+    return "Not a milestone of the roadmap.";
+  }
+
   yield { type: "tool", tool: "milestone_show", input: { id: done.id } };
   yield { type: "tool", tool: "milestone_status", input: { id: done.id, to: "done" } };
+  const shipped = yield {
+    type: "tool",
+    tool: "ticket_comment",
+    input: { key, body: SHIPPED_FOUNDATIONS },
+  };
+
   const listed = yield { type: "tool", tool: "milestone_list", input: { status: ["planned"] } };
   const next = need(/^- \S+ \[planned\] (.+?):/m.exec(listed)?.[1], "the next milestone");
-  const roadmap = yield {
+  yield {
     type: "tool",
     tool: "doc_create",
     input: {
       path: ROADMAP_PATH,
       title: "Roadmap",
-      body: `# Roadmap\n\n1. ${done.title}: done.\n2. ${next}: proposed next.\n`,
+      body: `# Roadmap\n\n1. ${done.title}: done. Shipped: ${urlOf(shipped)}\n2. ${next}: planned.\n`,
     },
   };
 
-  yield {
-    type: "tool",
-    tool: "ticket_comment",
-    input: {
-      key,
-      body: `${done.title} is done. Proposed next: ${next}. Please confirm it on the roadmap: ${urlOf(roadmap)}`,
-    },
-  };
-
-  return `Closed ${done.title} and proposed ${next}; waiting for a human to confirm.`;
+  return `Summarised what ${done.title} shipped: ${urlOf(shipped)}`;
 }
 
 /** The pieces of a plan that can start now, from its breakdown; a piece that waits for something stays in the plan. */

@@ -5,7 +5,7 @@ sidebar:
   order: 32
 ---
 
-**Status:** accepted ([issue 686](https://github.com/outstaff-ai/outstaff/issues/686), [pull request 734](https://github.com/outstaff-ai/outstaff/pull/734), [pull request 740](https://github.com/outstaff-ai/outstaff/pull/740), [issue 741](https://github.com/outstaff-ai/outstaff/issues/741)). Builds on [0027](/decisions/0027-stale-blocks-resolve-themselves/) and [0028](/decisions/0028-periodic-board-sweep/), which unblock blocked tickets and sweep the board, both leaving the backlog alone.
+**Status:** accepted ([issue 686](https://github.com/outstaff-ai/outstaff/issues/686), [pull request 734](https://github.com/outstaff-ai/outstaff/pull/734), [pull request 740](https://github.com/outstaff-ai/outstaff/pull/740), [issue 741](https://github.com/outstaff-ai/outstaff/issues/741)). Builds on [0027](/decisions/0027-stale-blocks-resolve-themselves/) and [0028](/decisions/0028-periodic-board-sweep/), which unblock blocked tickets and sweep the board, both leaving the backlog alone. Amended by [0040](/decisions/0040-pm-summarises-a-finished-initiative/): a finished initiative wakes the PM to say what it shipped, and only the capacity wake proposes the next one.
 
 ## Context
 
@@ -36,6 +36,7 @@ Not all backlog work is alike, though. A ticket of an initiative a human already
 - **The PM proposes a new initiative when the team has capacity** and no approved initiative has a ticket that can start. It proposes only initiatives that are not fully blocked: at least one of their tickets can start now.
 - **The proposal is short and ranked:** the initiative, what it delivers, which tickets would start and for which roles, why now, and the PM's recommendation. It moves nothing until a trusted human answers. On approval it marks the initiative started (its milestone `active`, or its parent ticket ready), and the rules above take over.
 - **It does not repeat itself.** An initiative proposed and not answered, or declined, is not proposed again for `policies.backlog.repropose_days` (default 7), unless a human asks.
+- **Only the capacity wake proposes.** The PM's round on a finished initiative reports what it shipped and proposes nothing ([0040](/decisions/0040-pm-summarises-a-finished-initiative/)).
 
 ### Capacity
 

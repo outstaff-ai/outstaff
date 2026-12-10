@@ -196,6 +196,9 @@ describe("conditions", () => {
     expect(ok({ has_body: true }, review({ body: "fix it" }))).toBe(true);
     expect(ok({ has_body: true }, review({ body: " ", comments: [{ body: "x" }] }))).toBe(true);
     expect(ok({ has_body: false }, review({ body: "  " }))).toBe(true);
+    expect(ok({ body_starts_with: "Shipped:" }, review({ body: "\n Shipped: it" }))).toBe(true);
+    expect(ok({ body_starts_with: "Shipped:" }, review({ body: "shipped: it" }))).toBe(false);
+    expect(ok({ body_starts_with: "Shipped:" }, review({}))).toBe(false);
     expect(ok({ review_state: ["approved"] }, review({ state: "approved" }))).toBe(true);
     expect(holds({ review_state: ["approved"] }, review({})).detail).toContain("none");
 

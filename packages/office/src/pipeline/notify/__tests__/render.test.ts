@@ -32,6 +32,14 @@ describe("renderNotice", () => {
     );
   });
 
+  it("sends what an initiative shipped as the PM wrote it, with the ticket its summary is on", () => {
+    expect(
+      renderNotice([{ need: "shipped", ticket, prs: [], text: "Preview builds are live." }]),
+    ).toBe(
+      "Preview builds are live.\nShipped, the summary is on: [ACME-91](https://t/ACME-91) Preview builds",
+    );
+  });
+
   it("leads with the agent's message, and links the pull request and ticket after it", () => {
     expect(
       renderNotice([

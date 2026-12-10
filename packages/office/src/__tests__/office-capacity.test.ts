@@ -109,7 +109,7 @@ describe("the team's capacity", () => {
     expect(raised).toHaveLength(1);
 
     // The PM's own looks at the board are not work.
-    for (const kind of ["capacity", "reconcile", "unblock", "milestone", "chat"]) {
+    for (const kind of ["capacity", "reconcile", "unblock", "initiative_done", "chat"]) {
       await worked("pia", kind);
     }
 

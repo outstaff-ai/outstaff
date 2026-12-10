@@ -74,6 +74,13 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
         ),
       ),
     z
+      .strictObject({ body_starts_with: z.string().min(1) })
+      .meta(
+        d(
+          "The comment in the event starts with this text, after any leading blanks, as `Shipped:` starts the PM's summary of a finished initiative. Case counts.",
+        ),
+      ),
+    z
       .strictObject({ agent_mentioned: z.boolean() })
       .meta(
         d(

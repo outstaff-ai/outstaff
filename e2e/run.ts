@@ -634,7 +634,14 @@ const handBacksOf = (person: string) => handBacksIn(logs("office"), person).leng
 /** How many `merge_checks_failed` rounds the office queued for sam, or folded into an open one. */
 const fixRounds = () => wakesOf("sam").filter((k) => k === "merge_checks_failed").length;
 
-const piaWakes = () => wakesOf("pia");
+/**
+ * The kind of each round queued for pia, the PM, but her rounds on a finished initiative: a step that closes a parent
+ * with its sub-tickets finishes one whenever that happens, so only `roadmap` counts them (`piaReports`).
+ */
+const piaWakes = () => wakesOf("pia").filter((k) => k !== "initiative_done");
+
+/** How many rounds on a finished initiative (decision 0040) the office queued for pia. */
+const piaReports = () => wakesOf("pia").filter((k) => k === "initiative_done").length;
 
 /** The id of the last work item the office queued for a person of that kind, from its log. */
 const lastItemOf = (person: string, kind: string) =>
@@ -3506,8 +3513,10 @@ const FEATURE = "resource monitoring with history and scaling suggestions";
 /**
  * A feature request in chat on a team with a roadmap: the agent who receives it files one ticket to plan it, writes
  * the plan and asks the PM where it fits; the PM places it in a later milestone, so no build tickets are filed. When
- * the current milestone's last ticket closes, the PM is woken, closes it and proposes the next one; once a human
- * confirms it, the PM starts it and files only the tickets whose prerequisites exist.
+ * the current milestone's last ticket closes, the PM is woken with what the office knows of it (decision 0040),
+ * closes it and writes what it shipped in a `Shipped:` comment, which the office sends to the human in chat; she
+ * proposes nothing. Once a human asks for the next milestone on the roadmap, the PM starts it and files only the
+ * tickets whose prerequisites exist.
  */
 async function roadmap() {
   const { id: current } = await stub("POST", "/_test/initiatives", {
@@ -3558,48 +3567,69 @@ async function roadmap() {
     `roadmap: a feature from chat -> ${plan.key} only, its plan linked to Monitoring by pia; no build tickets`,
   );
 
-  // ---- the current milestone's last ticket closes: the PM is woken to close it and propose the next one
-  const milestoneWakes = piaWakes().filter((k) => k === "milestone").length;
+  // ---- the current milestone's last ticket closes: the PM is woken to close it and say what it shipped
+  const reportsBefore = piaReports();
   await stub("POST", `/_test/tickets/${last}/move`, { to: "Done" });
-  const proposed = await until("pia closed Foundations and proposed the next milestone", (s) => {
+  const shipped = await until("pia closed Foundations and said what it shipped", (s) => {
     const done = s.initiatives.find((i: Json) => i.id === current);
     const doc = s.docs.find((d: Json) => d.title === "Roadmap" && d.owner === "pia");
     const t = s.tickets.find((x: Json) => x.key === last);
-    const asked = t.comments.find((c: Json) => c.author === "pia");
-    return done.status === "completed" && doc && asked ? { doc, asked } : undefined;
+    const summary = t.comments.find((c: Json) => c.author === "pia");
+    const dm = s.chat.posts.find(
+      (p: Json) => p.agent === "pia" && !p.thread && p.text.includes("Foundations is done"),
+    );
+
+    return done.status === "completed" && doc && summary && dm ? { doc, summary, dm } : undefined;
   });
 
+  assertEq(piaReports(), reportsBefore + 1, "the PM was woken once, for the finished milestone");
+  assertSays(
+    shipped.summary.body,
+    "Shipped: Foundations is done:",
+    "the PM's summary on the milestone's last ticket starts with Shipped:",
+  );
+
   assertEq(
-    piaWakes().filter((k) => k === "milestone").length,
-    milestoneWakes + 1,
-    "the PM was woken once, for the milestone",
+    shipped.dm.text.includes("Shipped, the summary is on") && shipped.dm.text.includes(last),
+    true,
+    `the summary reached the human in a direct message from pia, with ${last} linked`,
   );
 
   assertSays(
-    proposed.asked.body,
-    "Foundations is done. Proposed next: Monitoring. Please confirm it on the roadmap:",
-    "the PM asks a human to confirm the next milestone",
+    shipped.doc.body,
+    "1. Foundations: done. Shipped:",
+    "the roadmap marks Foundations done and links the summary",
   );
 
   const waiting = await state();
   assertEq(
     waiting.initiatives.find((i: Json) => i.id === later).status,
     "planned",
-    "the next milestone waits for a human to confirm it",
+    "the next milestone waits for a human",
   );
 
-  assertEq(waiting.tickets.length, placed.tickets.length, "no tickets before the human confirms");
-  step(`roadmap: ${last} closed, the last of Foundations -> pia closed it and proposed Monitoring`);
+  assertEq(
+    waiting.tickets
+      .find((x: Json) => x.key === last)
+      .comments.filter((c: Json) => c.body.startsWith("Proposal")).length,
+    0,
+    "the PM proposed nothing in that round",
+  );
 
-  // ---- a human confirms the next milestone on the roadmap: the PM starts it and files only what can start now
-  await stub("POST", `/_test/docs/${proposed.doc.id}/comments`, {
+  assertEq(waiting.tickets.length, placed.tickets.length, "no tickets before a human asks");
+  step(
+    `roadmap: ${last} closed, the last of Foundations -> pia closed it and told the human in chat what it shipped, proposing nothing`,
+  );
+
+  // ---- a human asks for the next milestone on the roadmap: the PM starts it and files only what can start now
+  await stub("POST", `/_test/docs/${shipped.doc.id}/comments`, {
     body: "Confirmed: start Monitoring.",
-    quote: "Monitoring: proposed next",
+    quote: "Monitoring: planned",
   });
 
   const started = await until("pia started Monitoring and filed its tickets", (s) => {
     const m = s.initiatives.find((i: Json) => i.id === later);
-    const doc = s.docs.find((d: Json) => d.id === proposed.doc.id);
+    const doc = s.docs.find((d: Json) => d.id === shipped.doc.id);
     const resolved = doc.comments.some((c: Json) => c.author === "ada.admin" && c.resolved);
     return m.status === "active" && m.tickets.length > 0 && resolved ? s : undefined;
   });
@@ -3617,7 +3647,7 @@ async function roadmap() {
     "the piece that waits for the dashboard stays in the plan",
   );
 
-  step(`roadmap: a human confirmed Monitoring -> pia started it and filed ${filed[0].key} only`);
+  step(`roadmap: a human asked for Monitoring -> pia started it and filed ${filed[0].key} only`);
 }
 
 const RUNNING = "Tidy the changelog";

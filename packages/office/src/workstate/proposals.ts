@@ -14,6 +14,10 @@ const PROPOSAL = /^\s*Proposal:/;
 
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 
+/** The humans a comment mentions, as tracker events name them (intake's `data.mentionedHumans`). */
+const mentioned = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((h): h is string => typeof h === "string" && h !== "") : [];
+
 /**
  * The initiatives the PM proposed to a trusted human (decision 0032): a `Proposal:` comment of the PM's on a ticket
  * records the ticket's initiative, so the PM's next capacity round does not propose it again too soon.
@@ -43,11 +47,13 @@ export function createProposals(core: WorkstateCore) {
       }
 
       const url = text(event.data["url"]);
+      const to = mentioned(event.data["mentionedHumans"]);
       const made: InitiativeProposal = {
         ...of,
         ticket: rec.key,
         at: clock.now().toISOString(),
         ...(url ? { url } : {}),
+        ...(to.length > 0 ? { to } : {}),
       };
 
       await store.upsertSubject(PROPOSALS, "all", [...(await list()), made].slice(-KEEP));

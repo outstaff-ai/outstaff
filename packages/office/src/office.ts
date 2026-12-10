@@ -9,6 +9,7 @@ import { doctorForOffice } from "./office-doctor.js";
 import { createHandedBack, reportBlocked } from "./office-handback.js";
 import { trackerHumans } from "./office-humans.js";
 import { createIdlePull } from "./office-idle.js";
+import { createInitiatives } from "./office-initiatives.js";
 import { createStarted } from "./office-started.js";
 import { createOfficeRounds } from "./office-rounds.js";
 import { officeLifecycle } from "./office-lifecycle.js";
@@ -145,8 +146,13 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
     await track(idle.afterEvent(event));
   });
 
-  // The board sweep is also a moment to check whether the team has capacity.
-  workState.onEvent((event, meta) => judge(event, meta).then(() => track(idle.afterEvent(event))));
+  // The board sweep is also a moment to check whether the team has capacity. A ticket that closed may have finished
+  // an initiative, for the PM to summarise.
+  workState.onEvent((event, meta) =>
+    judge(event, meta)
+      .then(() => track(initiatives.afterEvent(event)))
+      .then(() => track(idle.afterEvent(event))),
+  );
 
   const roles = roleInfo(input.catalog);
 
@@ -154,6 +160,7 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
   const started = createStarted({ store, workState, judge, log });
   const handedBack = createHandedBack({ store, workState, judge, log });
   const idle = createIdlePull({ ...pipelineOptions, pipeline });
+  const initiatives = createInitiatives({ ...pipelineOptions, pipeline });
   const rounds = createOfficeRounds({ store, scheduler, workState, team, logger: log, notify });
 
   const onBlocked = reportBlocked(() => chatDesk, log);
@@ -197,8 +204,6 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
     ...defined({ chat: ports.chat }),
   });
 
-  const refs = itemRefs(store, { vcs: ports.vcs, ...tracker });
-
   const chatDesk = createChatDesk({
     store,
     scheduler: baseScheduler,
@@ -211,12 +216,7 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
     ...tracker,
     // The requester of the item's ticket, else the first human (as the pipeline's own fallback does).
     requesterChat: requesterChat({ store, workState, team }),
-    linksOf: async (item) =>
-      (await refs.subjectsOf(item)).flatMap((r) =>
-        r.url && (r.type === "ticket" || r.type === "pr")
-          ? [{ url: r.url, title: r.title ? `${r.ref}: ${r.title}` : r.ref }]
-          : [],
-      ),
+    linksOf: itemRefs(store, { vcs: ports.vcs, ...tracker }).linksOf,
   });
 
   const chatEntry = createChatEntry({ intake, store, clock });
