@@ -31,7 +31,7 @@
     "ost": "./dist/cli.js"
   },
   "dependencies": {
-    "@commander-js/extra-typings": "15.0.0",
+    "@commander-js/extra-typings": "15.1.0",
     "@outstaff/agent": "workspace:*",
     "@outstaff/catalog": "workspace:*",
     "@outstaff/core": "workspace:*",
