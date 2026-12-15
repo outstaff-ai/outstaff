@@ -73,6 +73,7 @@ describe("priorityFor", () => {
       "merge",
       "merge_checks_failed",
       "merged_feedback",
+      "merged",
       "ticket_closed",
     ];
 

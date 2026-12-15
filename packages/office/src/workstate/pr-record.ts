@@ -97,10 +97,14 @@ function reviews(prev: PrRecord | undefined, facts: PrFacts) {
   };
 }
 
-/** What a record keeps from the previous one: the pull request it is stacked on, and the checks of its merge. */
+/**
+ * What a record keeps from the previous one: the pull request it is stacked on, the checks of its merge, and the step
+ * the agent takes once it merges.
+ */
 const carried = (prev: PrRecord | undefined) => ({
   ...(prev?.stackedOn ? { stackedOn: prev.stackedOn } : {}),
   ...(prev?.mergeChecks ? { mergeChecks: prev.mergeChecks } : {}),
+  ...(prev?.afterMerge ? { afterMerge: prev.afterMerge } : {}),
 });
 
 export function toPrRecord(

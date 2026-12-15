@@ -135,6 +135,9 @@ export interface OfficeConnection extends OfficeClient {
       /** For a done hand-back: what there is to review or what finished, as the agent's check found it. */
       toReview?: string[];
 
+      /** For a done hand-back on a ticket: the step the agent takes on the ticket once its pull request merges. */
+      afterMerge?: string;
+
       /** Set when a trusted human commented or reviewed in the round: whether a lesson was asked for, and kept. */
       lesson?: LessonCheck;
 

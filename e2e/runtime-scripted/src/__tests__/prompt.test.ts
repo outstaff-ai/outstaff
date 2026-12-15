@@ -34,6 +34,23 @@ describe("parsePrompt", () => {
     ).toBeUndefined();
   });
 
+  it("reads the step a wake after the agent's merge quotes", () => {
+    const woken = offer("merged");
+    woken.context.journal = [
+      {
+        at: "2026-01-01T00:00:00Z",
+        author: "office",
+        text: "Pull request #3 (Add a greeting) by sam merged and the checks on its merge commit passed. When you handed it back, you said this comes next on SHOP-1:\n> point the runner at the new image\nDo it now.",
+      },
+    ];
+
+    const prompt = buildWorkPrompt(woken, { resumed: false });
+    expect(parsePrompt(prompt)?.nextStep).toBe("point the runner at the new image");
+    expect(
+      parsePrompt(buildWorkPrompt(offer("assigned"), { resumed: false }))?.nextStep,
+    ).toBeUndefined();
+  });
+
   it("reads the files a review by path is asked about, from the office's instruction", () => {
     const review = offer("review");
     review.context.journal = [

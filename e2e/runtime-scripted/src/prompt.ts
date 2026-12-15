@@ -61,6 +61,9 @@ export interface ItemContext {
   /** For a wake on a parent after one of its sub-tickets closed: the parent's open sub-tickets, as the wake lists them. */
   openSubtickets?: string[];
 
+  /** For a wake after the agent's merge: the step it said follows the merge, as the wake quotes it. */
+  nextStep?: string;
+
   /** For a review by path (`policies.review.paths`): the files the instruction asks about, the only ones to review. */
   scope?: string[];
 
@@ -387,6 +390,12 @@ function parseOpenSubtickets(prompt: string): Pick<ItemContext, "openSubtickets"
   return open ? { openSubtickets: open.split(", ") } : {};
 }
 
+// The wake after the agent's merge: "you said this comes next on <key>:" over the step, quoted.
+function parseNextStep(prompt: string): Pick<ItemContext, "nextStep"> {
+  const step = /you said this comes next on \S+:\n> (.+)$/m.exec(prompt)?.[1];
+  return step ? { nextStep: step } : {};
+}
+
 // The office's brief of a question: "Question <id> from <asker> (<role>):" over the question; an answer the asker gets:
 // "<who> answered question <id> (<question>):" over the answer, or, in a follow-up round, "- <who> on question <id>
 // (<question>): <answer>"; and the milestone a finished initiative's wake names.
@@ -439,6 +448,7 @@ export function parsePrompt(prompt: string): ItemContext | undefined {
     ...parseFailedChecks(prompt),
     ...parseNotes(prompt),
     ...parseOpenSubtickets(prompt),
+    ...parseNextStep(prompt),
     ...parseScope(prompt),
     ...parseConversations(prompt),
     ...parseCapacity(prompt),

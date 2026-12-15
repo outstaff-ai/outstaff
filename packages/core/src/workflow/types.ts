@@ -39,8 +39,9 @@ export interface WorkflowEvent {
    * `ticket.unblocked` carries `blocker`, the ticket whose close left none open, and `closedBy`, who closed it, when known;
    * when the ticket and its blocker are subtasks of one parent, `parent` and, when an agent holds it, `parentAgent`.
    * `ticket.closed` carries `status` (`done` or `canceled`), `at`, when it closed, and `closedBy`, who closed it, when known.
-   * `pr.merge_checks_passed` and `pr.merge_checks_failed` carry `sha`, the merge commit, and `base`; the failure also
-   * carries `failing` (each check's `name` and `url`) and `timedOut` when a check was still running at the timeout.
+   * `pr.merge_checks_passed` and `pr.merge_checks_failed` carry `sha`, the merge commit, `base`, and `afterMerge`, the
+   * step the ticket's agent said it takes once the pull request merges; the failure also carries `failing` (each
+   * check's `name` and `url`) and `timedOut` when a check was still running at the timeout.
    */
   data: Record<string, unknown>;
 }

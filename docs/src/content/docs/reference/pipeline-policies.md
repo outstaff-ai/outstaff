@@ -16,7 +16,8 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`chat_to_addressed`](#chat_to_addressed) | `chat.message` | wake `addressed` (kind `chat`) |
 | [`review_to_author`](#review_to_author) | `pr.review_submitted`, `pr.comment` | wake `author` (kind `review_feedback`) |
 | [`merged_feedback_to_author`](#merged_feedback_to_author) | `pr.review_submitted`, `pr.comment` | wake `author` (kind `merged_feedback`) |
-| [`merged_closes_ticket`](#merged_closes_ticket) | `pr.merge_checks_passed` | act for `author`, else `assignee`, else `last_worker`: move the ticket to `done`, assign it to the agent acted for; when the checks that failed on the merge commit passed later on a commit of the default branch that contains it, the note says which, where and on what commit |
+| [`merged_closes_ticket`](#merged_closes_ticket) | `pr.merge_checks_passed` | act for `author`, else `assignee`, else `last_worker`: move the ticket to `done`, assign it to the agent acted for; when the checks that failed on the merge commit passed later on a commit of the default branch that contains it, the note says which, where and on what commit; nothing when the ticket's agent said work on it follows the merge (`data.afterMerge`) |
+| [`merged_follow_up_to_agent`](#merged_follow_up_to_agent) | `pr.merge_checks_passed` | wake `author`, else `assignee`, else `last_worker` (kind `merged`), when the ticket's agent said in a done hand-back that work on the ticket follows the merge (`data.afterMerge`); nothing otherwise |
 | [`merge_checks_failed_to_agent`](#merge_checks_failed_to_agent) | `pr.merge_checks_failed` | wake `author`, else `assignee`, else `last_worker` (kind `merge_checks_failed`) |
 | [`rebase_to_author`](#rebase_to_author) | `pr.conflicted`, `pr.behind_base`, `pr.base_merged` | wake `author` (kind `rebase`) |
 | [`ci_failed_to_author`](#ci_failed_to_author) | `pr.ci_failed` | wake `author` (kind `ci_failed`) |
@@ -133,9 +134,9 @@ Instruction:
 
 ### merged_closes_ticket
 
-A merge into the default branch closes the ticket once the checks on its merge commit pass (or none start, or the ones that failed pass later on a commit of the default branch that contains it), unless another of its pull requests or one of its sub-tickets is open; the ticket ends with the agent who did the work: for the author, or, for a human's pull request, the agent the ticket is assigned to, else the agent who last worked on it.
+A merge into the default branch closes the ticket once the checks on its merge commit pass (or none start, or the ones that failed pass later on a commit of the default branch that contains it), unless another of its pull requests or one of its sub-tickets is open, or its agent said in a done hand-back that work on the ticket follows the merge (`merged_follow_up_to_agent` wakes it then); the ticket ends with the agent who did the work: for the author, or, for a human's pull request, the agent the ticket is assigned to, else the agent who last worked on it.
 
-Listens to `pr.merge_checks_passed`. Decides: act for `author`, else `assignee`, else `last_worker`: move the ticket to `done`, assign it to the agent acted for; when the checks that failed on the merge commit passed later on a commit of the default branch that contains it, the note says which, where and on what commit.
+Listens to `pr.merge_checks_passed`. Decides: act for `author`, else `assignee`, else `last_worker`: move the ticket to `done`, assign it to the agent acted for; when the checks that failed on the merge commit passed later on a commit of the default branch that contains it, the note says which, where and on what commit; nothing when the ticket's agent said work on it follows the merge (`data.afterMerge`).
 
 When:
 
@@ -151,6 +152,26 @@ Note posted with the change:
 
 ```text
 Moved to done: pull request #{{pr.number}} by {{pr.author}} merged and the checks on its merge commit passed.
+```
+
+### merged_follow_up_to_agent
+
+A merge into the default branch whose ticket has more to do after it wakes the ticket's agent once the checks on its merge commit pass: the agent said so in a done hand-back (`ost handback done --after-merge`), and the wake carries the step it said. It wakes the pull request's author, or, for a human's pull request, the agent the ticket is assigned to, else the agent who last worked on it. The ticket stays open (`merged_closes_ticket` leaves it): the agent takes the step, or closes the ticket when nothing is left.
+
+Listens to `pr.merge_checks_passed`. Decides: wake `author`, else `assignee`, else `last_worker` (kind `merged`), when the ticket's agent said in a done hand-back that work on the ticket follows the merge (`data.afterMerge`); nothing otherwise.
+
+When:
+
+- all of:
+  - `ticket_status: backlog, ready, active, review, blocked`
+  - `pr_base_default: true`
+
+Instruction:
+
+```text
+Pull request #{{pr.number}} ({{pr.title}}) by {{pr.author}} merged and the checks on its merge commit passed. When you handed it back, you said this comes next on {{ticket}}:
+{{next.step}}
+Do it now, the way the repository asks, for example with the next pull request on the same ticket. {{ticket}} stays open until you finish: if nothing is left to do, move it to done and hand back done.
 ```
 
 ### merge_checks_failed_to_agent
@@ -827,7 +848,7 @@ Listens to `agent.started`. Decides: act for `actor`: assign it to the agent act
 When:
 
 - all of:
-  - `work_kind: assigned, review_feedback, ticket_comment, rebase, ci_failed, merge_checks_failed`
+  - `work_kind: assigned, review_feedback, ticket_comment, rebase, ci_failed, merge_checks_failed, merged`
   - not:
     - `ticket_status: done, canceled`
   - any of:
@@ -1116,6 +1137,7 @@ An instruction or note may use these placeholders, written `{{name}}`. One the e
 - `cause.number`
 - `cause.title`
 - `next.ticket`
+- `next.step`
 - `requester`
 - `blocker`
 - `checks`

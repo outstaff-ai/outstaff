@@ -83,6 +83,7 @@ describe("start_marks_active", () => {
             "rebase",
             "ci_failed",
             "merge_checks_failed",
+            "merged",
           ],
         },
       });

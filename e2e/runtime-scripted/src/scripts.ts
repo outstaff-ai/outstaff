@@ -599,8 +599,15 @@ async function* followUpOnTicket(
     return `Opened ${url}. Waiting for the architect.`;
   }
 
+  // A ticket that says `after merge: <step>` has a step that can only start once this pull request merges.
+  const after = /^after merge: (.+)$/m.exec(shown)?.[1];
   yield* holdAfterPush(shown);
-  yield* handBack({ status: "done", message: addedFor(key) });
+  yield* handBack({
+    status: "done",
+    message: addedFor(key),
+    ...(after ? { afterMerge: after } : {}),
+  });
+
   return `Opened ${url}`;
 }
 
@@ -2075,6 +2082,44 @@ export async function* mergeChecksFailed(ctx: ItemContext): Script {
 }
 
 /**
+ * The agent's pull request merged and its merge checks passed, after it said a step follows the merge (decision 0043):
+ * the wake quotes that step, and the agent takes it, a second pull request on the same ticket from the default branch.
+ */
+export async function* afterMerge(ctx: ItemContext): Script {
+  const key = need(ctx.ticket, "the ticket");
+  const number = need(ctx.pr, "the pull request");
+  const cwd = need(ctx.worktree, "the worktree");
+  const repo = need(ctx.repo, "the repository");
+  const step = need(ctx.nextStep, "the step the wake quotes");
+  yield { type: "tool", tool: "ticket_show", input: { key } };
+  yield { type: "shell", command: "git fetch --prune origin", cwd };
+  const branch = branchFor(yield* conventions(ctx, cwd), key, `after ${number}`);
+  yield { type: "shell", command: `git switch -c ${q(branch)} origin/main`, cwd };
+  const current = yield { type: "read", path: `${cwd}/${FILE}` };
+  yield {
+    type: "write",
+    path: `${cwd}/${FILE}`,
+    text: `${current.replace(/\n$/, "")}\nrunner: new image\n`,
+  };
+
+  yield { type: "shell", command: "git add -A", cwd };
+  yield { type: "shell", command: `git commit -m ${q(`${key}: ${step}`)}`, cwd };
+  yield { type: "shell", command: `git push origin ${q(branch)}`, cwd };
+  const opened = yield {
+    type: "tool",
+    tool: "pr_open",
+    input: {
+      repo,
+      title: `${key}: ${step}`,
+      body: `Closes ${key}\n\nThe step after #${number}: ${step}\n`,
+    },
+  };
+
+  yield* handBack({ status: "done", message: `Took the step after #${number}: ${step}` });
+  return `#${number} merged; opened the next step ${firstUrl(opened)}`;
+}
+
+/**
  * A check that failed after the merge for a reason outside the pull request (`outside cause: <what>` on the ticket):
  * nothing in it to fix, so the agent blocks the ticket, says why, and hands it back for a human to decide.
  */
@@ -2437,6 +2482,7 @@ export const SCRIPTS: Record<string, (ctx: ItemContext) => Script> = {
   rebase: conflict,
   ci_failed: ciFailed,
   merge_checks_failed: mergeChecksFailed,
+  merged: afterMerge,
   unblock,
   question: (ctx) =>
     /Its plan: /.test(ctx.question?.text ?? "") ? placeFeature(ctx) : answerTeammate(ctx),

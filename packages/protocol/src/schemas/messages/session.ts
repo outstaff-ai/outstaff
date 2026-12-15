@@ -161,6 +161,14 @@ export const sessionMessages = [
         .describe(
           "For a done hand-back: what the agent's check found to review or finished, for example a pull request opened or ready for review, a document linked, the ticket closed, or a kind of work that finishes without one. The office takes a done hand-back without it as blocked when it finds nothing to review itself.",
         ),
+      afterMerge: z
+        .string()
+        .min(1)
+        .max(2000)
+        .optional()
+        .describe(
+          "For a done hand-back on a ticket: the step the agent takes on the ticket once its pull request merges, for example the next pull request. The office keeps it on the ticket's pull requests whose merge checks have not passed yet; when one of them merges and its checks pass, the ticket stays open and the agent is woken (kind `merged`) to take that step.",
+        ),
       lesson: lessonCheckSchema
         .optional()
         .describe(
