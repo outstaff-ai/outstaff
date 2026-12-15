@@ -103,10 +103,15 @@ describe("work state: the step an agent takes once its pull request merges", () 
     });
 
   const merge = async (number: number) => {
+    const heard = seen.length;
     await vcs.seed.merge(REPO, number, "dana");
     await apply({ type: "pr.merged", subject: { pr: { repo: REPO, number } }, data: {} });
     clock.advance(61_000);
     await ws.followMerges();
+    // The office hears what it judged, as the live pipeline does.
+    for (const e of seen.slice(heard)) {
+      await ws.heard({ ...e, at: clock.now().toISOString() });
+    }
   };
 
   const passed = () =>
@@ -128,6 +133,8 @@ describe("work state: the step an agent takes once its pull request merges", () 
     await handedBack(key, { afterMerge: undefined });
     await merge(number);
     expect(passed()).toEqual([STEP]);
+    // The merge that took the step to the agent keeps it.
+    expect(ws.pullRequests(number)[0]!.afterMerge).toBe(STEP);
   });
 
   it("moves to the fix of a merge whose checks failed, and is gone once a merge took it to the agent", async () => {
@@ -143,9 +150,7 @@ describe("work state: the step an agent takes once its pull request merges", () 
     const fix = await opened(key);
     await handedBack(key, { afterMerge: undefined });
     await merge(fix);
-    const carried = seen.filter((e) => e.type === "pr.merge_checks_passed");
-    expect(carried.map((e) => e.data["afterMerge"])).toEqual([STEP]);
-    await ws.heard({ ...carried[0]!, at: clock.now().toISOString() });
+    expect(passed()).toEqual([STEP]);
     expect(ws.prsOfTicket(key).map((p) => p.afterMerge)).toEqual([undefined, undefined]);
 
     const next = await opened(key);

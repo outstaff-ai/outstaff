@@ -35,9 +35,9 @@ describe("merged_follow_up_to_agent", () => {
   });
 
   it("does nothing when no agent said work follows the merge", () => {
-    expect(judge("merged_follow_up_to_agent", plain, prWorld({ state: "merged" }))).toEqual([
-      "drop: no agent said work on the ticket follows this merge",
-    ]);
+    expect(judge("merged_follow_up_to_agent", plain, prWorld({ state: "merged" }))).toEqual({
+      failed: { after_merge: true },
+    });
   });
 
   it("leaves a finished ticket and a merge into another branch alone", () => {

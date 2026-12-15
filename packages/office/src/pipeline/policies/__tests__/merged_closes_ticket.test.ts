@@ -100,9 +100,9 @@ describe("merged_closes_ticket", () => {
       OFFICE,
     );
 
-    expect(judge("merged_closes_ticket", followed, prWorld({ state: "merged" }))).toEqual([
-      "drop: the ticket's agent said work on ACME-9 follows this merge: it stays open",
-    ]);
+    expect(judge("merged_closes_ticket", followed, prWorld({ state: "merged" }))).toEqual({
+      failed: { not: { after_merge: true } },
+    });
   });
 
   it("a human's pull request, as the agent the ticket is assigned to", () => {

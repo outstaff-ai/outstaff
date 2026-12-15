@@ -246,6 +246,14 @@ const CHECKS: ConditionChecks = {
       detail: `actor ${actor.id} ${inRound ? "was" : "was not"} in a round on the ticket${why}, wanted ${wanted ? "in one" : "not"}`,
     };
   },
+  after_merge: (wanted, ctx) => {
+    const step = ctx.event.data["afterMerge"];
+    const said = typeof step === "string" && step !== "";
+    return {
+      ok: said === wanted,
+      detail: `the ticket's agent ${said ? "said" : "did not say"} work on it follows the merge, wanted ${wanted ? "said" : "not"}`,
+    };
+  },
   work_from_chat: (wanted, ctx) => {
     const fromChat = ctx.event.data["fromChat"] === true;
     return {

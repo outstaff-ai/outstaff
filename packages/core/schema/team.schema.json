@@ -3131,6 +3131,19 @@
           ],
           "additionalProperties": false,
           "description": "The work item behind the event (the round that started or was handed back) came from a trusted human's request in chat: a chat session, or work one filed or attached (or, with false, did not)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "after_merge": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "after_merge"
+          ],
+          "additionalProperties": false,
+          "description": "The ticket's agent said in a done hand-back that work on the ticket follows this merge: a pr.merge_checks_passed or pr.merge_checks_failed that carries its step, afterMerge (or, with false, it said none)."
         }
       ]
     }

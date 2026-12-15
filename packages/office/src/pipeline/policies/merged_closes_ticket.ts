@@ -1,6 +1,5 @@
 import { definePolicy, type ActSpec } from "@outstaff/policy";
 import { UNFINISHED } from "./conditions.js";
-import { stepAfterMerge } from "./merged_follow_up_to_agent.js";
 import { acts, TICKET_AGENT } from "./spec.js";
 
 const close: ActSpec = { as: TICKET_AGENT, ops: [{ move: "done" }, { assign: "self" }] };
@@ -19,19 +18,12 @@ export const policy = definePolicy({
       { pr_base_default: true },
       { not: { ticket_prs_open: true } },
       { not: { open_subtickets: true } },
+      { not: { after_merge: true } },
     ],
   },
   instruction:
     "Moved to done: pull request #{{pr.number}} by {{pr.author}} merged and the checks on its merge commit passed.",
-  decides: `${acts(close).decides}; when the checks that failed on the merge commit passed later on a commit of the default branch that contains it, the note says which, where and on what commit; nothing when the ticket's agent said work on it follows the merge (\`data.afterMerge\`)`,
-  // The policy's conditions need a ticket in an open status, so the event has one.
+  decides: `${acts(close).decides}; when the checks that failed on the merge commit passed later on a commit of the default branch that contains it, the note says which, where and on what commit`,
   decide: (event, ctx) =>
-    stepAfterMerge(event)
-      ? [
-          {
-            type: "drop",
-            reason: `the ticket's agent said work on ${ctx.ticket!} follows this merge: it stays open`,
-          },
-        ]
-      : ctx.act(event.data["recoveredOn"] ? { ...close, note: RECOVERED } : close),
+    ctx.act(event.data["recoveredOn"] ? { ...close, note: RECOVERED } : close),
 });

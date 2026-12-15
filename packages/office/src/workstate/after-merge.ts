@@ -37,12 +37,14 @@ export function stepAfter(core: Pick<WorkstateCore, "prs">, rec: PrRecord): stri
 /**
  * The step an agent said it takes on its ticket once its pull request merges (`afterMerge` of a done hand-back). It is
  * kept on the ticket's pull requests whose merge has not passed its checks yet, so the `pr.merge_checks_passed` of
- * the next merge carries it (`stepAfter`), and it is gone from all of them once one did. A later hand-back that says
+ * the next merge carries it (`stepAfter`), and it is gone from the others once one did. A later hand-back that says
  * another step replaces it; one that says none leaves it, as a round on the pull request (its review, its merge) need
  * not repeat it.
  */
-export function createAfterMerge(core: Pick<WorkstateCore, "prs" | "store" | "clock">) {
-  const { prs, store, clock } = core;
+export function createAfterMerge(
+  core: Pick<WorkstateCore, "prs" | "store" | "clock" | "prSubject">,
+) {
+  const { prs, store, clock, prSubject } = core;
 
   /** Sets the step on the ticket's pull requests that `keep` picks, or takes it off them with none. */
   const mark = async (ticket: string, step: string | undefined, keep: (p: PrRecord) => boolean) => {
@@ -70,8 +72,10 @@ export function createAfterMerge(core: Pick<WorkstateCore, "prs" | "store" | "cl
       if (ticket && step) {
         await mark(ticket, step, beforeMergePassed);
       } else if (ticket && event.type === "pr.merge_checks_passed" && event.data["afterMerge"]) {
-        // The merge took the step to its agent: no later merge of the ticket carries it again.
-        await mark(ticket, undefined, () => true);
+        // The merge took the step to its agent: no later merge of the ticket carries it again. The merged pull request
+        // keeps it, as the board sweep reads it while the agent takes the step.
+        const merged = event.subject.pr && prSubject(event.subject.pr);
+        await mark(ticket, undefined, (p) => prSubject(p.ref) !== merged);
       }
     },
   };

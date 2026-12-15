@@ -5170,6 +5170,7 @@ async function followsItsMerge() {
   await officePolledTwice("the last round handed back");
   const merged = () => wakesOf("sam").filter((k) => k === "merged").length;
   const before = merged();
+  const backs = handBacksOf("sam");
   const next = "point the runner at the new image";
   const { key } = await stub("POST", "/_test/tickets", {
     title: "Build the runner image",
@@ -5180,7 +5181,8 @@ async function followsItsMerge() {
   const ticketOf = (s: Json) => s.tickets.find((x: Json) => x.key === key);
   const first = await until(`the first pull request for ${key}, the ticket in review`, (s) => {
     const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`));
-    return pr && ticketOf(s).status === "In Review" ? pr : undefined;
+    // Merged once sam handed it back: the hand-back is what says the step.
+    return pr && ticketOf(s).status === "In Review" && handBacksOf("sam") > backs ? pr : undefined;
   });
 
   await stub("POST", `/_test/pulls/${first.number}/merge`);
@@ -5192,7 +5194,9 @@ async function followsItsMerge() {
       );
 
       const t = ticketOf(s);
-      return pr && t.status === "In Review" ? { pr, t } : undefined;
+      return pr && t.status === "In Review" && handBacksOf("sam") > backs + 1
+        ? { pr, t }
+        : undefined;
     },
   );
 
@@ -5213,7 +5217,6 @@ async function followsItsMerge() {
     `follows its merge: #${first.number} handed back with a step after the merge, merged -> ${key} stayed open, sam woken (merged) and opened #${second.pr.number}`,
   );
 
-  const wakes = wakesOf("sam").length;
   await stub("POST", `/_test/pulls/${second.pr.number}/merge`);
   const done = await until(`${key} done`, (s) => {
     const t = ticketOf(s);
@@ -5223,7 +5226,7 @@ async function followsItsMerge() {
   assertEq(done.assignee, "sam", `${key} is done and stays with sam`);
   // The close and any wake come from one judgement of the merge: a short wait lets its log lines land.
   await sleep(2000);
-  assertEq(wakesOf("sam").length, wakes, `the merge of #${second.pr.number} woke sam for nothing`);
+  assertEq(merged() - before, 1, `the merge of #${second.pr.number} woke no one to follow it`);
   step(`follows its merge: #${second.pr.number} merged -> ${key} done, with no run`);
 }
 
