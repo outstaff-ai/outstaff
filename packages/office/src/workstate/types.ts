@@ -19,10 +19,12 @@ import type { HeardEvent } from "./silenced.types.js";
 import type { PrRecord } from "./pr-record.types.js";
 import type { BacklogView, InitiativeProposal } from "./backlog.types.js";
 import type { CurrentWork } from "./current-work.types.js";
+import type { HumanWait } from "./human-waits.types.js";
 
 export type { MergeCheck, MergeChecks } from "./merge-checks.types.js";
 export type { PrRecord } from "./pr-record.types.js";
 export type { CurrentWork } from "./current-work.types.js";
+export type { HumanWait } from "./human-waits.types.js";
 export type {
   BacklogView,
   CandidateInitiative,
@@ -199,6 +201,9 @@ export interface WorkState extends WorkflowState {
    * rounds still under way; undefined for a ticket that is not blocked or that no agent's work blocked.
    */
   blockedAt(ticket: string): string | undefined;
+
+  /** What waits on a human, oldest first: tickets in review, agents' pull requests without a ticket, blocked questions. */
+  waitingOnHumans(): HumanWait[];
 
   /**
    * Takes in an event the office judged: see `silencedAt`, `waitingOn` and `escalatedTo`; a done hand-back's

@@ -9,6 +9,7 @@ import type {
 import type { traceSchema } from "./trace.js";
 import type { PERIOD_GROUPS, periodTotalsSchema } from "./usage.js";
 import type { healthCheckSchema, healthSchema } from "./health.js";
+import type { HUMAN_WAIT_KINDS, humanWaitSchema } from "./human-waits.js";
 import type {
   LINK_ERROR_CODES,
   linkMessageSchema,
@@ -33,6 +34,8 @@ export type ScheduledBy = z.infer<typeof scheduledBySchema>;
 export type LinkItemSummary = z.infer<typeof itemSummarySchema>;
 export type LinkHealth = z.infer<typeof healthSchema>;
 export type LinkHealthCheck = z.infer<typeof healthCheckSchema>;
+export type LinkHumanWait = z.infer<typeof humanWaitSchema>;
+export type HumanWaitKind = (typeof HUMAN_WAIT_KINDS)[number];
 export type LinkSource = LinkTrace["event"]["source"];
 export type PeriodGroup = (typeof PERIOD_GROUPS)[number];
 export type PeriodTotals = z.infer<typeof periodTotalsSchema>;

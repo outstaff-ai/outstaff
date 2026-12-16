@@ -5,6 +5,7 @@ import { countActivity } from "./activity.js";
 import { findEvents } from "./events.js";
 import { findItem } from "./item.js";
 import { findItems } from "./items.js";
+import { waitingOnHumans } from "./human-waits.js";
 import type { OfficeLinkOptions } from "./link.types.js";
 import { peopleSnapshot } from "./people.js";
 import { present } from "./present.js";
@@ -95,6 +96,7 @@ const HANDLERS: { [M in LinkMethod]: Handler<M> } = {
   item: (opts, r) => item(opts, r.id, r.params.id),
   health: (opts, r) => health(opts, r.id, r.params?.run === true),
   act: (opts, r) => act(opts, r.id, r.params),
+  waiting_on_humans: async (opts, r) => ({ id: r.id, result: waitingOnHumans(opts) }),
   usage: (opts, r) => usage(opts, r.id, r.params),
   ticket_usage: (opts, r) => ticketUsage(opts, r.id, r.params.ticket),
   period_usage: (opts, r) => periodUsage(opts, r.id, r.params),

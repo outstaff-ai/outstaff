@@ -10,6 +10,7 @@ import type { ComponentHealth, CreateOfficeInput } from "./office.types.js";
 import type { ProtocolServer } from "./protocol/index.js";
 import type { OfficePorts } from "./types.js";
 import type { Logger } from "@outstaff/core";
+import type { WorkState } from "./workstate/index.js";
 
 /** The office secret the office authenticates to the service at the other end of its link with. */
 const LINK_TOKEN = "OUTSTAFF_LINK_TOKEN";
@@ -44,7 +45,7 @@ export function createLinkForOffice(deps: {
   doctor: OfficeLinkOptions["doctor"];
   usage?: OfficeLinkOptions["usage"];
   judge: NonNullable<OfficeLinkOptions["judge"]>;
-  workState: NonNullable<OfficeLinkOptions["workState"]>;
+  workState: NonNullable<OfficeLinkOptions["workState"]> & Pick<WorkState, "waitingOnHumans">;
   log: Logger;
 }): OfficeLink | undefined {
   const { input, ports, protocol, doctor, usage, judge, workState, log } = deps;
@@ -70,6 +71,7 @@ export function createLinkForOffice(deps: {
     actions: team.link.actions,
     judge,
     workState,
+    waiting: () => deps.workState.waitingOnHumans(),
     connected: () => protocol.connected(),
     clock,
     logger: log,

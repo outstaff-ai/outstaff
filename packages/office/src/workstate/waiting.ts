@@ -1,7 +1,7 @@
 import type { WaitingAgent } from "@outstaff/policy";
 import type { WorkstateCore } from "./core.types.js";
 import type { HeardEvent } from "./silenced.types.js";
-import type { HumanThread } from "./waiting.types.js";
+import type { HumanAsk, HumanThread } from "./waiting.types.js";
 
 /** Where the agents waiting on a human are kept, one subject for the office: they must survive a restart. */
 export const WAITING_SUBJECT = "waiting_on_human";
@@ -111,6 +111,13 @@ export function createWaiting(core: Pick<WorkstateCore, "store" | "clock" | "ret
       const t = tickets.get(ticket)?.get(human.toLowerCase());
       return Object.values(t?.asks ?? {})
         .filter((a) => time(a.at) <= time(at))
+        .toSorted((a, b) => time(a.at) - time(b.at));
+    },
+
+    /** Every open ask on the ticket: the human asked (lower case) and the agent's comment, oldest first. */
+    asksOn(ticket: string): HumanAsk[] {
+      return [...(tickets.get(ticket) ?? [])]
+        .flatMap(([human, t]) => Object.values(t.asks).map((a) => ({ ...a, human })))
         .toSorted((a, b) => time(a.at) - time(b.at));
     },
 

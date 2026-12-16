@@ -4,6 +4,7 @@ import { itemSchema, itemSummarySchema, linkRoleSchema, personSchema } from "./e
 import { traceSchema } from "./trace.js";
 import { itemSubjectSchema, itemUrlsSchema, time } from "./fields.js";
 import { healthSchema } from "./health.js";
+import { humanWaitsResultSchema } from "./human-waits.js";
 import {
   periodUsageParamsSchema,
   periodUsageResultSchema,
@@ -39,16 +40,14 @@ const limit = z
   .optional()
   .describe("How many, at most. Default 50.");
 
+const noParams = z.strictObject({}).optional();
+
 /** The longest window `activity` counts: 30 days. */
 export const MAX_WINDOW_SECONDS = 30 * 24 * 3600;
 
 /** What the service can ask the office, and with what. */
 export const requestSchema = z.discriminatedUnion("method", [
-  z.strictObject({
-    id: requestId,
-    method: z.literal("people"),
-    params: z.strictObject({}).optional(),
-  }),
+  z.strictObject({ id: requestId, method: z.literal("people"), params: noParams }),
   z.strictObject({
     id: requestId,
     method: z.literal("events"),
@@ -137,6 +136,7 @@ export const requestSchema = z.discriminatedUnion("method", [
     method: z.literal("act"),
     params: actParamsSchema,
   }),
+  z.strictObject({ id: requestId, method: z.literal("waiting_on_humans"), params: noParams }),
   z.strictObject({ id: requestId, method: z.literal("usage"), params: usageParamsSchema }),
   z.strictObject({
     id: requestId,
@@ -202,6 +202,7 @@ const results = {
   }),
   act: actResultSchema,
   health: healthSchema,
+  waiting_on_humans: humanWaitsResultSchema,
   usage: usageResultSchema,
   ticket_usage: ticketUsageResultSchema,
   period_usage: periodUsageResultSchema,
@@ -219,6 +220,7 @@ export const responseSchema = z.union([
       results.item,
       results.act,
       results.health,
+      results.waiting_on_humans,
       results.usage,
       results.ticket_usage,
       results.period_usage,
@@ -272,6 +274,7 @@ const payloads = {
     updatedAt: time,
   }),
   health: results.health,
+  waiting_on_humans: results.waiting_on_humans,
   ping: z.strictObject({}),
   pong: z.strictObject({}),
 };
@@ -288,6 +291,7 @@ export const linkMessageSchema = z.discriminatedUnion("type", [
   message("trace", payloads.trace),
   message("item", payloads.item),
   message("health", payloads.health),
+  message("waiting_on_humans", payloads.waiting_on_humans),
   message("ping", payloads.ping),
   message("pong", payloads.pong),
 ]);

@@ -38,6 +38,11 @@ export const LINK_MESSAGE_META: Record<LinkMessageType, LinkMessageMeta> = {
     summary:
       "The doctor checks, as the `health` method gives them. Sent when the welcome comes and whenever a check is added, removed or changes, not when a run only confirms them.",
   },
+  waiting_on_humans: {
+    from: "office",
+    summary:
+      "What waits on a human, as the `waiting_on_humans` method gives it. Sent when the welcome comes and whenever the list changes, not when only its time does.",
+  },
   ping: { from: "both", summary: "Checks that the other side is there; answer with `pong`." },
   pong: { from: "both", summary: "Answers `ping`." },
 };
@@ -60,6 +65,8 @@ export const LINK_METHOD_META: Record<LinkMethod, string> = {
     "One ticket's tokens and API-equivalent cost: its own runs (the runs of every work item whose subject or references name it) by person, model and kind of round, and its total with its sub-tickets rolled up, as the tracker says which they are.",
   period_usage:
     "Tokens, API-equivalent cost and working time of agent runs in a period, in a time zone, as totals and grouped by any of person, subject, model, day and month. Only time inside runs counts: queued, waiting and blocked time counts nowhere. A run that crosses the period's edges, or a day or month boundary in `tz`, is split there: its time where it fell, and its tokens and cost in proportion to its time on each side. Tokens and cost are zero when the team does not track usage (`usage.track_cost`).",
+  waiting_on_humans:
+    "What waits on a human, oldest first, derived from the tickets and pull requests rather than from work items, since an agent's hand-back for review leaves its item done: each ticket in review (to `merge` when every open pull request of it is approved and agents do not merge them, else to `review`), each open pull request of an agent without a ticket, not a draft and with no request for changes standing, and each blocked ticket that waits on a human's `answer` (it is with a human, the PM escalated its question to one, or its agent asked one on it since it was blocked). Each entry names the ticket and pull requests with their links, the agent, who it waits on and since when.",
   health:
     "The doctor checks: the ones the office runs at start, every day at `office.doctor.daily_at`, on demand and, while one fails or warns, every `office.doctor.retry_minutes`, and the ones each agent reports when it starts. A failing check stays failing until a later run passes.",
 };

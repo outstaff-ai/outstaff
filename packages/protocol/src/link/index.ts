@@ -10,6 +10,7 @@ export {
 
 export { itemSubjectSchema } from "./fields.js";
 export { healthCheckSchema, healthSchema } from "./health.js";
+export { HUMAN_WAIT_KINDS, humanWaitSchema } from "./human-waits.js";
 export { LINK_MESSAGE_META, LINK_METHOD_META } from "./meta.js";
 export { traceSchema } from "./trace.js";
 export { MAX_PERIOD_DAYS, PERIOD_GROUPS } from "./usage.js";

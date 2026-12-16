@@ -325,6 +325,37 @@ describe("the office link messages", () => {
           updatedAt: "2026-10-05T09:05:00.000Z",
         },
       },
+      {
+        type: "waiting_on_humans",
+        payload: {
+          at: "2026-10-05T10:00:00.000Z",
+          waits: [
+            {
+              waitsFor: "merge",
+              ticket: {
+                key: "ACME-7",
+                title: "Checkout",
+                status: "review",
+                url: "https://t/ACME-7",
+              },
+              prs: [{ ref: "github.com/acme/app#12", title: "feat: checkout", approved: true }],
+              agent: "sam",
+              humans: [{ id: "u-dana", name: "Dana" }],
+              since: "2026-10-04T09:00:00.000Z",
+            },
+            {
+              waitsFor: "answer",
+              ticket: null,
+              prs: [],
+              agent: null,
+              humans: [],
+              since: "2026-10-04T10:00:00.000Z",
+              question: "https://t/c/1",
+            },
+          ],
+        },
+      },
+      { type: "request", payload: { id: "w1", method: "waiting_on_humans" } },
       { type: "ping", payload: {} },
       { type: "pong", payload: {} },
     ] as LinkMessage[];

@@ -8,6 +8,7 @@ import { ITEM_EVENTS_SUBJECT } from "#/pipeline/live/wake.js";
 import { presentHealth } from "#/doctor/index.js";
 import { createOfficeLink } from "#/link/client.js";
 import type { OfficeLink, OfficeLinkOptions } from "#/link/link.types.js";
+import type { HumanWait, TicketRecord } from "#/workstate/index.js";
 import { FakeService, until } from "./service.js";
 import { record, trace } from "./support.js";
 
@@ -272,6 +273,83 @@ describe("the office link", () => {
     clock.advance(1000);
     await until(() => dash.of("health").length === 2);
     expect(dash.of("health")[1]!.payload.summary).toEqual({ ok: 1, warn: 0, fail: 0 });
+  });
+
+  it("answers what waits on a human, and notifies the list when it changes, not its time", async () => {
+    const ticket = {
+      key: "ACME-7",
+      title: "Checkout",
+      labels: [],
+      status: "review",
+      updatedAt: "x",
+    };
+
+    const pr = {
+      subject: "github.com/acme-example/shop#12",
+      ref: { repo: { host: "github.com", owner: "acme-example", name: "shop" }, number: 12 },
+      title: "feat: checkout",
+      approved: true,
+    };
+
+    let waits: HumanWait[] = [
+      {
+        waitsFor: "merge",
+        ticket: ticket as TicketRecord,
+        prs: [pr],
+        agent: "sam",
+        humans: ["u-dana"],
+        since: "2026-10-04T09:00:00.000Z",
+      },
+    ];
+
+    start({ waiting: () => waits });
+    await connected();
+    await until(() => dash.of("waiting_on_humans").length === 1);
+    const expected = {
+      at: "2026-10-05T10:00:00.000Z",
+      waits: [
+        {
+          waitsFor: "merge",
+          ticket: {
+            key: "ACME-7",
+            title: "Checkout",
+            status: "review",
+            url: "https://tracker.acme.example/issue/ACME-7",
+          },
+          prs: [
+            {
+              ref: "github.com/acme-example/shop#12",
+              title: "feat: checkout",
+              url: "https://github.com/acme-example/shop/pull/12",
+              approved: true,
+            },
+          ],
+          agent: "sam",
+          humans: [{ id: "u-dana", name: null }],
+          since: "2026-10-04T09:00:00.000Z",
+        },
+      ],
+    };
+
+    expect(dash.of("waiting_on_humans")[0]!.payload).toEqual(expected);
+    expect(await dash.request({ method: "waiting_on_humans" })).toMatchObject({ result: expected });
+
+    clock.advance(1000);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(dash.of("waiting_on_humans")).toHaveLength(1);
+
+    waits = [];
+    clock.advance(1000);
+    await until(() => dash.of("waiting_on_humans").length === 2);
+    expect(dash.of("waiting_on_humans")[1]!.payload.waits).toEqual([]);
+  });
+
+  it("answers an empty list without a work state", async () => {
+    start();
+    await connected();
+    expect(await dash.request({ method: "waiting_on_humans" })).toMatchObject({
+      result: { waits: [] },
+    });
   });
 
   it("forbids act unless the team file allows actions", async () => {

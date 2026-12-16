@@ -26,7 +26,12 @@ const ticket = (status: string, key = "ACME-1") =>
 const pr = (state: string, ticketKey: string | undefined = "ACME-1") =>
   store.upsertSubject("pr", PR, { state, ...(ticketKey ? { ticket: ticketKey } : {}) });
 
-async function blocked(kind: string, subject: { type: string; ref: string }, person = "sam") {
+async function blocked(
+  kind: string,
+  subject: { type: string; ref: string },
+  person = "sam",
+  status: "blocked" | "waiting" = "blocked",
+) {
   const item = await store.enqueue({
     person,
     kind,
@@ -35,7 +40,7 @@ async function blocked(kind: string, subject: { type: string; ref: string }, per
     subject,
   });
 
-  return store.updateItem(item.id, { status: "blocked" });
+  return store.updateItem(item.id, { status });
 }
 
 const statusOf = async (item: WorkItem) => (await store.getItem(item.id))?.status;
@@ -164,5 +169,35 @@ describe("closeMootBlocked", () => {
     ]);
 
     expect(await statusOf(b)).toBe("blocked");
+  });
+
+  it("closes waiting items with `status: waiting`, leaving blocked ones to the default", async () => {
+    await ticket("review");
+    await pr("merged");
+    const waiting = await blocked("review_feedback", ON_PR, "sam", "waiting");
+    const stuck = await blocked("ci_failed", ON_PR);
+    const open = await blocked(
+      "review_feedback",
+      { type: "ticket", ref: "ACME-1" },
+      "sam",
+      "waiting",
+    );
+
+    const closed = await closeMootBlocked(
+      { store, logger },
+      { status: "waiting", found: "The board sweep found it." },
+    );
+
+    expect(closed).toEqual([waiting.id]);
+    expect(await statusOf(waiting)).toBe("canceled");
+    expect(await journal(waiting)).toEqual([
+      `Closed: pull request ${PR} was merged, so this waiting work is moot. The board sweep found it.`,
+    ]);
+
+    expect(await statusOf(stuck)).toBe("blocked");
+    expect(await statusOf(open)).toBe("waiting");
+    expect(lines).toContain(
+      `closed waiting work item ${waiting.id} for sam: pull request ${PR} was merged`,
+    );
   });
 });

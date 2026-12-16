@@ -137,6 +137,7 @@ export function toPrRecord(
     ...(facts.files ? { files: facts.files } : {}),
     ...(facts.ticket ? { ticket: facts.ticket } : {}),
     ...carried(prev),
+    changedAt: pr.updatedAt,
     updatedAt: now,
   };
 }
