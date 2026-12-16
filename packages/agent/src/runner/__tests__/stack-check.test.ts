@@ -85,7 +85,11 @@ describe("the stack check", () => {
     ]);
 
     // Only the open blocker is asked about, and only once.
-    expect(prs.asked).toEqual([{ state: "open", ticket: "ACME-2", limit: 20 }]);
+    expect(prs.asked).toEqual([
+      { state: "open", ticket: "ACME-1", limit: 1 },
+      { state: "open", ticket: "ACME-2", limit: 20 },
+    ]);
+
     expect(await check.check("blocked")).toBeUndefined();
   });
 
@@ -113,6 +117,13 @@ describe("the stack check", () => {
     );
 
     expect(await createStackCheck(offer(), issue(), prs).check("blocked")).toBeUndefined();
+  });
+
+  it("takes it from a ticket that has a pull request of its own: it stacked already, so its block is something else", async () => {
+    const both = office([pr("ACME-2", 12), pr("ACME-1", 13)]);
+    expect(
+      await createStackCheck(offer(), await tracker("review"), both).check("blocked"),
+    ).toBeUndefined();
   });
 
   it("checks only a blocked hand-back of the agent's own ticket work", async () => {

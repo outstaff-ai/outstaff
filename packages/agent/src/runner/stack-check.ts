@@ -43,7 +43,8 @@ async function inReview(office: PrLister, blockers: LinkedIssue[]): Promise<stri
 
 /**
  * The round's check that a block on code is a stack (decision 0044): a `blocked` hand-back of the agent's own ticket
- * work is refused once when the ticket has open blockers and each has a pull request open for review, not a draft. A
+ * work is refused once when the ticket has no open pull request of its own yet, and has open blockers that each have a
+ * pull request open for review, not a draft. A
  * ticket or pull request list the agent cannot read never stops the hand-back.
  */
 export function createStackCheck(
@@ -55,7 +56,13 @@ export function createStackCheck(
   const key = ownTicket(offer);
   let refused = false;
 
+  // A ticket with a pull request of its own stacked already: its block is something else.
   const waitsOnReview = async (ticket: string) => {
+    const own = await office!.prList({ state: "open", ticket, limit: 1 });
+    if (own.prs.length > 0) {
+      return undefined;
+    }
+
     const issue = await tracker!.getIssue(ticket);
     const open = (issue.blockedBy ?? []).filter((b) => !CLOSED.has(b.status.canonical ?? ""));
     return open.length > 0 ? inReview(office!, open) : undefined;

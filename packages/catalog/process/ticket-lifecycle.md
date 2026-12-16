@@ -53,7 +53,7 @@ Splitting your own ticket into sub-tickets for its pull requests is different: f
 
 ## A ticket must be executable when it is filed
 
-File a ticket only for work that can start now: its prerequisites exist (the code it extends, on the default branch or in an open pull request; the decisions it depends on; the work before it), and it belongs to the current milestone of the roadmap. Everything else stays in the plan, linked to its milestone, until its time comes: the PM files those tickets when the milestone starts. A dependency on a ticket that already exists is a stack on its open pull request, or a link (`--blocked-by`), as in "Rules" above; a piece that depends on work nobody has ticketed yet is not filed. A follow-up whose first steps can start now is filed with no blocker: when only a later step waits, say so in its description, or split that step out as its own ticket.
+File a ticket only for work that can start now: its prerequisites exist (the code it extends, on the default branch, in an open pull request, or in a ticket already filed that it is blocked by; the decisions it depends on; the work before it), and it belongs to the current milestone of the roadmap. Everything else stays in the plan, linked to its milestone, until its time comes: the PM files those tickets when the milestone starts. A dependency on a ticket that already exists is a stack on its open pull request, or a link (`--blocked-by`), as in "Rules" above; a piece that depends on work nobody has ticketed yet is not filed. A follow-up whose first steps can start now is filed with no blocker: when only a later step waits, say so in its description, or split that step out as its own ticket.
 
 ## One pull request per ticket
 

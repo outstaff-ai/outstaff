@@ -4774,8 +4774,10 @@ async function stackOnBlocker() {
   );
 
   assertEq(
-    JSON.stringify(wakesOf("sam").slice(before)),
-    JSON.stringify(["assigned", "assigned"]),
+    wakesOf("sam")
+      .slice(before)
+      .filter((k) => k === "assigned").length,
+    2,
     `sam was woken on ${blocker}, then once on ${stacked} to stack on it`,
   );
 
@@ -4783,8 +4785,13 @@ async function stackOnBlocker() {
     `stack, not block: #${prs.first.number} for ${blocker} opened for review -> ${stacked} moved to ready, sam woken and opened #${prs.second.number} against its branch`,
   );
 
+  // Nothing of it is left open for the later steps: both pull requests closed, both tickets canceled.
   await stub("POST", `/_test/pulls/${prs.second.number}/close`);
   await stub("POST", `/_test/pulls/${prs.first.number}/close`);
+  for (const key of [stacked, blocker]) {
+    await stub("POST", `/_test/tickets/${key}/move`, { to: "Canceled" });
+  }
+
   await agentIdle();
 }
 

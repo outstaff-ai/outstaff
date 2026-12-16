@@ -8,7 +8,7 @@ An initiative is a milestone, or a parent ticket with its sub-tickets; a ticket 
 
 When a ticket of an approved initiative may start, start it. You do not ask first: a trusted human already approved its initiative.
 
-1. Read each ticket listed (`ost ticket show <ticket>`): it is still in the backlog, its milestone is active or its parent out of the backlog (`ost milestone show <id>`), and no ticket that blocks it is open. A ticket that only waits on other tickets belongs in blocked: link its blockers (`ost ticket link <ticket> --blocked-by <key>`) and move it there.
+1. Read each ticket listed (`ost ticket show <ticket>`): it is still in the backlog, its milestone is active or its parent out of the backlog (`ost milestone show <id>`), and no ticket that blocks it is open. A ticket that only waits on other tickets belongs in blocked: link its blockers (`ost ticket link <ticket> --blocked-by <key>`) and move it there. Once their code is in pull requests open for review, its agent is woken to stack on them (`process/ticket-lifecycle.md`, "Rules").
 2. Start as many as the idle agents can take, the first listed first: assign each by role (`ost ticket assign <ticket> role:<role>`, `references/team.md`, "Who owns what") unless an agent already holds it, and move it to ready (`ost ticket move <ticket> ready`). The office wakes its agent.
 3. Tell a trusted human afterwards, in one comment on the first ticket you started that mentions them: what you started, for whom, and why now, one line per ticket. Do not ask for a "go".
 4. Hand back `done`, with one journal line per ticket you started.
