@@ -83,6 +83,20 @@ export const chatOriginSchema = z.strictObject({
     ),
 });
 
+export const recipientSchema = z.strictObject({
+  name: z
+    .string()
+    .min(1)
+    .max(200)
+    .describe("Their display name in the team file, else as the chat or the tracker gives it."),
+  handles: z
+    .array(z.string().min(1).max(200))
+    .max(10)
+    .describe(
+      "The other names they go by: their code host and tracker handles from the team file, and their chat name.",
+    ),
+});
+
 export const workItemSchema = z.strictObject({
   id: z.string().min(1),
   kind: z
@@ -112,4 +126,9 @@ export const workItemSchema = z.strictObject({
   origin: chatOriginSchema
     .optional()
     .describe("Where the request came from, for items started by a chat message."),
+  recipient: recipientSchema
+    .optional()
+    .describe(
+      "The trusted human the round's hand-back goes to in chat, when the office knows who: the requester of the chat thread the item came from, else of its ticket (the team's fallback requester without one; nobody when `policies.notify_handoff` is off). Not for a round whose hand-back tells no human: a peer's review, a chat session, or a round on no ticket of the requester's. `ost handback` refuses, once, a message that names them.",
+    ),
 });

@@ -13,6 +13,7 @@ import { producedTracker } from "./item-produced.js";
 import { createLessons } from "#/notes/lesson.js";
 import { createTicketCheck } from "./still-blocked.js";
 import { allChecks, createStackCheck } from "./stack-check.js";
+import { createRecipientCheck } from "./recipient-check.js";
 import type { Lessons } from "#/notes/types.js";
 import type { NotesReport, OfficeClient } from "#/verbs/office.types.js";
 
@@ -171,6 +172,7 @@ export function itemEnv(
         createTicketCheck(offer, baseTracker, moved, log),
         createStackCheck(offer, baseTracker, opts.env.office, log),
       ),
+      recipient: createRecipientCheck(offer.workItem.recipient, id, log),
     },
     round: roundOf(offer),
   };

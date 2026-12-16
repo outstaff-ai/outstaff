@@ -93,6 +93,20 @@ function journalLines(journal: JournalLine[]): string[] {
   ];
 }
 
+/** Who reads the hand-back in chat, when the office knows: the agent writes to them as "you", never by name. */
+function recipientLines({ recipient }: OfferedWorkItem): string[] {
+  if (!recipient) {
+    return [];
+  }
+
+  const { name, handles } = recipient;
+  const first = name.trim().split(/\s+/u)[0];
+  return [
+    "",
+    `${name} reads your hand-back in chat: your \`ost handback\` message, and your last message. Write both to them as "you", never by their name or handle (${[name, ...handles].join(", ")}): "it is ready for you to merge", not "it needs ${first} to merge". \`ost handback\` refuses a message that names them, once.`,
+  ];
+}
+
 function sessionLine(opts: WorkPromptOptions): string {
   if (opts.restarted) {
     return "Your earlier session on this item could not be resumed, so this is a new one. The journal above is what you recorded before; nothing else carried over. Check the worktree, the pull request and the other state above before you carry on.";
@@ -125,6 +139,7 @@ export function buildWorkPrompt(offer: Offer, opts: WorkPromptOptions): string {
     ...journalLines(context.journal),
     ...notesLines(opts.notes, doc),
     ...originLines(item, opts, doc),
+    ...recipientLines(item),
     ...repoLines(item.kind, opts.repos, opts.heads),
     ...workspaceLines(offer, opts, doc),
     "",

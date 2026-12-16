@@ -14,7 +14,7 @@ export {
 
 export { createStatusMap } from "./status-map.js";
 export { conditionSchema } from "./condition-schema.js";
-export { workflowOptions } from "./options.js";
+export { fallbackRequester, workflowOptions } from "./options.js";
 export {
   checkCondition,
   createEvaluationContext,

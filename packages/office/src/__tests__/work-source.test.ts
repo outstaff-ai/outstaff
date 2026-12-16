@@ -344,6 +344,75 @@ describe("work source: the status of the item's ticket", () => {
     expect(offered.filter((w) => w.assignedToYou).map((w) => w.title)).toEqual(["ACME-3"]);
     expect(offered.find((w) => w.title === "ACME-3")).toMatchObject({ assignedToYou: true });
   });
+
+  it("offers the human the hand-back goes to: the chat thread's requester, else the ticket's, never for a peer's review nor without a ticket", async () => {
+    const humans = [
+      { name: "Jordan Lee", identities: { tracker: "jordan", vcs: "jlee", chat: "U1" } },
+      { name: "Ada Admin", identities: { tracker: "ada" } },
+    ];
+
+    const withHumans = { ...team, humans };
+    const scheduler = createScheduler({ store, team: withHumans, clock });
+    const source = schedulerWorkSource({ scheduler, store, team: withHumans });
+    await store.upsertSubject("ticket", "ACME-1", { key: "ACME-1", requester: "ada" });
+    const asked = await scheduler.enqueue({
+      person: "sam",
+      kind: "assigned",
+      title: "chat",
+      trigger: "human",
+      subject: { type: "ticket", ref: "ACME-1" },
+    });
+
+    await store.upsertSubject("chat_origin", asked.id, {
+      channel: "C1",
+      thread: "1.0",
+      requester: { id: "U1", name: "jordan.lee" },
+      direct: false,
+      participant: true,
+      claimed: [],
+    });
+
+    for (const [title, kind] of [
+      ["ticket", "assigned"],
+      ["review", "review"],
+    ]) {
+      await scheduler.enqueue({
+        person: "sam",
+        kind: kind!,
+        title: title!,
+        trigger: "human",
+        subject: { type: "ticket", ref: "ACME-1" },
+      });
+    }
+
+    await store.upsertSubject("ticket", "ACME-2", { key: "ACME-2" });
+    for (const [title, ref] of [
+      ["fallback", "ACME-2"],
+      ["no ticket", undefined],
+    ]) {
+      await scheduler.enqueue({
+        person: "sam",
+        kind: "assigned",
+        title: title!,
+        trigger: "human",
+        ...(ref ? { subject: { type: "ticket", ref } } : {}),
+      });
+    }
+
+    const offered = [];
+    for (let o = await source.next("sam"); o; o = await source.next("sam")) {
+      offered.push(o.workItem);
+      await source.handBack("sam", o.workItem.id, { summary: "ok", links: [], status: "silent" });
+    }
+
+    expect(Object.fromEntries(offered.map((w) => [w.title, w.recipient]))).toEqual({
+      chat: { name: "Jordan Lee", handles: ["jlee", "jordan", "jordan.lee"] },
+      ticket: { name: "Ada Admin", handles: ["ada"] },
+      review: undefined,
+      fallback: { name: "Jordan Lee", handles: ["jlee", "jordan"] },
+      "no ticket": undefined,
+    });
+  });
 });
 
 describe("work source: the lesson check of a round with something to learn from", () => {

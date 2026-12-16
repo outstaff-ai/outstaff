@@ -67,7 +67,7 @@ describe("the PM waiting on the human's word on a design ticket", () => {
         tool: "handback",
         input: {
           status: "blocked",
-          message: "SHOP-60 needs ada-admin to confirm the design on SHOP-61.",
+          message: "SHOP-60 needs you to confirm the design on SHOP-61.",
         },
       },
     ]);
