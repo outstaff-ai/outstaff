@@ -12,6 +12,24 @@ export const openedForReview = (rec: PrRecord, prev: PrRecord | undefined): bool
   rec.ticket !== undefined &&
   (!prev || !isOpen(prev) || prev.draft || prev.ticket !== rec.ticket);
 
+/**
+ * A part of one agent's split: the ticket and its blocker are sub-tickets of one parent, held by the agent the ticket
+ * is assigned to. That agent orders its parts itself and stacks a part on another's code with no link, so a link
+ * between them is for an outcome a branch cannot hold (a deploy, a decision): its pull request starts nothing.
+ */
+export function splitOfOneAgent(
+  core: WorkstateCore,
+  rec: TicketRecord,
+  blocker: TicketRecord,
+): boolean {
+  if (!rec.parent || rec.parent !== blocker.parent) {
+    return false;
+  }
+
+  const holder = core.tickets.get(rec.parent)?.assignee;
+  return holder?.kind === "agent" && holder.id === rec.assignee?.id;
+}
+
 /** The team's own: a pull request by one of its agents or trusted humans. A stranger's starts nothing. */
 function byTeam(core: WorkstateCore, pr: PrRecord): boolean {
   const login = pr.author.login.toLowerCase();

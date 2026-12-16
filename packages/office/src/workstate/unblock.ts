@@ -4,7 +4,7 @@ import { createBlockNudges } from "./block-nudges.js";
 import type { BlockNudges } from "./block-nudges.types.js";
 import { isTerminal } from "./derive.js";
 import { openBlockers } from "./blocked.js";
-import { openedForReview, stackOf } from "./stack.js";
+import { openedForReview, splitOfOneAgent, stackOf } from "./stack.js";
 import { recordSynthetic, WORKSTATE_ACTOR } from "./synthetic.js";
 import type { PrRecord, TicketRecord } from "./types.js";
 
@@ -137,7 +137,8 @@ export function createUnblock(core: WorkstateCore, ticketOps: TicketOps): Unbloc
    */
   const stackOn = async (ctx: RefreshCtx, key: string, blocker: TicketRecord, pr: PrRecord) => {
     await refreshTicket(key);
-    const stack = stackOf(core, tickets.get(key));
+    const rec = tickets.get(key);
+    const stack = rec && !splitOfOneAgent(core, rec, blocker) ? stackOf(core, rec) : undefined;
     if (!stack) {
       return;
     }

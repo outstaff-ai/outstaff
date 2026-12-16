@@ -185,6 +185,25 @@ describe("work state: a blocker's pull request open for review lets the ticket i
     expect(unblocked()).toMatchObject([{ ticket: blocked, blocker }]);
   });
 
+  it("raises nothing between parts of one agent's split: that agent stacks them itself, and a link is for an outcome", async () => {
+    const agent = await tracker.seed.member({ name: "Sam", username: "sam", kind: "agent" });
+    const mira = await tracker.seed.member({ name: "Mira", username: "mira", kind: "agent" });
+    const parent = await ticket("Fonts", "active");
+    await tracker.assign(parent, agent.id);
+    const { blocker, blocked } = await pair();
+    const other = await ticket("Size the font", "blocked");
+    await tracker.link(blocker, other, "blocks");
+    for (const key of [blocker, blocked, other]) {
+      await tracker.setParent!(key, parent);
+    }
+
+    await tracker.assign(blocked, agent.id);
+    await tracker.assign(other, mira.id);
+    await apply({ type: "ticket.moved", subject: { ticket: parent }, data: {} });
+    await opened(blocker);
+    expect(unblocked().map((e) => e.ticket)).toEqual([other]);
+  });
+
   it("raises nothing without a tracker", async () => {
     await ws.stop();
     await build(false);
