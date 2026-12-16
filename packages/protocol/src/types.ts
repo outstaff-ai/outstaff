@@ -5,6 +5,7 @@ import type {
   chatOriginSchema,
   journalEntrySchema,
   linkSchema,
+  recipientSchema,
   refSchema,
   workItemSchema,
 } from "./schemas/common.js";
@@ -92,6 +93,7 @@ export type TicketUsage = z.infer<typeof ticketUsageSchema>;
 export type MemberUsage = z.infer<typeof memberUsageSchema>;
 export type QueuedReport = z.infer<typeof queuedReportSchema>;
 export type ChatOrigin = z.infer<typeof chatOriginSchema>;
+export type Recipient = z.infer<typeof recipientSchema>;
 export type ChatFile = z.infer<typeof chatFileSchema>;
 export type Human = z.infer<typeof humanSchema>;
 export type Member = z.infer<typeof memberSchema>;

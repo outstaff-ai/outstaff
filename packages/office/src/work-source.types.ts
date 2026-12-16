@@ -54,7 +54,7 @@ export interface HandBackResult {
 export interface WorkSourceOptions {
   scheduler: Scheduler;
   store: Store;
-  team: Pick<TeamConfig, "people" | "humans"> & Partial<Pick<TeamConfig, "pipeline">>;
+  team: Pick<TeamConfig, "people" | "humans"> & Partial<Pick<TeamConfig, "pipeline" | "policies">>;
   ports?: { tracker?: Tracker; vcs?: Vcs };
 
   /**

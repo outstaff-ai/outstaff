@@ -39,7 +39,7 @@ export async function* askToConfirm(
 
   yield* handBack({
     status: "blocked",
-    message: `${key} needs ada-admin to confirm the design on ${design}.`,
+    message: `${key} needs you to confirm the design on ${design}.`,
   });
 
   return `Asked ada-admin to confirm the design on ${design}.`;

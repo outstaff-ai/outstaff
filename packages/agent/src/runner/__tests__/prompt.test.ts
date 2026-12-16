@@ -734,3 +734,24 @@ describe("buildWorkPrompt backlog", () => {
     expect(prompt).not.toContain("in backlog");
   });
 });
+
+describe("buildWorkPrompt: who reads the hand-back", () => {
+  const to = (recipient?: { name: string; handles: string[] }) => {
+    const o = offer();
+    return { ...o, workItem: { ...o.workItem, ...(recipient ? { recipient } : {}) } };
+  };
+
+  it("names the human the hand-back goes to, and asks to write to them as you", () => {
+    const prompt = buildWorkPrompt(to({ name: "Jordan Lee", handles: ["jlee"] }), {
+      resumed: false,
+    });
+
+    expect(prompt).toContain(
+      'Jordan Lee reads your hand-back in chat: your `ost handback` message, and your last message. Write both to them as "you", never by their name or handle (Jordan Lee, jlee): "it is ready for you to merge", not "it needs Jordan to merge".',
+    );
+  });
+
+  it("says nothing of it when the office does not know who", () => {
+    expect(buildWorkPrompt(to(), { resumed: false })).not.toContain("reads your hand-back");
+  });
+});

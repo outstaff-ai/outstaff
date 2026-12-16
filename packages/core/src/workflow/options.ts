@@ -9,7 +9,7 @@ type Team = Pick<TeamConfig, "workflow" | "humans" | "policies">;
  * The tracker identity of the first listed human who has one (the tracker cannot assign the others), unless
  * `policies.hand_back.fallback` is none.
  */
-function fallbackRequester(team: Team): string | undefined {
+export function fallbackRequester(team: Pick<Team, "humans" | "policies">): string | undefined {
   return policyOn(team.policies, "hand_back.fallback")
     ? team.humans?.find((h) => h.identities.tracker)?.identities.tracker
     : undefined;

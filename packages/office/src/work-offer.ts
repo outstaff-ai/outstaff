@@ -1,6 +1,7 @@
 import type { TeamConfig, Tracker, Vcs } from "@outstaff/core";
 import type { Ref } from "@outstaff/protocol";
 import type { ChatOriginRecord } from "./chat/types.js";
+import { handBackRecipient } from "./office-recipient.js";
 import { publicOrigin, readOrigin } from "./chat/origin.js";
 import { previousConversation } from "./conversation-context.js";
 import { deliverFeedback, readFeedback } from "./work-feedback.js";
@@ -17,6 +18,9 @@ import {
   type WakeContextOptions,
 } from "./wake-context/index.js";
 
+/** What the offer reads of the team: the context limits, and who a hand-back goes to. */
+type OfferTeam = Partial<Pick<TeamConfig, "pipeline" | "humans" | "policies">>;
+
 const sameRef = (a: Ref, b: Ref) => a.type === b.type && a.ref === b.ref;
 
 const unique = (refs: Ref[]) =>
@@ -25,11 +29,20 @@ const unique = (refs: Ref[]) =>
 const linksOf = (subjects: Ref[]) =>
   subjects.flatMap((s) => (s.url ? [{ url: s.url, title: s.title ?? s.ref }] : []));
 
-/** The ticket the item is about, as the work state last saw it: its canonical status, and whether it is the item's agent's. */
-async function ticketOf(
-  store: Store,
-  item: WorkItem,
-): Promise<{ status: string | undefined; assigned: boolean }> {
+/** What the offer says of the ticket the item is about, as the work state last saw it. */
+interface OfferedTicket {
+  key: string | undefined;
+  status: string | undefined;
+
+  /** Whether it is the item's agent's. */
+  assigned: boolean;
+
+  /** The human waiting on the work. */
+  requester: string | undefined;
+}
+
+/** The ticket the item is about, as the work state last saw it: its status, whether it is the agent's, its requester. */
+async function ticketOf(store: Store, item: WorkItem): Promise<OfferedTicket> {
   const key = await itemTicket(store, item);
   const rec = (key ? (await store.getSubject("ticket", key))?.data : undefined) as
     | TicketRecord
@@ -37,16 +50,21 @@ async function ticketOf(
 
   const assignee = rec?.assignee;
   return {
+    key,
     status: rec?.status,
     assigned: assignee?.kind === "agent" && assignee.id === item.person,
+    requester: rec?.requester,
   };
 }
 
 function offeredItem(
   item: WorkItem,
   origin: ChatOriginRecord | undefined,
-  { status: ticketStatus, assigned }: { status: string | undefined; assigned: boolean },
+  ticket: OfferedTicket,
+  team: OfferTeam,
 ): Offer["workItem"] {
+  const { status: ticketStatus, assigned } = ticket;
+  const recipient = handBackRecipient(team, item.kind, origin, ticket);
   return {
     id: item.id,
     kind: item.kind,
@@ -58,6 +76,7 @@ function offeredItem(
     ...(ticketStatus ? { ticketStatus } : {}),
     ...(assigned ? { assignedToYou: true as const } : {}),
     ...(origin ? { origin: publicOrigin(origin) } : {}),
+    ...(recipient ? { recipient } : {}),
   };
 }
 
@@ -69,15 +88,16 @@ export function offerBuilder(
   store: Store,
   ports?: { tracker?: Tracker; vcs?: Vcs },
   opts: Omit<WakeContextOptions, "limits"> & {
-    team?: Pick<TeamConfig, "pipeline">;
+    team?: OfferTeam;
     prs?: ContextReaders["prs"];
     lastWorker?: ContextReaders["lastWorker"];
   } = {},
 ) {
   const { subjectsOf } = itemRefs(store, ports);
+  const team = opts.team ?? {};
   const wakeOf = wakeContextOf(
     { store, tracker: ports?.tracker, vcs: ports?.vcs, prs: opts.prs, lastWorker: opts.lastWorker },
-    { ...opts, limits: contextLimits(opts.team ?? {}) },
+    { ...opts, limits: contextLimits(team) },
   );
 
   // A chat session answering in the thread of running work sees that work: its ticket, pull request and journal.
@@ -116,7 +136,7 @@ export function offerBuilder(
     return {
       ...(item.sessionId ? { sessionId: item.sessionId } : {}),
       ...(interrupted ? { interrupted } : {}),
-      workItem: offeredItem(item, origin, ticket),
+      workItem: offeredItem(item, origin, ticket, team),
       context: {
         journal,
         subjects,

@@ -64,6 +64,14 @@ export interface HandBackTarget {
 
   /** The round's check that a ticket it resumes after a block is not left blocked on a human; it may refuse once. */
   ticket: TicketCheck;
+
+  /** The round's check that the message speaks to the human it goes to, never naming them; it may refuse once. */
+  recipient: RecipientCheck;
+}
+
+/** At `ost handback`: the refusal to give, once, or undefined to take the hand-back with this message. */
+export interface RecipientCheck {
+  check(message: string | undefined): string | undefined;
 }
 
 /** At `ost handback`: the refusal to give, once, or undefined to take the hand-back with this status. */

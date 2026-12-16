@@ -1,12 +1,18 @@
-import type { Feedback } from "@outstaff/protocol";
+import type { Feedback, Recipient } from "@outstaff/protocol";
 import { fakeEnv } from "@outstaff/testing.agent";
 import { describe, expect, it } from "vitest";
 import { createLessons } from "#/notes/index.js";
+import { createRecipientCheck } from "#/runner/recipient-check.js";
 import { findVerb, runVerb } from "#/verbs/index.js";
 import type { DeclaredHandBack, HandBackWords, TicketCheck } from "#/verbs/types.js";
 
 /** An item of the given kind with the round's feedback, and the statuses its agent stated. */
-function item(kind: string | undefined, feedback: Feedback[] = [], ticket?: TicketCheck) {
+function item(
+  kind: string | undefined,
+  feedback: Feedback[] = [],
+  ticket?: TicketCheck,
+  recipient?: Recipient,
+) {
   const said: DeclaredHandBack[] = [];
   const messages: (string | undefined)[] = [];
   const afterMerges: (string | undefined)[] = [];
@@ -18,7 +24,12 @@ function item(kind: string | undefined, feedback: Feedback[] = [], ticket?: Tick
   };
 
   const lessons = createLessons(kind, feedback);
-  const checks = { lessons, ticket: ticket ?? { check: async () => undefined } };
+  const checks = {
+    lessons,
+    ticket: ticket ?? { check: async () => undefined },
+    recipient: createRecipientCheck(recipient, "w1"),
+  };
+
   const withItem = kind ? { ...env, handBack: { kind, declare, ...checks } } : env;
   const run = (
     status: string,
@@ -259,6 +270,42 @@ describe("ost handback", () => {
       await i.run("silent", undefined, { nothingToKeep: true });
       expect(i.said).toEqual(["silent"]);
       expect(t.seen).toEqual(["silent", "silent"]);
+    });
+  });
+
+  describe("the recipient check", () => {
+    const jordan: Recipient = { name: "Jordan Lee", handles: ["jlee"] };
+    const named = "acme-app#213 is approved, and it needs Jordan to merge it for ACME-222.";
+
+    it("refuses a message that names its recipient once, with the words, then takes it", async () => {
+      const i = item("assigned", [], undefined, jordan);
+      await expect(i.run("done", named)).rejects.toThrow(
+        /names "Jordan", and it goes to Jordan Lee in chat\. Write it to them as "you"/,
+      );
+
+      expect(i.said).toEqual([]);
+      await i.run("done", named);
+      expect(i.said).toEqual(["done"]);
+    });
+
+    it("takes the same message written to them as you", async () => {
+      const i = item("assigned", [], undefined, jordan);
+      await i.run("done", "acme-app#213 is approved, and it is ready for you to merge.");
+      expect(i.said).toEqual(["done"]);
+    });
+
+    it("asks for the lesson first, and checks the message on the next hand-back", async () => {
+      const i = item("assigned", [review], undefined, jordan);
+      await expect(i.run("done", named)).rejects.toThrow(/ost note add/);
+      await expect(i.run("done", named, { nothingToKeep: true })).rejects.toThrow(/"Jordan"/);
+      await i.run("done", named, { nothingToKeep: true });
+      expect(i.said).toEqual(["done"]);
+    });
+
+    it("checks nothing without a recipient", async () => {
+      const i = item("assigned");
+      await i.run("done", named);
+      expect(i.said).toEqual(["done"]);
     });
   });
 });
