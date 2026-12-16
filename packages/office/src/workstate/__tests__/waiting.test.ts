@@ -20,11 +20,13 @@ describe("agents waiting on a human in the work state", () => {
   let clock: ManualClock;
   let store: Store;
   let ws: WorkState;
+  let tracker: ReturnType<typeof createFakeTracker>;
 
   const build = async () => {
+    tracker = createFakeTracker();
     ws = await createWorkState({
       store,
-      ports: { vcs: createFakeVcs({ now: clock.now }), tracker: createFakeTracker() },
+      ports: { vcs: createFakeVcs({ now: clock.now }), tracker },
       team: teamConfig(),
       clock,
       logger: silent,
@@ -125,6 +127,41 @@ describe("agents waiting on a human in the work state", () => {
     expect(waiting()).toEqual(["sam", "noor"]);
     await said(ADA);
     expect(waiting()).toEqual([]);
+  });
+
+  it("lists a blocked ticket whose agent asked a human as waiting on their answer", async () => {
+    const { key } = await tracker.createIssue({
+      title: "Pick a layout",
+      body: "",
+      status: "blocked",
+    });
+
+    await ws.apply(
+      {
+        type: "ticket.moved",
+        actor: { kind: "agent", id: "sam" },
+        subject: { ticket: key },
+        data: {},
+      },
+      { source: "tracker", externalId: "m1", trusted: true },
+    );
+
+    expect(ws.waitingOnHumans()).toEqual([]);
+    const at = await asks(SAM, { url: "https://tracker.acme.example/c/9" }, key);
+    await asks(NOOR, {}, key);
+    expect(ws.waitingOnHumans()).toMatchObject([
+      {
+        waitsFor: "answer",
+        ticket: { key },
+        agent: "sam",
+        humans: ["ada.admin"],
+        since: at,
+        question: undefined,
+      },
+    ]);
+
+    await said(ADA, {}, key);
+    expect(ws.waitingOnHumans()).toEqual([]);
   });
 
   it("leaves out an act's note, an untrusted human's comment, other events and comments with no ticket", async () => {

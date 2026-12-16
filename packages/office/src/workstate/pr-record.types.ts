@@ -3,6 +3,12 @@ import type { MergeChecks } from "./merge-checks.types.js";
 import type { AgentReviewRecord } from "./review-rounds.types.js";
 import type { CiState } from "./types.js";
 
+/** Since when an open pull request waits on a human, and for what (see `handedOf`). */
+export interface PrHanded {
+  state: "review" | "merge";
+  at: string;
+}
+
 export interface PrRecord {
   ref: PrRef;
   title: string;
@@ -51,5 +57,8 @@ export interface PrRecord {
    * not refreshed again until an event names it or the host lists it again.
    */
   goneAt?: string;
+
+  /** Since when it waits on a human to review or merge it; absent while it is a draft, closed or back with its agent. */
+  handed?: PrHanded;
   updatedAt: string;
 }

@@ -2,6 +2,7 @@ import type { PrVerdict, PullRequest, Vcs } from "@outstaff/core";
 import type { PrFacts, PrLive } from "./core.types.js";
 import type { AgentReview, AgentReviewRecord } from "./review-rounds.types.js";
 import { ciOf } from "./derive.js";
+import { handedOf } from "./handed.js";
 import type { PrRecord } from "./types.js";
 
 /**
@@ -107,12 +108,19 @@ const carried = (prev: PrRecord | undefined) => ({
   ...(prev?.afterMerge ? { afterMerge: prev.afterMerge } : {}),
 });
 
+/** Since when it waits on a human, from the previous record while that holds (see `handedOf`). */
+function handed(pr: PullRequest, reviewed: Pick<PrRecord, "verdicts">, prev: PrRecord | undefined) {
+  const at = handedOf(pr, reviewed, prev?.handed);
+  return at ? { handed: at } : {};
+}
+
 export function toPrRecord(
   pr: PullRequest,
   prev: PrRecord | undefined,
   facts: PrFacts,
   now: string,
 ): PrRecord {
+  const reviewed = reviews(prev, facts);
   return {
     ref: { repo: pr.repo, number: pr.number },
     title: pr.title,
@@ -133,10 +141,11 @@ export function toPrRecord(
     checks: facts.checks,
     ci: ciOf(facts.checks),
     unresolvedThreads: facts.unresolved,
-    ...reviews(prev, facts),
+    ...reviewed,
     ...(facts.files ? { files: facts.files } : {}),
     ...(facts.ticket ? { ticket: facts.ticket } : {}),
     ...carried(prev),
+    ...handed(pr, reviewed, prev),
     updatedAt: now,
   };
 }

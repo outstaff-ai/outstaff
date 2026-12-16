@@ -95,7 +95,7 @@ describe("office link wiring", () => {
         protocol,
         doctor: { run: async () => {}, health: async () => ({}) as never },
         judge: async () => {},
-        workState: { ticket: () => undefined },
+        workState: { ticket: () => undefined, waitingOnHumans: () => [] },
         log: { debug() {}, info() {}, warn() {}, error() {} } as never,
       });
 

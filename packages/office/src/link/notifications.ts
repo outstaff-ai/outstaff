@@ -4,6 +4,7 @@ import type { Notifier, OfficeLinkOptions, TraceCursor } from "./link.types.js";
 import { peopleSnapshot } from "./people.js";
 import { present } from "./present.js";
 import { itemUrls } from "./urls.js";
+import { waitingOnHumans } from "./human-waits.js";
 
 const BATCH = 100;
 
@@ -16,6 +17,7 @@ export function createNotifier(opts: OfficeLinkOptions, send: (m: LinkMessage) =
   const { store, clock } = opts;
   let people: string | undefined;
   let health: string | undefined;
+  let waits: string | undefined;
   let cursor: TraceCursor = { sent: new Set() };
   let items = new Map<string, string>();
 
@@ -38,6 +40,16 @@ export function createNotifier(opts: OfficeLinkOptions, send: (m: LinkMessage) =
     }
   };
 
+  /** Only a change of the list counts, not the time of the answer. */
+  const sendWaits = (always: boolean) => {
+    const now = waitingOnHumans(opts);
+    const json = JSON.stringify(now.waits);
+    if (always || json !== waits) {
+      waits = json;
+      send({ type: "waiting_on_humans", payload: now });
+    }
+  };
+
   const statuses = async () => new Map((await store.listItems()).map((i) => [i.id, i]));
 
   return {
@@ -49,11 +61,13 @@ export function createNotifier(opts: OfficeLinkOptions, send: (m: LinkMessage) =
       items = new Map([...(await statuses())].map(([id, i]) => [id, i.status]));
       await sendPeople(true);
       await sendHealth(true);
+      sendWaits(true);
     },
 
     async look() {
       await sendPeople(false);
       await sendHealth(false);
+      sendWaits(false);
       for (;;) {
         const next = await nextTraces(store, cursor, BATCH);
         cursor = next.cursor;

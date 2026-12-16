@@ -8,6 +8,7 @@ export type {
   CurrentWork,
   DocLink,
   DocRecord,
+  HumanWait,
   InitiativeProposal,
   MergeCheck,
   MergeChecks,

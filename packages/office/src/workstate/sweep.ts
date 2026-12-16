@@ -60,8 +60,8 @@ async function decided(core: WorkstateCore): Promise<StaleTicket[]> {
  * The periodic board sweep, run with the merge follow-up on the office's poll: every `policies.reconcile.every` (the
  * first one that long after the office first ran it), it lists the open tickets out of step with the facts and raises
  * `board.stale` with them, an empty list included, so each sweep is traced. A ticket is listed again for the same
- * reason only after a day. It first closes the blocked work items whose ticket or pull request is closed already,
- * which no event will close any more; that wakes no one.
+ * reason only after a day. It first closes the blocked and waiting work items whose ticket or pull request is closed
+ * already (a waiting item on a merged pull request, for example), which no event will close any more; that wakes no one.
  */
 export function createSweep(core: WorkstateCore) {
   const { store, clock, logger, team } = core;
@@ -103,6 +103,7 @@ export function createSweep(core: WorkstateCore) {
       }
 
       await closeMootBlocked(core, { found: "The board sweep found it." });
+      await closeMootBlocked(core, { found: "The board sweep found it.", status: "waiting" });
       // A ticket listed for a decision is not listed for another reason in the same sweep.
       const settled = await fresh(await decided(core), now);
       const keys = new Set(settled.map((t) => t.ticket));

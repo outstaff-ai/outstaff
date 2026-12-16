@@ -76,19 +76,25 @@ export function whyMoot(store: Reader, item: WorkItem): Promise<string | undefin
 
 /**
  * Closes (cancels) the blocked items whose subject closed, of anyone, with a journal line saying why and, when given,
- * how it was found. `about` narrows the items looked at, for example to those of one event's ticket. Bookkeeping: it
- * decides nothing and wakes no one. Returns the ids it closed.
+ * how it was found; with `status: "waiting"`, the waiting ones instead, which no event closes once their pull request
+ * merged. `about` narrows the items looked at, for example to those of one event's ticket. Bookkeeping: it decides
+ * nothing and wakes no one. Returns the ids it closed.
  */
 export async function closeMootBlocked(
   deps: {
     store: Pick<Store, "listItems" | "getSubject" | "updateItem" | "appendJournal">;
     logger: Pick<Logger, "info">;
   },
-  opts: { about?: (item: WorkItem) => Promise<boolean>; found?: string } = {},
+  opts: {
+    about?: (item: WorkItem) => Promise<boolean>;
+    found?: string;
+    status?: "blocked" | "waiting";
+  } = {},
 ): Promise<string[]> {
   const { store, logger } = deps;
+  const status = opts.status ?? "blocked";
   const closed: string[] = [];
-  for (const item of await store.listItems({ status: "blocked" })) {
+  for (const item of await store.listItems({ status })) {
     const why = (!opts.about || (await opts.about(item))) && (await whyMoot(store, item));
     if (!why) {
       continue;
@@ -99,10 +105,10 @@ export async function closeMootBlocked(
     await store.appendJournal(
       item.id,
       "office",
-      `Closed: ${why}, so this blocked work is moot.${found}`,
+      `Closed: ${why}, so this ${status} work is moot.${found}`,
     );
 
-    logger.info(`closed blocked work item ${item.id} for ${item.person}: ${why}`);
+    logger.info(`closed ${status} work item ${item.id} for ${item.person}: ${why}`);
     closed.push(item.id);
   }
 

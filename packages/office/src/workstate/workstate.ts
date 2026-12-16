@@ -23,6 +23,7 @@ import { createRescan } from "./rescan.js";
 import { repeating } from "./repeat.js";
 import { silencedAt } from "./silenced.js";
 import { createHearing } from "./hearing.js";
+import { humanWaits } from "./human-waits.js";
 import { createTickets } from "./tickets.js";
 import { createUnblock } from "./unblock.js";
 import type { WorkState, WorkstateOptions } from "./types.js";
@@ -281,6 +282,8 @@ export async function createWorkState(opts: WorkstateOptions): Promise<WorkState
     silencedAt: (ticket, person) => silencedAt(core, ticket, person),
     waitingOn: (ticket, human, at) => waiting.waitingOn(ticket, human, at),
     escalatedTo: (ticket) => escalated.escalatedTo(ticket),
+    waitingOnHumans: () =>
+      humanWaits(core, { escalatedTo: escalated.escalatedTo, asksOn: waiting.asksOn }),
     heard: (event) => locked(() => hearing.heard(event)),
   };
 

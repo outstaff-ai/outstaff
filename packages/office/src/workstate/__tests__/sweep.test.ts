@@ -271,6 +271,29 @@ describe("work state: the board sweep", () => {
     expect(sweeps().map((e) => e.data["tickets"])).toEqual([[]]);
   });
 
+  it("closes the waiting work items on a merged pull request, waking no one", async () => {
+    const key = await ticket("Renamed", "review");
+    const ref = "github.com/acme-example/shop#91";
+    await store.upsertSubject("pr", ref, { state: "merged", ticket: key });
+    const item = await store.enqueue({
+      person: "sam",
+      kind: "review_feedback",
+      title: "review feedback: #91",
+      trigger: "human",
+      subject: { type: "pr", ref },
+    });
+
+    await store.updateItem(item.id, { status: "waiting" });
+    await ws.followMerges();
+    clock.advance(HOUR);
+    await ws.followMerges();
+
+    expect((await store.getItem(item.id))?.status).toBe("canceled");
+    expect((await store.readJournal(item.id)).map((j) => j.text)).toEqual([
+      `Closed: pull request ${ref} was merged, so this waiting work is moot. The board sweep found it.`,
+    ]);
+  });
+
   it("lists nothing on a quiet board, sweeps nothing before the first interval, nor when off", async () => {
     await ticket("Fine", "active");
     await ws.followMerges();

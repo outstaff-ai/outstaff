@@ -1,7 +1,7 @@
 import type { Logger, PrRef, TeamConfig, WorkflowEvent } from "@outstaff/core";
 import type { LinkPayloadOf, LinkRole, TicketUsage } from "@outstaff/protocol";
 import type { OfficeDoctor } from "#/doctor/index.js";
-import type { WorkState } from "#/workstate/index.js";
+import type { HumanWait, WorkState } from "#/workstate/index.js";
 import type { Store, WorkItemStatus } from "#/store/types.js";
 import type { Clock } from "#/types.js";
 
@@ -29,7 +29,7 @@ export interface OfficeLinkOptions {
 
   /** `OUTSTAFF_LINK_TOKEN`, sent as the bearer token. */
   token: string;
-  team: Pick<TeamConfig, "people" | "integrations">;
+  team: Pick<TeamConfig, "people" | "integrations" | "humans">;
   store: LinkStore;
 
   /** Links to tickets, pull requests and documents, from the office's adapters. */
@@ -43,6 +43,9 @@ export interface OfficeLinkOptions {
 
   /** Has an event judged by the pipeline: how `act` reaches the agent. */
   judge?: (event: WorkflowEvent, meta: { source: string; externalId: string }) => Promise<unknown>;
+
+  /** What waits on a human, from the work state, for `waiting_on_humans`; nothing waits without it. */
+  waiting?: () => HumanWait[];
 
   /** The tickets' state `act` checks the item against. */
   workState?: Pick<WorkState, "ticket">;

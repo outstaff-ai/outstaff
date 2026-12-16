@@ -8,3 +8,9 @@ export interface HumanThread {
   /** The agents waiting on them there, by handle: each one's latest comment that mentioned them. */
   asks: Record<string, WaitingAgent>;
 }
+
+/** An agent's open ask of a human on a ticket. */
+export interface HumanAsk extends WaitingAgent {
+  /** The human asked, in lower case, as tracker events name them. */
+  human: string;
+}
