@@ -42,7 +42,7 @@ A team changes a policy under [`pipeline.policies.<id>`](/reference/team-yaml/#p
 | [`subtickets_in_review_move_parent`](#subtickets_in_review_move_parent) | `ticket.moved`, `ticket.closed` | act for the parent's agent (the one it is assigned to, else the one that last worked it, else the sub-ticket's): move the parent to `review` and assign it to the agent; when every sub-ticket is done, canceled or in review, at least one in review, and no open pull request of its own is a draft |
 | [`initiative_done_to_pm`](#initiative_done_to_pm) | `initiative.finished` | wake `role:pm` (kind `initiative_done`) |
 | [`unblocked_to_blocked_agent`](#unblocked_to_blocked_agent) | `ticket.unblocked` | wake `blocked_agent` (kind `unblocked`) |
-| [`unblocked_to_ready`](#unblocked_to_ready) | `ticket.unblocked` | act for `assignee`: move the ticket to `ready`, then wake them (kind `assigned`), unless the blocker is a sub-ticket of the same parent and the parent is with that agent (`parentAgent`): then only move it; with no agent assigned, act for `closer`: move the ticket to `ready` |
+| [`unblocked_to_ready`](#unblocked_to_ready) | `ticket.unblocked` | act for `assignee`: move the ticket to `ready`, then wake them (kind `assigned`), unless the closed blocker is a sub-ticket of the same parent and the parent is with that agent (`parentAgent`): then only move it; with no agent assigned, act for `closer` (none for a pull request to stack on): move the ticket to `ready` |
 | [`unblocked_backlog_to_pm`](#unblocked_backlog_to_pm) | `ticket.unblocked` | wake `role:pm` (kind `reconcile`), when the team has a PM |
 | [`blocked_maybe_resolved_to_pm`](#blocked_maybe_resolved_to_pm) | `ticket.block_maybe_resolved` | wake `role:pm` (kind `unblock`), when the team has a PM |
 | [`decision_given_to_pm`](#decision_given_to_pm) | `ticket.decision_given` | wake `role:pm` (kind `unblock`), on the first ticket listed, with the list and the answer, when the team has a PM |
@@ -653,7 +653,7 @@ Write what it shipped as `process/initiative-done.md` says, in one comment on {{
 
 ### unblocked_to_blocked_agent
 
-A blocked ticket whose last open blocker was closed wakes the agent blocked on it, to check whether it can go on; the ticket stays where it is, since it may be blocked for other reasons too.
+A blocked ticket whose last open blocker was closed, or whose blockers still open all have a pull request open for review to stack on (decision 0044), wakes the agent blocked on it, to check whether it can go on, with the pull requests to stack on when there are any; the ticket stays where it is, since it may be blocked for other reasons too.
 
 Listens to `ticket.unblocked`. Decides: wake `blocked_agent` (kind `unblocked`).
 
@@ -664,14 +664,14 @@ When:
 Instruction:
 
 ```text
-{{blocker}}, which blocked {{ticket}}, is closed, and no other ticket blocks it. You handed {{ticket}} back as blocked: check whether you can continue now. If so, assign it to yourself, move it to active and continue. Otherwise answer on the ticket what is still missing.
+{{unblocked}} You handed {{ticket}} back as blocked: check whether you can continue now. If so, assign it to yourself, move it to active and continue. Otherwise answer on the ticket what is still missing.
 ```
 
 ### unblocked_to_ready
 
-A blocked ticket whose last open blocker was closed, with no agent blocked on it, was only waiting on its blockers: it moves to ready, for the agent it is assigned to, who is then woken; else for the agent who closed the blocker. A backlog ticket of an approved initiative (its milestone is active, or its parent ticket is out of the backlog) that an agent holds starts the same way (decision 0032); one of an initiative no human approved stays in the backlog. When the blocker is a sub-ticket of the same parent and that parent is with the same agent, the ticket is only moved and no one is woken here: the agent holding the parent coordinates its sub-tickets, and the idle pull starts this one when it has nothing queued.
+A blocked ticket with no agent blocked on it was only waiting on its blockers. When its last open blocker closes, or every blocker still open has a pull request open for review (not a draft) to stack on (decision 0044), it moves to ready, for the agent it is assigned to, who is then woken, with the pull requests to stack on when there are any; with no agent assigned, a close moves it for the agent who closed the blocker, and a pull request moves nothing. A backlog ticket of an approved initiative (its milestone is active, or its parent ticket is out of the backlog) that an agent holds starts the same way on a close (decision 0032); one of an initiative no human approved stays in the backlog. When the closed blocker is a sub-ticket of the same parent and that parent is with the same agent, the ticket is only moved and no one is woken here: the agent holding the parent coordinates its sub-tickets, and the idle pull starts this one when it has nothing queued.
 
-Listens to `ticket.unblocked`. Decides: act for `assignee`: move the ticket to `ready`, then wake them (kind `assigned`), unless the blocker is a sub-ticket of the same parent and the parent is with that agent (`parentAgent`): then only move it; with no agent assigned, act for `closer`: move the ticket to `ready`.
+Listens to `ticket.unblocked`. Decides: act for `assignee`: move the ticket to `ready`, then wake them (kind `assigned`), unless the closed blocker is a sub-ticket of the same parent and the parent is with that agent (`parentAgent`): then only move it; with no agent assigned, act for `closer` (none for a pull request to stack on): move the ticket to `ready`.
 
 When:
 
@@ -689,7 +689,7 @@ When:
 Instruction:
 
 ```text
-{{blocker}}, which blocked {{ticket}}, is closed, and no other ticket blocks it: {{ticket}} is ready again. Work on it the way the repository asks.
+{{unblocked}} {{ticket}} is ready: work on it the way the repository asks.
 ```
 
 Note posted with the change: none; the instruction is the wake's.
@@ -1143,6 +1143,7 @@ An instruction or note may use these placeholders, written `{{name}}`. One the e
 - `next.step`
 - `requester`
 - `blocker`
+- `unblocked`
 - `checks`
 - `closer`
 - `closed`

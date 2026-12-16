@@ -16,6 +16,7 @@ async function pullState(s: GithubStore, p: StoredPull, heads: Record<string, st
     body: p.body,
     author: p.login,
     head: { ref: p.head.ref, sha: head },
+    base: { ref: p.base.ref },
     state: p.merged ? "merged" : p.state,
     queued: p.queued === true,
     autoMerge: p.auto_merge != null,

@@ -98,7 +98,7 @@ export async function createWorkState(opts: WorkstateOptions): Promise<WorkState
 
   const ticketOps = createTickets(core);
   const unblockOps = createUnblock(core, ticketOps);
-  const prOps = createPrs(core, ticketOps);
+  const prOps = createPrs(core, ticketOps, unblockOps);
   const requesters = createRequesters(core, ticketOps);
   const { saveDoc, touchDoc, linkDoc } = createDocs(core);
   const { followMerges } = createTimedWork(core, unblockOps);

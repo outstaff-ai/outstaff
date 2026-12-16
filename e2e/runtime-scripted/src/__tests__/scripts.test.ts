@@ -522,6 +522,24 @@ describe("assigned", () => {
     });
   });
 
+  it("stacks on the blocker's pull request it was woken for: branches from it and opens against it", async () => {
+    const stacked = { ...ctx, stackOn: { number: 7, branch: "feat/SHOP-0-font" } };
+    const { seen } = await play(assigned(stacked), answer);
+    const commands = seen.flatMap((a) => (a.type === "shell" ? [a.command] : []));
+    expect(commands).toContain("git fetch --prune origin");
+    expect(commands).toContain(
+      "git switch -c 'feat/SHOP-1-add-a-greeting' 'origin/feat/SHOP-0-font'",
+    );
+
+    expect(seen.at(-2)).toMatchObject({
+      tool: "pr_open",
+      input: {
+        base: "feat/SHOP-0-font",
+        body: "Closes SHOP-1\n\nStacked on #7: merge that one first.\n",
+      },
+    });
+  });
+
   it("names the branch by the repository's rule when its files give one", async () => {
     const { seen } = await play(assigned(ctx), (a) =>
       a.type === "read" && a.path.endsWith("CONTRIBUTING.md")

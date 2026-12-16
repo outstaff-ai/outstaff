@@ -117,6 +117,13 @@ export interface UnblockOps {
    * `ticket.unblocked` on each ticket it blocks that is blocked and has no open blocker left.
    */
   refreshAndUnblock(ctx: RefreshCtx, key: string, closing?: Closing): Promise<void>;
+
+  /**
+   * When the pull request just opened for review (`prev` is the record before), reads its ticket again and raises
+   * `ticket.unblocked` on each blocked ticket it blocks whose open blockers all have a pull request open for review,
+   * with those pull requests to stack on.
+   */
+  stackDependents(ctx: RefreshCtx, pr: PrRecord, prev: PrRecord | undefined): Promise<void>;
 }
 
 /** What is read from the code host about an open pull request beside the pull request itself. */

@@ -186,10 +186,10 @@ How to read it:
 
 | # | Event | Decisions |
 | - | - | - |
-| 88 | `ticket.unblocked` ACME-221 by workstate | move ACME-221 to ready (for sam)<br>wake sam (assigned): _ACME-220, which blocked ACME-221, is closed, and no other ticket blocks it: ACME-221 is ready again. Work on it the way the repository asks._ |
+| 88 | `ticket.unblocked` ACME-221 by workstate | move ACME-221 to ready (for sam)<br>wake sam (assigned): _ACME-220, which blocked ACME-221, is closed, and no other ticket blocks it. ACME-221 is ready: work on it the way the repository asks._ |
 | 89 | `ticket.unblocked` ACME-222 by workstate | wake priya (reconcile): _ACME-220, which blocked ACME-222, is closed, and no other ticket blocks it. ACME-222 is in the backlog of an initiative a trusted human started, and nobody holds it, so it may start now. Check it (`ost ticket show ACME-222`): if it can start, assign it by role (`ost ticket assign ACME-222 role:<role>`) and move it to ready, saying why on it in one line. If it should still wait, leave it and say nothing. Start no other work._ |
 | 90 | `ticket.unblocked` ACME-223 by workstate | (drop: no policy matched) |
-| 91 | `ticket.unblocked` ACME-224 by workstate | move ACME-224 to ready (for noor)<br>wake noor (assigned): _ACME-220, which blocked ACME-224, is closed, and no other ticket blocks it: ACME-224 is ready again. Work on it the way the repository asks._ |
+| 91 | `ticket.unblocked` ACME-224 by workstate | move ACME-224 to ready (for noor)<br>wake noor (assigned): _ACME-220, which blocked ACME-224, is closed, and no other ticket blocks it. ACME-224 is ready: work on it the way the repository asks._ |
 
 ## The team has capacity: the PM looks at the backlog
 

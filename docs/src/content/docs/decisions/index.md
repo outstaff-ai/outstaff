@@ -52,3 +52,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0041](/decisions/0041-escalation-asks-the-human-once/)       | An escalation asks the human once, with the blocked agent's question                         |
 | [0042](/decisions/0042-answers-go-to-the-blocked-agent/)      | A human's answer goes straight back to the blocked agent                                     |
 | [0043](/decisions/0043-agent-follows-its-merge/)              | An agent's own merge wakes it when it said work follows the merge                            |
+| [0044](/decisions/0044-stack-not-block/)                      | A dependency on code is a stack, not a block                                                 |

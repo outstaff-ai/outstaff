@@ -64,6 +64,9 @@ export interface ItemContext {
   /** For a wake after the agent's merge: the step it said follows the merge, as the wake quotes it. */
   nextStep?: string;
 
+  /** For a blocked ticket woken to stack on its blocker's pull request: that pull request's number and branch. */
+  stackOn?: { number: number; branch: string };
+
   /** For a review by path (`policies.review.paths`): the files the instruction asks about, the only ones to review. */
   scope?: string[];
 
@@ -396,6 +399,17 @@ function parseNextStep(prompt: string): Pick<ItemContext, "nextStep"> {
   return step ? { nextStep: step } : {};
 }
 
+// The wake of a blocked ticket whose blocker's pull request opened for review: "What blocks <key> is now code in a
+// pull request open for review, not merged yet: <blocker>'s <repo>#<n> (<title>), branch `<branch>`".
+function parseStackOn(prompt: string): Pick<ItemContext, "stackOn"> {
+  const m =
+    /What blocks \S+ is now code in a pull request open for review, not merged yet: \S+'s \S+#(\d+) \(.*?\), branch `([^`]+)`/.exec(
+      prompt,
+    );
+
+  return m ? { stackOn: { number: Number(m[1]), branch: m[2]! } } : {};
+}
+
 // The office's brief of a question: "Question <id> from <asker> (<role>):" over the question; an answer the asker gets:
 // "<who> answered question <id> (<question>):" over the answer, or, in a follow-up round, "- <who> on question <id>
 // (<question>): <answer>"; and the milestone a finished initiative's wake names.
@@ -449,6 +463,7 @@ export function parsePrompt(prompt: string): ItemContext | undefined {
     ...parseNotes(prompt),
     ...parseOpenSubtickets(prompt),
     ...parseNextStep(prompt),
+    ...parseStackOn(prompt),
     ...parseScope(prompt),
     ...parseConversations(prompt),
     ...parseCapacity(prompt),

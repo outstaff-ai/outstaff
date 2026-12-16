@@ -51,6 +51,27 @@ describe("parsePrompt", () => {
     ).toBeUndefined();
   });
 
+  it("reads the pull request a blocked ticket is woken to stack on", () => {
+    const woken = offer("assigned");
+    woken.context.journal = [
+      {
+        at: "2026-01-01T00:00:00Z",
+        author: "office",
+        text: "What blocks SHOP-2 is now code in a pull request open for review, not merged yet: SHOP-1's github.acme.example/acme/shop#7 (SHOP-1: Add a greeting), branch `feat/SHOP-1-add-a-greeting`, https://github.acme.example/acme/shop/pull/7. A dependency on code is a stack, not a block.",
+      },
+    ];
+
+    const prompt = buildWorkPrompt(woken, { resumed: false });
+    expect(parsePrompt(prompt)?.stackOn).toEqual({
+      number: 7,
+      branch: "feat/SHOP-1-add-a-greeting",
+    });
+
+    expect(
+      parsePrompt(buildWorkPrompt(offer("assigned"), { resumed: false }))?.stackOn,
+    ).toBeUndefined();
+  });
+
   it("reads the files a review by path is asked about, from the office's instruction", () => {
     const review = offer("review");
     review.context.journal = [
