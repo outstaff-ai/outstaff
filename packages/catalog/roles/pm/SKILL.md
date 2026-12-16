@@ -69,7 +69,7 @@ A request or idea that is not yet a scoped ticket.
 
 A milestone or a larger piece of work needs slicing, regrouping, ordering or an owner decision.
 
-1. Slice with product and the architect until each piece is small, independent where possible, and testable. Write the slices, the milestone each goes in and their dependencies in the plan.
+1. Slice with product and the architect until each piece is small, independent where possible, and testable. Write the slices, the milestone each goes in, which slices stack on which and what else each waits on in the plan (`process/ticket-lifecycle.md`, "Rules": a dependency on code is a stack, not a block).
 2. Say which role owns each piece ("Who owns what" in `references/team.md`): requirements, design, implementation, review, infrastructure. A piece that spans two roles is two pieces. When you file them, assign each by role (`--assignee role:<role>`), not to a person: the office picks the person.
 3. Order by value and by what unblocks others. Say why in the plan.
 4. Put anything that needs a human decision to them in one message: the options, your recommendation, what waits and what keeps moving.

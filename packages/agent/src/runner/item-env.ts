@@ -12,6 +12,7 @@ import { reason } from "./reason.js";
 import { producedTracker } from "./item-produced.js";
 import { createLessons } from "#/notes/lesson.js";
 import { createTicketCheck } from "./still-blocked.js";
+import { allChecks, createStackCheck } from "./stack-check.js";
 import type { Lessons } from "#/notes/types.js";
 import type { NotesReport, OfficeClient } from "#/verbs/office.types.js";
 
@@ -166,7 +167,10 @@ export function itemEnv(
         (declared = { status, ...words }),
       lessons,
       // The agent's own moves count (a ticket it blocked is handed back as blocked), so it reads the base tracker.
-      ticket: createTicketCheck(offer, baseTracker, moved, log),
+      ticket: allChecks(
+        createTicketCheck(offer, baseTracker, moved, log),
+        createStackCheck(offer, baseTracker, opts.env.office, log),
+      ),
     },
     round: roundOf(offer),
   };

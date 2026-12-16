@@ -14,6 +14,20 @@ const unblocked = (closedBy?: PipelineEvent["actor"], data: Record<string, unkno
     data: { blocker: "ACME-2", ...(closedBy ? { closedBy } : {}), ...data },
   });
 
+/** ACME-2's pull request is open for review: ACME-3 can stack on it (decision 0044). */
+const STACK = {
+  stack: [
+    {
+      ticket: "ACME-2",
+      pr: "git.acme.example/acme/app#12",
+      number: 12,
+      title: "ACME-2: the font",
+      branch: "feat/ACME-2-font",
+      url: "https://git.acme.example/acme/app/pull/12",
+    },
+  ],
+};
+
 const world = (
   status: StaticTicket["status"],
   assignee?: string,
@@ -43,7 +57,7 @@ describe("unblocked_to_ready", () => {
         policy: "unblocked_to_ready",
         kind: "assigned",
         instruction:
-          "ACME-2, which blocked ACME-3, is closed, and no other ticket blocks it: ACME-3 is ready again. Work on it the way the repository asks.",
+          "ACME-2, which blocked ACME-3, is closed, and no other ticket blocks it. ACME-3 is ready: work on it the way the repository asks.",
       },
     ]);
 
@@ -134,6 +148,30 @@ describe("unblocked_to_ready", () => {
     ).toEqual({ failed: { not: { blocked_agent: true } } });
   });
 
+  it("moves the ticket and wakes its agent with the pull request to stack on, when its blockers' code is open for review", () => {
+    const trace = traceOf(unblocked(undefined, STACK), world("blocked", "sam"));
+    expect(trace.decisions).toMatchObject([
+      { type: "act", policy: "unblocked_to_ready", as: "sam" },
+      { type: "wake", policy: "unblocked_to_ready", kind: "assigned" },
+    ]);
+
+    const wake = trace.decisions[1];
+    const instruction = wake?.type === "wake" ? wake.instruction : "";
+    expect(instruction).toContain(
+      "What blocks ACME-3 is now code in a pull request open for review, not merged yet: ACME-2's git.acme.example/acme/app#12 (ACME-2: the font), branch `feat/ACME-2-font`, https://git.acme.example/acme/app/pull/12.",
+    );
+
+    expect(instruction).toContain("A dependency on code is a stack, not a block");
+    expect(instruction).toMatch(/ACME-3 is ready: work on it the way the repository asks\.$/);
+  });
+
+  it("does not move a ticket to stack on for nobody: with no agent assigned, a pull request moves nothing", () => {
+    const [drop] = traceOf(unblocked(undefined, STACK), world("blocked")).decisions;
+    expect(drop?.type === "drop" && drop.reason).toContain(
+      "the event names no one who closed the ticket",
+    );
+  });
+
   it("drops a close by an untrusted human", () => {
     const trace = traceOf(unblocked(MIRA, { untrusted: true }), world("blocked", "sam"));
     expect(trace.decisions).toMatchObject([{ type: "drop" }]);
@@ -153,6 +191,27 @@ describe("unblocked_to_blocked_agent", () => {
           "ACME-2, which blocked ACME-3, is closed, and no other ticket blocks it. You handed ACME-3 back as blocked: check whether you can continue now. If so, assign it to yourself, move it to active and continue. Otherwise answer on the ticket what is still missing.",
       },
     ]);
+  });
+
+  it("wakes the blocked agent with the pull requests to stack on, and leaves the ticket where it is", () => {
+    const two = {
+      stack: [
+        ...STACK.stack,
+        {
+          ticket: "ACME-4",
+          pr: "git.acme.example/acme/app#13",
+          number: 13,
+          title: "Size",
+          branch: "feat/size",
+        },
+      ],
+    };
+
+    const [wake] = traceOf(unblocked(undefined, two), onAgent).decisions;
+    expect(wake).toMatchObject({ type: "wake", kind: "unblocked", person: "sam" });
+    expect(wake?.type === "wake" && wake.instruction).toContain(
+      "app/pull/12; ACME-4's git.acme.example/acme/app#13 (Size), branch `feat/size`. A dependency on code",
+    );
   });
 
   it("wakes the blocked agent even when it closed the blocker", () => {

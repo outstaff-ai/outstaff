@@ -11,6 +11,7 @@ import {
 import { capacityVariables } from "./capacity-lines.js";
 import { initiativeVariables } from "./initiative-lines.js";
 import type { MergeCause } from "./events.types.js";
+import { unblockedOf } from "./unblocked-lines.js";
 
 /** What a pull request event says is wrong with the pull request, for the `pr.problem` variable. */
 const PROBLEMS: Record<string, string> = {
@@ -33,6 +34,7 @@ export const INSTRUCTION_VARIABLES = [
   "next.step",
   "requester",
   "blocker",
+  "unblocked",
   "checks",
   "closer",
   "closed",
@@ -227,6 +229,7 @@ export function instructionVariables(
     "next.step": quoted(stringOf(event.data["afterMerge"])),
     requester: requesterOf(ctx),
     blocker: stringOf(event.data["blocker"]),
+    unblocked: unblockedOf(event.type, event.data, ctx.ticket),
     checks: checksOf(event.data["failing"]),
     closer: closerOf(event.data["closedBy"]),
     ...closedVariables(event.type, event.data),

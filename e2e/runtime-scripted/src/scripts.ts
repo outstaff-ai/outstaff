@@ -805,6 +805,37 @@ async function* fileDependency(key: string, shown: string): AsyncGenerator<Actio
   }
 }
 
+/**
+ * The new branch: from the default branch the worktree is detached at, or, for a ticket woken to stack on its blocker's
+ * pull request (decision 0044), from that pull request's branch.
+ */
+async function* switchToNew(
+  ctx: ItemContext,
+  cwd: string,
+  branch: string,
+): AsyncGenerator<Action, void, string> {
+  if (!ctx.stackOn) {
+    yield { type: "shell", command: `git switch -c ${q(branch)}`, cwd };
+    return;
+  }
+
+  yield { type: "shell", command: "git fetch --prune origin", cwd };
+  yield {
+    type: "shell",
+    command: `git switch -c ${q(branch)} ${q(`origin/${ctx.stackOn.branch}`)}`,
+    cwd,
+  };
+}
+
+/** The pull request's body, and for a stack its base: the blocker's branch, and the merge order in the description. */
+const prBase = (ctx: ItemContext, key: string) =>
+  ctx.stackOn
+    ? {
+        base: ctx.stackOn.branch,
+        body: `Closes ${key}\n\nStacked on #${ctx.stackOn.number}: merge that one first.\n`,
+      }
+    : { body: `Closes ${key}\n` };
+
 /** The ticket's own work, as `assigned` describes it. */
 async function* workOnTicket(ctx: ItemContext, key: string): Script {
   const cwd = need(ctx.worktree, "the worktree");
@@ -837,12 +868,12 @@ async function* workOnTicket(ctx: ItemContext, key: string): Script {
   // The worktree is detached at the default branch: now that the work is known, name the branch by the repo's rules.
   const rules = yield* conventions(ctx, cwd);
   const branch = branchFor(rules, key, subject(ctx.title));
-  yield { type: "shell", command: `git switch -c ${q(branch)}`, cwd };
+  yield* switchToNew(ctx, cwd, branch);
   yield* pushChange(ctx, cwd, key, branch, sub);
   const opened = yield {
     type: "tool",
     tool: "pr_open",
-    input: { repo, title: `${key}: ${subject(ctx.title)}`, body: `Closes ${key}\n` },
+    input: { repo, title: `${key}: ${subject(ctx.title)}`, ...prBase(ctx, key) },
   };
 
   const url = firstUrl(opened);

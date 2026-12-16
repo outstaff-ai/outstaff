@@ -5,6 +5,7 @@ import type {
   RefreshCtx,
   RefreshPrOptions,
   TicketOps,
+  UnblockOps,
   WorkstateCore,
 } from "./core.types.js";
 import { openPrs, prGone, teamRepo } from "./derive.js";
@@ -24,7 +25,11 @@ const pushData = (prev: PrRecord) => ({
 });
 
 /** Pull request records: read from the code host, linked to tickets and stacks, and the events they raise. */
-export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
+export function createPrs(
+  core: WorkstateCore,
+  ticketOps: TicketOps,
+  { stackDependents }: Pick<UnblockOps, "stackDependents">,
+): PrOps {
   const { store, vcs, tracker, clock, logger, prs, vcsPeople, prSubject, ticketLinks } = core;
   const { ensureTicket } = ticketOps;
   // An agent's pull request's changed paths are read only while the team names reviewers by path.
@@ -274,6 +279,8 @@ export function createPrs(core: WorkstateCore, ticketOps: TicketOps): PrOps {
     }
 
     await save(key, rec, prev);
+    // What may stack on it is a state, not a change: one first seen in a rescan counts too.
+    await stackDependents(ctx, rec, prev);
   };
 
   /** The pull request was stacked on the branch of one that just merged: its base is gone from under it. */

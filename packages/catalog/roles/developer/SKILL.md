@@ -37,7 +37,7 @@ A ticket is assigned and ready.
 4. Commit and push the branch as the repository's conventions say (`references/git.md`). Write the description to a file in your scratch directory, from the repository's pull request template if it has one, else `templates/pull-request.md`, and open the pull request: `ost pr open --title "<title>" --body-file <file>` (the head is your current branch, the base the default branch; add `--draft` if it is not ready for review; mark it ready later with `ost pr update <n> --ready`). Marking it ready sets nothing to merge: when the team lets agents merge, you are woken to decide once it is approved (`process/merge.md`). The title follows the repository's conventions; if they say nothing, make it a short summary of the change.
 5. Hand back.
 
-If the change depends on an unmerged one, stack it (below).
+If the change depends on an unmerged one, stack it (below), also when it is another ticket's: a dependency on code is a stack, not a block (`process/ticket-lifecycle.md`, "Rules").
 
 ### review-feedback
 
@@ -139,7 +139,7 @@ Pull request work stays on `ost pr`, and a merge goes only through `ost pr merge
 
 ## Stacked pull requests
 
-Use a stack when a change needs another that has not merged. Keep each pull request small and reviewable alone, say in each description which one it builds on, and keep the order clear.{{#if integrations.has.tracker}} Each pull request of a stack has its own ticket: split the ticket into sub-tickets first.{{/if}} The recipe is in `references/git.md`.
+Use a stack when a change needs another that has not merged. Keep each pull request small and reviewable alone, say in each description which one it builds on, and keep the order clear.{{#if integrations.has.tracker}} Each pull request of a stack has its own ticket: split the ticket into sub-tickets first. When the change you need is another ticket's pull request in review, stack on it rather than wait for its merge.{{/if}} The recipe is in `references/git.md`.
 
 ## Direct requests
 

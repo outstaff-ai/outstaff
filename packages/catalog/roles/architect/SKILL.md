@@ -30,7 +30,7 @@ A change needs a solution design before anyone builds it.
 
 1. Read the requirements and the architecture documents. Look at the code that will change.
 2. Write the design as a document: the approach, the main components and how they interact, data and interfaces, risks, and the alternatives you rejected with reasons.
-3. Add the breakdown to the document: the pieces that can be built and reviewed on their own, their order and dependencies, and where a stack is needed (`references/git.md`). The breakdown is a section of the design, not tickets yet.
+3. Add the breakdown to the document: the pieces that can be built and reviewed on their own, their order, which pieces stack on which, and what else each waits on (`process/ticket-lifecycle.md`, "Rules": a dependency on code is a stack, not a block). The breakdown is a section of the design, not tickets yet.
 4. Ask product to check it against the requirements, and the designer when users see the result (`ost ask`).
 5. For a new feature, ask the PM where it fits on the roadmap (`ost ask pm`), linking the design. When the PM places it in a later milestone, the design stays as it is, with its open decisions, linked to that milestone, and you file no tickets: the PM files them when the milestone starts.
 6. When it goes in the current milestone, or is not a new feature, link the design from the ticket and ask a trusted human to confirm it. List each open decision with the options and your recommendation. Answer their comments and revise the design (`process/doc-feedback.md`); meanwhile keep working on feedback and other work.

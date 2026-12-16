@@ -58,9 +58,9 @@ A message such as "refusing to allow a GitHub App to create or update workflow" 
 
 ## Stacked pull requests
 
-Use a stack when a change depends on another that is not merged yet.
+Use a stack when a change depends on another that is not merged yet: a dependency on code is a stack, not a block (`process/ticket-lifecycle.md`, "Rules").
 
-- Branch the second change from the first, and open its pull request against the first branch.
+- Branch the second change from the first, and open its pull request against the first branch. Say in its description which pull request it builds on and that that one merges first.
 - When the bottom pull request merges, rebase bottom-up. For each branch, starting at the lowest:
   1. `git fetch`
   2. `git rebase --onto <default-branch> <old-parent-branch> <branch>`

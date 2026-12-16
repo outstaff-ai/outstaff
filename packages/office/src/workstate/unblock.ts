@@ -4,8 +4,9 @@ import { createBlockNudges } from "./block-nudges.js";
 import type { BlockNudges } from "./block-nudges.types.js";
 import { isTerminal } from "./derive.js";
 import { openBlockers } from "./blocked.js";
+import { openedForReview, stackOf } from "./stack.js";
 import { recordSynthetic, WORKSTATE_ACTOR } from "./synthetic.js";
-import type { TicketRecord } from "./types.js";
+import type { PrRecord, TicketRecord } from "./types.js";
 
 type Actor = WorkflowEvent["actor"];
 
@@ -46,7 +47,8 @@ const closedAt = (rec: TicketRecord) => rec.statusSince ?? rec.updatedAt;
 /**
  * Re-reads a ticket. When that finds it just closed, it raises `ticket.closed` on it, naming who closed it, and each
  * ticket it blocks is read again: each one in the blocked status that nothing else blocks any more gets one
- * `ticket.unblocked`, naming the ticket that closed. Each is raised once per closing.
+ * `ticket.unblocked`, naming the ticket that closed. Each is raised once per closing. A blocker's pull request that
+ * opens for review raises it too, with the pull requests to stack on (`stackDependents`, decision 0044).
  */
 export function createUnblock(core: WorkstateCore, ticketOps: TicketOps): UnblockOps & BlockNudges {
   const nudges = createBlockNudges(core);
@@ -129,8 +131,50 @@ export function createUnblock(core: WorkstateCore, ticketOps: TicketOps): Unbloc
     }
   };
 
+  /**
+   * Reads a ticket the blocker blocks again, and raises `ticket.unblocked` on it when it is blocked and its open
+   * blockers all have a pull request open for review, with those to stack on: once per ticket, blocker and pull request.
+   */
+  const stackOn = async (ctx: RefreshCtx, key: string, blocker: TicketRecord, pr: PrRecord) => {
+    await refreshTicket(key);
+    const stack = stackOf(core, tickets.get(key));
+    if (!stack) {
+      return;
+    }
+
+    const event: WorkflowEvent = {
+      type: "ticket.unblocked",
+      subject: { ticket: key },
+      actor: { ...WORKSTATE_ACTOR },
+      data: {
+        blocker: blocker.key,
+        blockerTitle: blocker.title,
+        stack,
+        at: clock.now().toISOString(),
+      },
+    };
+
+    const opened = core.prSubject(pr.ref);
+    await recordSynthetic(store, ctx, event, `ticket.unblocked:${key}:${blocker.key}:${opened}`);
+    logger.info(
+      `workstate: ticket.unblocked on ${key}, ${opened} of its blocker ${blocker.key} is open for review: stack on it`,
+    );
+  };
+
   return {
     ...nudges,
+    async stackDependents(ctx, pr, prev) {
+      if (!core.tracker || !openedForReview(pr, prev)) {
+        return;
+      }
+
+      // Read again for its links: the tickets it blocks.
+      await refreshTicket(pr.ticket!);
+      const blocker = tickets.get(pr.ticket!);
+      for (const key of blocker?.blocks ?? []) {
+        await stackOn(ctx, key, blocker!, pr);
+      }
+    },
     async refreshAndUnblock(ctx, key, closing = {}) {
       const prev = tickets.get(key);
       await refreshTicket(key, closing.event);
