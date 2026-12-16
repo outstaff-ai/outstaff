@@ -71,6 +71,9 @@ export interface PullRequestReview {
   /** When the host recorded the submission (ISO-8601). */
   at: string;
 
+  /** Its summary: empty for a reply in a review thread, or for a verdict given without words. */
+  body: string;
+
   /** The commit the review was written against, when the host reports it. */
   commitSha?: string;
 }

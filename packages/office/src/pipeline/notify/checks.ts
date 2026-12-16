@@ -28,7 +28,8 @@ const gated = (e: NoticeEntry) => e.need === "review" && !!e.ticket && e.prs.len
  * Holds a review notice until the checks on the current head of each of its pull requests finished: only the checks
  * the code host requires before a merge into the pull request's base, when its merge rules name any, else all of them.
  * It goes when they passed (or there are none), naming the head, at most once per head; it is dropped when they failed,
- * since `ci_failed` wakes the author and the next hand-back is held again.
+ * since `ci_failed` wakes the author and the next hand-back is held again, and when its ticket went to blocked while it
+ * waited.
  */
 export function createChecksGate(
   opts: Pick<NoticeDeskOptions, "workState" | "vcs" | "store" | "clock" | "logger">,
@@ -100,6 +101,12 @@ export function createChecksGate(
 
   async function verdict(e: NoticeEntry, human: string): Promise<Verdict> {
     const ticket = e.ticket as string;
+    if (workState.ticket(ticket)?.status === "blocked") {
+      return {
+        drop: `${ticket} is blocked now: the hand-back that blocked it tells who needs to know`,
+      };
+    }
+
     const named = new Set(e.prs.map((p) => p.ref));
     const recs = workState.prsOfTicket(ticket).filter((r) => named.has(refOf(r)));
     const open = recs.filter((r) => r.state === "open");
@@ -107,12 +114,22 @@ export function createChecksGate(
       return { drop: `no pull request of ${ticket} it names is open any more` };
     }
 
-    const v = await checked(open);
-    if ("go" in v && Object.keys(v.go).length > 0 && (await announced(ticket, human, v.go))) {
-      return { drop: `${human} was told of ${ticket} at these heads already` };
+    return toldAlready(e, human, await checked(open));
+  }
+
+  /**
+   * The verdict, or a drop when the human was told of these heads already. The end of a peer review is news at any
+   * head: the human hears how it ended.
+   */
+  async function toldAlready(e: NoticeEntry, human: string, v: Verdict): Promise<Verdict> {
+    const ticket = e.ticket as string;
+    if (e.peer || !("go" in v) || Object.keys(v.go).length === 0) {
+      return v;
     }
 
-    return v;
+    return (await announced(ticket, human, v.go))
+      ? { drop: `${human} was told of ${ticket} at these heads already` }
+      : v;
   }
 
   /** The entry as it goes out: each pull request whose checks passed names its head, and what the human sees has it. */

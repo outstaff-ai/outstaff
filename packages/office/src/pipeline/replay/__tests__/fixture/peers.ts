@@ -114,7 +114,7 @@ const asked = (rounds: number, human = false) =>
 
 export const reReview: ReplayScenario = {
   title:
-    "The author's answer wakes the peer again, until the loop's cap; a human's approval over its request for changes still does",
+    "The author's answer wakes the peer again; at the loop's cap the human is told, and a standing request for changes is still re-reviewed",
   steps: [
     {
       event: ev("s16-push", "pr.synchronize", "office", { pr: 70 }, at(700), {
@@ -158,6 +158,7 @@ export const reReview: ReplayScenario = {
       world: asked(2),
     },
     {
+      // The round that reaches the cap without an approval tells the human, who decides.
       event: ev("s16-round-3", "pr.review_submitted", "noor", { pr: 70 }, at(726), {
         state: "changes_requested",
         body: "Last round: must-fix 1 still stands; the human decides.",
@@ -165,7 +166,7 @@ export const reReview: ReplayScenario = {
       world: asked(3),
     },
     {
-      // At the cap: the author's push wakes no one; it says in the pull request that the human decides.
+      // Past the cap: noor's request for changes still stands, and only noor can lift it, so the push wakes noor.
       event: ev("s16-push-3", "pr.synchronize", "office", { pr: 70 }, at(740), {
         sha: "c4",
         before: "c3",

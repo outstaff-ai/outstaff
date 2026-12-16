@@ -152,3 +152,9 @@ export interface QuestionNotice {
   question?: string | undefined;
   text?: string | undefined;
 }
+
+/** What a message told the human: the keys it remembers, and its groups by `groupKey`. */
+export interface NoticeTold {
+  keys: string[];
+  groups: ReadonlySet<string>;
+}

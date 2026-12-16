@@ -1873,7 +1873,7 @@
             },
             "max_rounds": {
               "default": 3,
-              "description": "How many rounds a teammate agent reviews a pull request without approving it before the office stops waking it again: counted per pull request and reviewer, a round being a review that approves, requests changes or has text. After each review that requests changes or only comments, the author's push, reply or comment wakes the reviewer again (re_review); the wake for the last round says so. At the cap the author says in the pull request that the human needs to decide. A trusted human's approval over the reviewer's standing request for changes still wakes it to update its verdict, even after the cap. Default 3.",
+              "description": "How many rounds a teammate agent reviews a pull request without approving it before the human decides: counted per pull request and reviewer, a round being a review that approves, requests changes or has text. After each review that requests changes or only comments, the author's push, reply or comment wakes the reviewer again (re_review); the wake for the last round says so. The review that reaches the cap without an approval tells the human, and the author says in the pull request that the human needs to decide. After it, the author's answers no longer wake a reviewer whose last review only commented; a reviewer whose request for changes still stands is woken whatever the round, since only it can lift it (decision 0045). A trusted human's approval over the reviewer's standing request for changes wakes it too. Default 3.",
               "type": "integer",
               "minimum": 1,
               "maximum": 9007199254740991

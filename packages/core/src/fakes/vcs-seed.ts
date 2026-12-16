@@ -147,7 +147,7 @@ export function fakeVcsSeed(st: FakeVcsState): VcsSeed {
       }
 
       s.reviews.set(reviewId, inline);
-      record(s, reviewId, actor, state);
+      record(s, { id: reviewId, author: actor, state, body });
       if (state !== "commented" || body.trim()) {
         s.conversation.push({
           id: `review-${reviewId}`,

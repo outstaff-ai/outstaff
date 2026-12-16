@@ -97,7 +97,7 @@ export async function createOffice(input: CreateOfficeInput): Promise<Office> {
     logger: log,
     usage,
     onReleased: notify,
-    ...startChecks({ store, workState }),
+    ...startChecks({ store, workState, vcs: ports.vcs, team, logger: log }),
     ...defined({ staleAfterMinutes: o.staleAfterMinutes, tickIntervalMs: o.tickIntervalMs }),
   });
 

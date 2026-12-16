@@ -458,8 +458,17 @@ describe("review state", () => {
     const { vcs } = build([
       ...appRoutes(),
       get("/repos/acme/app/pulls/1/reviews", [
-        review(3, { submitted_at: "2026-01-01T00:00:30Z", user: null, commit_id: null }),
-        review(1, { submitted_at: "2026-01-01T00:00:10Z", state: "CHANGES_REQUESTED" }),
+        review(3, {
+          submitted_at: "2026-01-01T00:00:30Z",
+          user: null,
+          commit_id: null,
+          body: null,
+        }),
+        review(1, {
+          submitted_at: "2026-01-01T00:00:10Z",
+          state: "CHANGES_REQUESTED",
+          body: "Must fix: 1.",
+        }),
         review(2, { submitted_at: "2026-01-01T00:00:20Z", state: "DISMISSED" }),
         review(4, { state: "PENDING" }),
         review(5, { submitted_at: null }),
@@ -474,6 +483,7 @@ describe("review state", () => {
           author: "noor",
           state: "changes_requested",
           at: "2026-01-01T00:00:10Z",
+          body: "Must fix: 1.",
           commitSha: "c0ffee",
         },
         {
@@ -481,9 +491,10 @@ describe("review state", () => {
           author: "noor",
           state: "dismissed",
           at: "2026-01-01T00:00:20Z",
+          body: "",
           commitSha: "c0ffee",
         },
-        { id: "3", author: "ghost", state: "approved", at: "2026-01-01T00:00:30Z" },
+        { id: "3", author: "ghost", state: "approved", at: "2026-01-01T00:00:30Z", body: "" },
       ],
       requestedReviewers: [],
     });

@@ -5,7 +5,7 @@ sidebar:
   order: 30
 ---
 
-**Status:** proposed. Replaces the design proposed in [issue 630](https://github.com/outstaff-ai/outstaff/issues/630), where one architect reviewed every pull request. Builds on [0029](/decisions/0029-teammates-feedback-wakes-the-author/), which wakes the author for a teammate's review and leaves waking the reviewer again to this decision. Keeps [0021](/decisions/0021-merging-is-the-agents-decision/): merging stays the author's decision under `policies.merge`.
+**Status:** proposed. Replaces the design proposed in [issue 630](https://github.com/outstaff-ai/outstaff/issues/630), where one architect reviewed every pull request. Builds on [0029](/decisions/0029-teammates-feedback-wakes-the-author/), which wakes the author for a teammate's review and leaves waking the reviewer again to this decision. Keeps [0021](/decisions/0021-merging-is-the-agents-decision/): merging stays the author's decision under `policies.merge`. Amended by [0045](/decisions/0045-standing-request-for-changes-is-re-reviewed/): the cap on review rounds stops only a comment-only review, a standing request for changes is re-reviewed whatever the round, and the review that reaches the cap tells the human.
 
 ## Context
 

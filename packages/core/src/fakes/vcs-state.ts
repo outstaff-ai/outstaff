@@ -107,9 +107,12 @@ export function createVcsState(opts: FakeVcsOptions): FakeVcsState {
     mergeSettings.get(key(repo)) ?? { queue: false, methods: ["merge", "squash"] };
 
   /** Records a submitted review: it answers a request for that reviewer and is listed for `reviewState`. */
-  const record = (s: StoredPr, id: string, author: string, state: PullRequestReview["state"]) => {
-    s.requested.delete(author);
-    s.reviewList.push({ id, author, state, at: now().toISOString(), commitSha: s.pr.head.sha });
+  const record = (
+    s: StoredPr,
+    review: Pick<PullRequestReview, "id" | "author" | "state" | "body">,
+  ) => {
+    s.requested.delete(review.author);
+    s.reviewList.push({ ...review, at: now().toISOString(), commitSha: s.pr.head.sha });
   };
 
   const grant = (repo: RepoRef, level: "write" | "read") => {

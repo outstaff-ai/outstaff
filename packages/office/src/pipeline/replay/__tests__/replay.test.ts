@@ -62,9 +62,18 @@ describe("the acme replay", () => {
       ...reviews.slice(2),
     ]);
 
-    for (const id of reviews) {
-      expect(only.get(id)).toEqual(["(drop: no policy matched)"]);
-    }
+    // The teammate's review wakes no one; noor's round 3 reaches the cap and still tells the human (decision 0045).
+    const below =
+      "(drop: noor's review did not reach policies.review.max_rounds on a review asked of it: a peer review ends on its approval or at the cap)";
+
+    expect(reviews.map((id) => only.get(id))).toEqual([
+      ["(drop: no policy matched)"],
+      [below],
+      [below],
+      [
+        "notify ada.admin in chat, as sam (review, peer review by noor capped after 3 rounds) of ACME-150 with acme-example/shop#70",
+      ],
+    ]);
 
     // The peer's approval wakes no one, and still tells the human.
     expect(only.get("replay:s15-peer-approves")).toEqual([

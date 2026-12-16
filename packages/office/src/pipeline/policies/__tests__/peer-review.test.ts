@@ -79,6 +79,18 @@ const review = (state: string, actor: PipelineEvent["actor"] = NOOR, number = 9)
     data: { state, body: "Approve: 0 must-fix.", url: `${URL9}#pullrequestreview-1` },
   });
 
+/** sam's pull request #9 in review with the human, after `n` rounds of the teammate's request for changes. */
+const roundsOf = (actor: string, n: number): World => {
+  const w = world("review", "ada.admin", {
+    verdicts: [{ actor, kind: "agent", state: "changes_requested" }],
+  });
+
+  return {
+    ...w,
+    prs: [{ ...w.prs![0]!, agentReviews: [{ actor, state: "changes_requested", rounds: n }] }],
+  };
+};
+
 const HELD =
   "drop: held for ada.admin: a peer reviews acme-example/shop#9 and has not approved it: the notice goes when the peer approves, or reaches policies.review.max_rounds";
 
@@ -203,16 +215,34 @@ describe("the peer's approval", () => {
     ]);
   });
 
-  it("tells no one of a request for changes, a comment, the author's own review or a human's approval", () => {
+  it("tells no one of the author's own review or a human's approval", () => {
     const w = world("review", "ada.admin");
     for (const e of [
-      review("changes_requested"),
-      review("commented"),
       review("approved", SAM),
       review("approved", { kind: "human", id: "ada-admin" }),
     ]) {
       expect(notices(e, w)).toMatchObject({ failed: {} });
     }
+  });
+
+  it("tells no one of a peer's request for changes or comment below the cap, nor of a reply in a thread", () => {
+    const below =
+      "drop: noor's review did not reach policies.review.max_rounds on a review asked of it: a peer review ends on its approval or at the cap";
+
+    expect(notices(review("changes_requested"), roundsOf("noor", 2))).toEqual([below]);
+    expect(notices(review("commented"), roundsOf("noor", 2))).toEqual([below]);
+    const reply = event("pr.review_submitted", {
+      subject: { pr: prRef(9) },
+      actor: NOOR,
+      data: { state: "commented", body: "" },
+    });
+
+    expect(notices(reply, roundsOf("noor", 3))).toEqual([below]);
+    // No round of noor's known yet: none of its own, or none at all.
+    expect(notices(review("changes_requested"), roundsOf("mira", 3))).toEqual([below]);
+    expect(notices(review("changes_requested"), world("review", "ada.admin"))).toEqual([below]);
+    // Past the cap, its request for changes is re-reviewed; only its approval tells the human again.
+    expect(notices(review("changes_requested"), roundsOf("noor", 4))).toEqual([below]);
   });
 
   it("tells no one when no notice waited for a peer", () => {
@@ -241,6 +271,31 @@ describe("the peer's approval", () => {
 
     const { fallbackRequester: _none, ...noFallback } = PEERS;
     expect(notices(bare, loose, noFallback)).toEqual(["drop: no human to review it"]);
+  });
+});
+
+describe("the peer's round that reaches the cap", () => {
+  it("sends the held notice: the peer review reached its cap, and the human decides", () => {
+    expect(decisions(review("changes_requested"), roundsOf("noor", 3))).toEqual([
+      expect.objectContaining({
+        type: "notify",
+        as: "sam",
+        human: "ada.admin",
+        need: "review",
+        ticket: "ACME-1",
+        peer: { outcome: "capped", by: "noor", rounds: 3 },
+      }),
+    ]);
+
+    expect(notices(review("commented"), roundsOf("noor", 3))).toEqual([
+      "notify ada.admin in chat, as sam (review, peer review by noor capped after 3 rounds) of ACME-1 with acme-example/shop#9",
+    ]);
+  });
+
+  it("tells no one with peer review off", () => {
+    expect(notices(review("changes_requested"), roundsOf("noor", 3), OPTS)).toEqual([
+      "drop: noor's review did not reach policies.review.max_rounds on a review asked of it: a peer review ends on its approval or at the cap",
+    ]);
   });
 });
 

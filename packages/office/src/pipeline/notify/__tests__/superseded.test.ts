@@ -8,30 +8,76 @@ const ON_PR = { type: "pr", ref: "acme/shop#9" };
 const FIXED = notice({ prs: [PR9], text: "Fixed the formatting.", seen: seen("a1b2c3d4e5") });
 const REWORKED = notice({ prs: [PR9], text: "Reworked it.", seen: seen("f00dfeed99") });
 
-describe("a notice superseded by more work on the same ticket", () => {
-  it("is dropped while another round on the pull request is queued; that round's hand-back is sent", async () => {
+describe("a review notice with more work of the agent on the same ticket to come", () => {
+  it("waits while another round on the pull request is queued, and goes with that round's hand-back as one message", async () => {
     const h = deskHarness();
     h.pr({});
     await h.desk.add(FIXED, "e:fixed");
     h.item({ id: "w2", kind: "review_feedback", status: "queued", subject: ON_PR });
     await h.pass(31_000);
+    await h.desk.flush();
     expect(h.sent).toEqual([]);
-    expect(h.logged).toContain(
-      "notify: nothing sent to ada.admin about ACME-1: superseded by w2 (review_feedback on acme/shop#9)",
-    );
+    expect(h.logged).toEqual([
+      "notify: sam holds the notice to ada.admin about ACME-1: work w2 (review_feedback on acme/shop#9) comes first",
+    ]);
 
     expect(h.subjects.get("handoff_notified/ACME-1")).toBeUndefined();
 
     h.pr({ head: "f00dfeed99" });
     h.item({ id: "w2", kind: "review_feedback", status: "done", subject: ON_PR });
     await h.desk.add(REWORKED, "e:reworked");
-    await h.pass(31_000);
+    await h.pass(61_000);
     expect(h.sent).toHaveLength(1);
     expect(h.bodies()[0]![0]).toMatch(/^U0ADA: Reworked it\.\nReady for your review: /);
     expect(h.subjects.get("handoff_notified/ACME-1")?.data).toEqual(seen("f00dfeed99"));
   });
 
-  it("is dropped while a round on its ticket runs past the longest hold", async () => {
+  it("goes once that round hands back silently: it is still the news", async () => {
+    const h = deskHarness();
+    h.pr({ checks: ci("pending") });
+    await h.desk.add(FIXED, "e:fixed");
+    await h.pass(31_000);
+    expect(h.sent).toEqual([]);
+
+    // A review came in while the checks ran: the author's round on it is queued, and finds nothing to do.
+    h.item({ id: "w2", kind: "review_feedback", status: "queued", subject: ON_PR });
+    h.pr({ checks: ci("success") });
+    await h.desk.flush();
+    expect(h.sent).toEqual([]);
+
+    // It ended: its hand-back is judged after that, so the notice waits a little longer for what it says.
+    h.item({ id: "w2", kind: "review_feedback", status: "done", subject: ON_PR });
+    await h.desk.flush();
+    expect(h.sent).toEqual([]);
+
+    await h.pass(60_000);
+    await h.desk.flush();
+    expect(h.bodies()).toEqual([
+      [
+        expect.stringMatching(
+          /^U0ADA: Fixed the formatting\.\nReady for your review: .*checks passed on a1b2c3d/,
+        ),
+      ],
+    ]);
+  });
+
+  it("is not sent once that round told the human in a chat thread", async () => {
+    const h = deskHarness();
+    h.pr({});
+    await h.desk.add(FIXED, "e:fixed");
+    h.item({ id: "w2", kind: "review_feedback", status: "queued", subject: ON_PR });
+    await h.pass(61_000);
+    // The round a human asked for in chat ran, and its hand-back came a moment after it ended.
+    h.item({ id: "w2", kind: "review_feedback", status: "done", subject: ON_PR });
+    await h.desk.flush();
+    await h.pass(2_000);
+    await h.desk.add(notice({ prs: [PR9], told: true }), "e:asked");
+    await h.pass(61_000);
+    await h.desk.flush();
+    expect(h.sent).toEqual([]);
+  });
+
+  it("waits while a round on its ticket runs past the longest hold", async () => {
     const h = deskHarness();
     h.rounds.add("sam/ACME-1");
     h.item({
@@ -45,6 +91,21 @@ describe("a notice superseded by more work on the same ticket", () => {
     await h.pass(31 * 60_000);
     await h.desk.flush();
     expect(h.sent).toEqual([]);
+  });
+
+  it("is dropped once its ticket went to blocked while it waited", async () => {
+    const h = deskHarness();
+    h.pr({});
+    h.item({ id: "w2", kind: "review_feedback", status: "active", subject: ON_PR });
+    await h.desk.add(FIXED, "e:fixed");
+    await h.pass(61_000);
+    h.item({ id: "w2", kind: "review_feedback", status: "done", subject: ON_PR });
+    h.statuses.set("ACME-1", "blocked");
+    await h.desk.flush();
+    expect(h.sent).toEqual([]);
+    expect(h.logged).toContain(
+      "notify: nothing sent to ada.admin about ACME-1: ACME-1 is blocked now: the hand-back that blocked it tells who needs to know",
+    );
   });
 
   it("goes while unrelated work is queued: another ticket, another agent, or work that is not on the ticket", async () => {
@@ -78,21 +139,6 @@ describe("a notice superseded by more work on the same ticket", () => {
     expect(h.sent).toHaveLength(1);
   });
 
-  it("is dropped when the work is queued while the notice waits for its checks", async () => {
-    const h = deskHarness();
-    h.pr({ checks: ci("pending") });
-    await h.desk.add(FIXED, "e:fixed");
-    await h.pass(31_000);
-    expect(h.sent).toEqual([]);
-
-    h.item({ id: "w2", kind: "review_feedback", status: "queued", subject: ON_PR });
-    h.pr({ checks: ci("success") });
-    await h.desk.flush();
-    expect(h.sent).toEqual([]);
-    expect(h.logged.some((l) => l.includes("superseded by w2"))).toBe(true);
-    expect(h.subjects.get("handoff_notified/ACME-1")).toBeUndefined();
-  });
-
   it("matches a pull request without a ticket by its own reference", async () => {
     const h = deskHarness();
     h.item({ id: "w2", kind: "rebase", status: "queued", subject: ON_PR });
@@ -100,7 +146,7 @@ describe("a notice superseded by more work on the same ticket", () => {
     await h.pass(31_000);
     expect(h.sent).toEqual([]);
     expect(h.logged).toContain(
-      "notify: nothing sent to ada.admin about acme/shop#9: superseded by w2 (rebase on acme/shop#9)",
+      "notify: sam holds the notice to ada.admin about acme/shop#9: work w2 (rebase on acme/shop#9) comes first",
     );
   });
 });
