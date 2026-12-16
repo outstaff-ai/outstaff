@@ -55,7 +55,7 @@ export const humanWaitSchema = z.strictObject({
       "Who it waits on: the human the ticket is with, the requester (the trusted human who assigned it or sent it back), or the humans an agent asked. Empty when any trusted human may act.",
     ),
   since: time.describe(
-    "Since when it waits: when the ticket entered its status, when the question was asked or escalated, or when the office last saw the pull request change.",
+    "Since when it waits: when the ticket entered its status, when the question was asked or escalated, or, for a pull request without a ticket, when the office first read it ready for review, or approved for a merge (the code host's update time on that read).",
   ),
   question: z
     .string()

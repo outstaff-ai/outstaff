@@ -107,6 +107,17 @@ describe("humanWaits", () => {
     expect(humanWaits(agentsDo, noQuestions)).toEqual([]);
   });
 
+  it("leaves out a ticket in review whose open pull request has a request for changes standing", () => {
+    const tickets = [ticket("ACME-1", { status: "review", statusSince: T1, assignee: AGENT })];
+    const prs = [
+      pr(1, { ticket: "ACME-1", verdicts: [APPROVED] }),
+      pr(2, { ticket: "ACME-1", verdicts: [CHANGES] }),
+    ];
+
+    expect(humanWaits(coreOf(tickets, prs), noQuestions)).toEqual([]);
+    expect(humanWaits(coreOf(tickets, prs.slice(0, 1)), noQuestions)).toHaveLength(1);
+  });
+
   it("takes the agent who last worked on a ticket in review that is with a human", () => {
     const core = coreOf(
       [ticket("ACME-1", { status: "review", assignee: { kind: "human", id: "u-dana" } })],
@@ -127,8 +138,8 @@ describe("humanWaits", () => {
     const core = coreOf(
       [],
       [
-        pr(5, { changedAt: T2 }),
-        pr(6, { verdicts: [APPROVED], changedAt: T0 }),
+        pr(5, { handed: { state: "review", at: T2 } }),
+        pr(6, { verdicts: [APPROVED], handed: { state: "merge", at: T0 } }),
         pr(7, { draft: true }),
         pr(8, { author: { login: "dana", kind: "human" } }),
         pr(9, { verdicts: [APPROVED, CHANGES] }),

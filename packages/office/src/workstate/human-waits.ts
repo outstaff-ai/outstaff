@@ -1,20 +1,11 @@
 import { parseRepoUrl, type TeamConfig } from "@outstaff/core";
 import type { WorkstateCore } from "./core.types.js";
 import type { HumanWait, QuestionBook, WaitingPr } from "./human-waits.types.js";
+import { approved, changesRequested } from "./handed.js";
 import { isOpen } from "./open.js";
 import type { PrRecord, TicketRecord } from "./types.js";
 
 type Core = Pick<WorkstateCore, "team" | "tickets" | "prs" | "workers" | "prSubject">;
-
-const verdict = (pr: PrRecord, state: string, human: boolean) =>
-  (pr.verdicts ?? []).some((v) => v.state === state && (!human || v.kind === "human"));
-
-/** Someone's request for changes stands: the work is back with its agent. */
-const changesRequested = (pr: PrRecord) => verdict(pr, "changes_requested", false);
-
-/** A trusted human approved it, and no request for changes stands. */
-export const approved = (pr: PrRecord): boolean =>
-  verdict(pr, "approved", true) && !changesRequested(pr);
 
 const repoOf = (pr: PrRecord) => `${pr.ref.repo.owner}/${pr.ref.repo.name}`.toLowerCase();
 
@@ -66,10 +57,17 @@ const sinceOf = (rec: TicketRecord) => rec.statusSince ?? rec.updatedAt;
 const live = (core: Core, status: string) =>
   [...core.tickets.values()].filter((t) => t.status === status && !t.goneAt);
 
-/** Each ticket in review: handed back to a human to review, or to merge once its pull requests are approved. */
+/**
+ * Each ticket in review: handed back to a human to review, or to merge once its pull requests are approved. One with a
+ * request for changes standing on any of its open pull requests is back with its agent, so it is left out.
+ */
 function reviews(core: Core, merges: (pr: PrRecord) => boolean): HumanWait[] {
   return live(core, "review").flatMap((rec) => {
     const prs = openPrsOf(core, rec.key);
+    if (prs.some(changesRequested)) {
+      return [];
+    }
+
     const waitsFor = handOff(prs, merges);
     return waitsFor
       ? [
@@ -101,7 +99,7 @@ function loosePrs(core: Core, merges: (pr: PrRecord) => boolean): HumanWait[] {
             prs: [waitingPr(core, pr)],
             agent: pr.author.person,
             humans: [],
-            since: pr.changedAt ?? pr.updatedAt,
+            since: pr.handed?.at ?? pr.updatedAt,
           },
         ]
       : [];
