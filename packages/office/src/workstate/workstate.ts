@@ -21,9 +21,8 @@ import { createProposals } from "./proposals.js";
 import { createRequesters } from "./requesters.js";
 import { createRescan } from "./rescan.js";
 import { repeating } from "./repeat.js";
-import { createSilenced, silencedAt } from "./silenced.js";
-import { createEscalated } from "./escalated.js";
-import { createWaiting } from "./waiting.js";
+import { silencedAt } from "./silenced.js";
+import { createHearing } from "./hearing.js";
 import { createTickets } from "./tickets.js";
 import { createUnblock } from "./unblock.js";
 import type { WorkState, WorkstateOptions } from "./types.js";
@@ -120,9 +119,7 @@ export async function createWorkState(opts: WorkstateOptions): Promise<WorkState
     },
   });
 
-  const silenced = createSilenced(core);
-  const waiting = createWaiting(core);
-  const escalated = createEscalated(core);
+  const { waiting, escalated, ...hearing } = createHearing(core);
   const { refreshWorkers, doRescan, load } = createRescan(core, {
     ...ticketOps,
     ...unblockOps,
@@ -284,17 +281,10 @@ export async function createWorkState(opts: WorkstateOptions): Promise<WorkState
     silencedAt: (ticket, person) => silencedAt(core, ticket, person),
     waitingOn: (ticket, human, at) => waiting.waitingOn(ticket, human, at),
     escalatedTo: (ticket) => escalated.escalatedTo(ticket),
-    heard: (event) =>
-      locked(async () => {
-        await silenced.heard(event);
-        await waiting.heard(event);
-        await escalated.heard(event);
-      }),
+    heard: (event) => locked(() => hearing.heard(event)),
   };
 
   await load();
-  await silenced.load();
-  await waiting.load();
-  await escalated.load();
+  await hearing.load();
   return state;
 }

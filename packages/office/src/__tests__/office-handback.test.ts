@@ -82,6 +82,13 @@ describe("the hand-back of an item", () => {
     expect(judged.at(-1)?.data).toEqual({ ...base(item.id, "review_feedback"), lesson });
   });
 
+  it("carries the step the agent takes once its pull request merges", async () => {
+    const item = await done({ kind: "assigned" });
+    const afterMerge = "Open the second pull request.";
+    await handedBack()(item, { summary: "Built it.", status: "done", afterMerge });
+    expect(judged.at(-1)?.data).toEqual({ ...base(item.id, "assigned"), afterMerge });
+  });
+
   it("gives a later round the ticket as the round found it and the last notice about it", async () => {
     await store.upsertSubject("pr", "pr:9", { ref: { number: 9 }, ticket: "ACME-1" });
     const merge = await done({ kind: "merge", subject: { type: "pr", ref: "pr:9" } });

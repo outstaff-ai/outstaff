@@ -1,6 +1,7 @@
 import type { Check, PullRequest, WorkflowEvent } from "@outstaff/core";
 import type { MergeCheckOps, RefreshCtx, WorkstateCore } from "./core.types.js";
 import type { BlockNudges } from "./block-nudges.types.js";
+import { stepAfter } from "./after-merge.js";
 import { createMergeRecovery } from "./merge-recovery.js";
 import { recordSynthetic, WORKSTATE_ACTOR } from "./synthetic.js";
 import type { MergeCheck, MergeChecks, PrRecord } from "./types.js";
@@ -91,8 +92,16 @@ export function startMergeChecks(
   return { ...rec, mergeChecks: { ...(sha ? { sha } : {}), since: o.now, state: "pending" } };
 }
 
-/** What a `pr.merge_checks_passed` or `pr.merge_checks_failed` carries. */
-function mergeEventData(rec: PrRecord, checks: MergeChecks, at: string): Record<string, unknown> {
+/**
+ * What a `pr.merge_checks_passed` or `pr.merge_checks_failed` carries, with the step the agent said it takes once the
+ * pull request merges (`afterMerge`, from `stepAfter`).
+ */
+function mergeEventData(
+  rec: PrRecord,
+  checks: MergeChecks,
+  at: string,
+  afterMerge: string | undefined,
+): Record<string, unknown> {
   const failing = (checks.failing ?? []).map(({ name, url }) => ({
     name,
     ...(url ? { url } : {}),
@@ -105,6 +114,7 @@ function mergeEventData(rec: PrRecord, checks: MergeChecks, at: string): Record<
     ...(checks.recoveredOn ? { recoveredOn: checks.recoveredOn, recovered: failing } : {}),
     ...(checks.timedOut ? { timedOut: true } : {}),
     ...(rec.url ? { url: rec.url } : {}),
+    ...(afterMerge ? { afterMerge } : {}),
     at,
   };
 }
@@ -131,7 +141,7 @@ export function createMergeChecks(
       type,
       subject: { pr: rec.ref, ...(rec.ticket ? { ticket: rec.ticket } : {}) },
       actor: { ...WORKSTATE_ACTOR },
-      data: mergeEventData(rec, checks, clock.now().toISOString()),
+      data: mergeEventData(rec, checks, clock.now().toISOString(), stepAfter(core, rec)),
     };
 
     const once = `${type}:${prSubject(rec.ref)}:${checks.sha ?? "merged"}`;

@@ -31,6 +31,13 @@ const handedBackWords = (summary: string, message: string | undefined) => ({
   links: linksIn(summary),
 });
 
+/**
+ * What only a done hand-back carries: what there is to review, and the step the agent takes once its pull request
+ * merges, when it said one.
+ */
+const doneWords = (status: HandBackStatus, toReview: string[], afterMerge: string | undefined) =>
+  status === "done" ? { toReview, ...(afterMerge ? { afterMerge } : {}) } : {};
+
 /** What the requester is told: the summary of a result, and the agent's own words of a blocked item. */
 function reportText(offer: Offer, kind: "result" | "blocked", summary: string, message?: string) {
   if (kind === "result") {
@@ -169,7 +176,7 @@ export function createWorker(ctx: WorkerContext) {
     await opts.office.handBack(id, {
       ...handedBackWords(summary, item.message()),
       status,
-      ...(status === "done" ? { toReview } : {}),
+      ...doneWords(status, toReview, item.afterMerge()),
       ...lessonOf(item.lesson()),
       usage: usageReport(run),
     });

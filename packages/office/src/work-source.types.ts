@@ -18,6 +18,12 @@ export interface HandBackResult {
   toReview?: string[] | undefined;
 
   /**
+   * For a done hand-back on a ticket: the step the agent takes on the ticket once its pull request merges. The
+   * hand-back's event carries it, and the work state keeps it on the ticket's pull requests (`PrRecord.afterMerge`).
+   */
+  afterMerge?: string | undefined;
+
+  /**
    * For a `blocked` (or ticket work's `silent`) hand-back the office took as `silent`: the work in flight the ticket
    * waits on, which is why nothing is blocked. The hand-back's event carries it, so its trace says why.
    */

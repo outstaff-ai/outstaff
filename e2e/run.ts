@@ -1457,8 +1457,14 @@ async function main() {
   });
 
   assertEq(done.assignee, "sam", `${first} is done and stays with sam, who did the work`);
+  assertEq(
+    wakesOf("sam").includes("merged"),
+    false,
+    `the merge that finished ${first} woke no one to follow it`,
+  );
+
   step(
-    `merge: #${pr1.pr.number} merged, no checks start on the merge commit -> ${first} is done after the short wait, still sam's`,
+    `merge: #${pr1.pr.number} merged, no checks start on the merge commit -> ${first} is done after the short wait, still sam's, with no run`,
   );
 
   const rebased = await until(`#${pr2.pr.number} rebased on main and pushed with a lease`, (s) => {
@@ -2983,6 +2989,7 @@ async function main() {
   await lostRuns();
   await commentThenClose();
   await mergeChecks();
+  await followsItsMerge();
   await deployStillFails();
   await staleBlockResolves();
   await alignedWithPlan();
@@ -5150,6 +5157,77 @@ async function mergeChecks() {
 
   await until(`${key} done`, (s) => ticketOf(s).status === "Done");
   step(`merge checks: fix #${fix.pr.number} merged with the deploy green -> ${key} is done`);
+}
+
+/**
+ * 13d1. an agent follows its own merge (decision 0043): sam hands back the first pull request of a ticket saying the
+ * step that follows its merge. Once the merge passes its checks, the ticket stays open and sam is woken (kind
+ * `merged`) with that step, and opens the second pull request with no human message. The second pull request finishes
+ * the ticket: its merge closes it with no run.
+ */
+async function followsItsMerge() {
+  await until("the agent idle", (s) => (idle(s) ? true : undefined));
+  await officePolledTwice("the last round handed back");
+  const merged = () => wakesOf("sam").filter((k) => k === "merged").length;
+  const before = merged();
+  const backs = handBacksOf("sam");
+  const next = "point the runner at the new image";
+  const { key } = await stub("POST", "/_test/tickets", {
+    title: "Build the runner image",
+    description: `after merge: ${next}`,
+  });
+
+  await stub("POST", `/_test/tickets/${key}/assign`, { to: "sam" });
+  const ticketOf = (s: Json) => s.tickets.find((x: Json) => x.key === key);
+  const first = await until(`the first pull request for ${key}, the ticket in review`, (s) => {
+    const pr = s.github.pulls.find((p: Json) => p.body.includes(`Closes ${key}`));
+    // Merged once sam handed it back: the hand-back is what says the step.
+    return pr && ticketOf(s).status === "In Review" && handBacksOf("sam") > backs ? pr : undefined;
+  });
+
+  await stub("POST", `/_test/pulls/${first.number}/merge`);
+  const second = await until(
+    `${key}: sam woken after the merge, the second pull request opened`,
+    (s) => {
+      const pr = s.github.pulls.find(
+        (p: Json) => p.number !== first.number && p.body.includes(`Closes ${key}`),
+      );
+
+      const t = ticketOf(s);
+      return pr && t.status === "In Review" && handBacksOf("sam") > backs + 1
+        ? { pr, t }
+        : undefined;
+    },
+  );
+
+  assertEq(merged() - before, 1, `the merge of #${first.number} woke sam once, kind merged`);
+  assertEq(
+    second.t.moves.some((m: Json) => m.to === "Done"),
+    false,
+    `${key} stayed open after #${first.number} merged`,
+  );
+
+  assertEq(
+    second.pr.body.includes(`The step after #${first.number}: ${next}`),
+    true,
+    "the wake carried the step sam said follows the merge",
+  );
+
+  step(
+    `follows its merge: #${first.number} handed back with a step after the merge, merged -> ${key} stayed open, sam woken (merged) and opened #${second.pr.number}`,
+  );
+
+  await stub("POST", `/_test/pulls/${second.pr.number}/merge`);
+  const done = await until(`${key} done`, (s) => {
+    const t = ticketOf(s);
+    return t.status === "Done" ? t : undefined;
+  });
+
+  assertEq(done.assignee, "sam", `${key} is done and stays with sam`);
+  // The close and any wake come from one judgement of the merge: a short wait lets its log lines land.
+  await sleep(2000);
+  assertEq(merged() - before, 1, `the merge of #${second.pr.number} woke no one to follow it`);
+  step(`follows its merge: #${second.pr.number} merged -> ${key} done, with no run`);
 }
 
 /** The pull request that closes a ticket. */

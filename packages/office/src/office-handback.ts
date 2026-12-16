@@ -94,14 +94,14 @@ async function beforeOf(
     : undefined;
 }
 
-/** The hand-back event's data: the item, its status, summary and message, and the ticket before the round. */
+/**
+ * The hand-back event's data: the item, its status, summary and message, the ticket before the round, and the step the
+ * agent takes once its pull request merges.
+ */
 async function dataOf(
   store: Pick<Store, "getSubject">,
   item: WorkItem,
-  result: Pick<
-    HandBackResult,
-    "summary" | "message" | "status" | "waitingOn" | "silentAgain" | "lesson"
-  >,
+  result: HandedBackResult,
   ticket: string | undefined,
 ) {
   const before = await beforeOf(store, item, ticket);
@@ -115,6 +115,7 @@ async function dataOf(
     ...(result.waitingOn?.length ? { waitingOn: result.waitingOn } : {}),
     ...(result.silentAgain ? { silentAgain: result.silentAgain } : {}),
     ...(result.lesson ? { lesson: result.lesson } : {}),
+    ...(result.afterMerge ? { afterMerge: result.afterMerge } : {}),
   };
 }
 
@@ -157,10 +158,8 @@ type HandedBackDeps = {
   team?: Pick<TeamConfig, "people" | "policies"> | undefined;
 };
 
-type HandedBackResult = Pick<
-  HandBackResult,
-  "summary" | "message" | "status" | "waitingOn" | "silentAgain" | "lesson" | "escalated"
->;
+/** What of the hand-back its event and the escalation read. */
+type HandedBackResult = Omit<HandBackResult, "links" | "toReview" | "usage">;
 
 /** The escalation's event: the PM's message, and `told` when the blocked agent told the requester itself. */
 function escalatedEvent(item: WorkItem, ticket: string, result: HandedBackResult, told: boolean) {

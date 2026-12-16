@@ -44,11 +44,20 @@ export interface NetworkAccess {
 /** How the agent says a work item ends; waiting is not said, it follows from a question asked with `ost ask`. */
 export type DeclaredHandBack = "done" | "blocked" | "silent";
 
+/**
+ * What the agent says with its hand-back: `message`, its words for the human the hand-back goes to; `afterMerge`, the
+ * step it takes on the ticket once its pull request merges.
+ */
+export interface HandBackWords {
+  message?: string | undefined;
+  afterMerge?: string | undefined;
+}
+
 export interface HandBackTarget {
   kind: string;
 
-  /** `message` is the agent's words for the human the hand-back goes to, when it gave any. */
-  declare(status: DeclaredHandBack, message?: string): void;
+  /** The agent's words with the status, when it gave any. */
+  declare(status: DeclaredHandBack, words: HandBackWords): void;
 
   /** The round's lesson check, which may refuse the hand-back once. */
   lessons: Lessons;

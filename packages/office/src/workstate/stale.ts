@@ -6,7 +6,7 @@ import { isTerminal } from "./derive.js";
 import { isOpen } from "./open.js";
 import { pickupKey } from "./ready.js";
 import type { StaleTicket } from "./stale.types.js";
-import type { TicketRecord } from "./types.js";
+import type { PrRecord, TicketRecord } from "./types.js";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -28,8 +28,22 @@ const subTickets = (core: WorkstateCore, key: string) =>
 const hours = (ms: number) => Math.floor(ms / HOUR);
 
 /**
- * In review: its pull requests are all merged or closed, with no merge check pending; or it has none and nobody has
- * it. A ticket in review stays with the agent who did the work while the human reviews it.
+ * The ticket's agent said work on it follows a merge of its pull requests (`afterMerge`), and has work on it queued or
+ * running: the step it said, woken once the merge passed its checks.
+ */
+function followsMerge(core: WorkstateCore, t: TicketRecord, prs: PrRecord[]): boolean {
+  const agent = t.assignee?.kind === "agent" ? t.assignee.id : undefined;
+  return (
+    agent !== undefined &&
+    prs.some((p) => p.afterMerge) &&
+    core.pickups.get(pickupKey(agent, t.key))?.open === true
+  );
+}
+
+/**
+ * In review: its pull requests are all merged or closed, with no merge check pending, and no step its agent said
+ * follows the merge is under way; or it has none and nobody has it. A ticket in review stays with the agent who did
+ * the work while the human reviews it.
  */
 function inReview({ core }: Look, t: TicketRecord): Finding {
   const prs = live(core, t.key);
@@ -39,7 +53,10 @@ function inReview({ core }: Look, t: TicketRecord): Finding {
       : { reason: "nothing_to_review", facts: "it has no pull request and is assigned to nobody" };
   }
 
-  const finished = prs.every((p) => !isOpen(p) && p.mergeChecks?.state !== "pending");
+  const finished =
+    prs.every((p) => !isOpen(p) && p.mergeChecks?.state !== "pending") &&
+    !followsMerge(core, t, prs);
+
   const list = prs.map((p) => `#${p.ref.number} ${p.state}`).join(", ");
   return finished
     ? { reason: "prs_finished", facts: `its pull requests are all merged or closed: ${list}` }

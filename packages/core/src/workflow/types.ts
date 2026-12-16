@@ -39,8 +39,8 @@ export interface WorkflowEvent {
    * `ticket.unblocked` carries `blocker`, the ticket whose close left none open, and `closedBy`, who closed it, when known;
    * when the ticket and its blocker are subtasks of one parent, `parent` and, when an agent holds it, `parentAgent`.
    * `ticket.closed` carries `status` (`done` or `canceled`), `at`, when it closed, and `closedBy`, who closed it, when known.
-   * `pr.merge_checks_passed` and `pr.merge_checks_failed` carry `sha`, the merge commit, and `base`; the failure also
-   * carries `failing` (each check's `name` and `url`) and `timedOut` when a check was still running at the timeout.
+   * `pr.merge_checks_*` carry `sha`, the merge commit, `base`, and `afterMerge`, the agent's step after the merge; the
+   * failure also carries `failing` (each check's `name` and `url`) and `timedOut` when a check timed out.
    */
   data: Record<string, unknown>;
 }
@@ -234,7 +234,8 @@ export type Condition =
   | { blocked_agent: boolean }
   | { open_blockers: boolean }
   | { actor_in_round: boolean }
-  | { work_from_chat: boolean };
+  | { work_from_chat: boolean }
+  | { after_merge: boolean };
 
 export type HandBackStatus = (typeof HAND_BACK_STATUSES)[number];
 

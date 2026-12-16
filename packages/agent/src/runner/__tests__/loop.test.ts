@@ -606,6 +606,32 @@ describe("work loop", () => {
     await loop.stop();
   });
 
+  it("hands back the step the agent takes once its pull request merges, with a done hand-back", async () => {
+    await connect();
+    const runtime: Runtime = {
+      async *run(req) {
+        const handBack = req.tools.find((t) => t.name === "handback")!;
+        await handBack.handler(
+          { status: "done", message: "First of two.", afterMerge: "Open the second one." },
+          { workItemId: "w1" },
+        );
+
+        yield { type: "finished", ok: true, text: "Opened the first pull request." };
+      },
+    };
+
+    start(runtime);
+    socket.offerWith("w1");
+    await until(() => sentOf("handback").length === 1);
+    expect(sentOf("handback")[0]?.payload).toMatchObject({
+      status: "done",
+      message: "First of two.",
+      afterMerge: "Open the second one.",
+    });
+
+    await loop.stop();
+  });
+
   it("accepts an offer, runs it and hands back with the summary and links", async () => {
     await connect();
     const runtime = createFakeRuntime();

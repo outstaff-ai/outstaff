@@ -25,6 +25,7 @@ import { policy as mergeChecksFailedToAgent } from "./merge_checks_failed_to_age
 import { policy as mergedClosesTicket } from "./merged_closes_ticket.js";
 import { policy as mergeReady } from "./merge_ready.js";
 import { policy as mergedFeedbackToAuthor } from "./merged_feedback_to_author.js";
+import { policy as mergedFollowUpToAgent } from "./merged_follow_up_to_agent.js";
 import { policy as movedActiveToAssignee } from "./moved_active_to_assignee.js";
 import { policy as movedActiveToLastWorker } from "./moved_active_to_last_worker.js";
 import { policy as notifyHumanOnHandoff } from "./notify_human_on_handoff.js";
@@ -56,6 +57,7 @@ export const BUILT_IN_POLICIES: readonly Policy[] = [
   reviewToAuthor,
   mergedFeedbackToAuthor,
   mergedClosesTicket,
+  mergedFollowUpToAgent,
   mergeChecksFailedToAgent,
   rebaseToAuthor,
   ciFailedToAuthor,

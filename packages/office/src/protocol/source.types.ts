@@ -71,6 +71,9 @@ export interface WorkSource {
       /** For a done hand-back: what there is to review or what finished, as the agent's check found it. */
       toReview?: string[] | undefined;
 
+      /** For a done hand-back on a ticket: the step the agent takes on the ticket once its pull request merges. */
+      afterMerge?: string | undefined;
+
       /** Set when a trusted human commented or reviewed in the round: whether a lesson was asked for, and kept. */
       lesson?: LessonCheck | undefined;
 

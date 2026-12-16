@@ -30,6 +30,7 @@ export const INSTRUCTION_VARIABLES = [
   "cause.number",
   "cause.title",
   "next.ticket",
+  "next.step",
   "requester",
   "blocker",
   "checks",
@@ -222,6 +223,8 @@ export function instructionVariables(
     "pr.problem": PROBLEMS[event.type] ?? "",
     ...causeVariables(event.data),
     "next.ticket": extra.next ?? "",
+    // The step the agent said it takes once its pull request merges, quoted: its own words, from its hand-back.
+    "next.step": quoted(stringOf(event.data["afterMerge"])),
     requester: requesterOf(ctx),
     blocker: stringOf(event.data["blocker"]),
     checks: checksOf(event.data["failing"]),

@@ -2,7 +2,7 @@ import type { Logger } from "@outstaff/core";
 import type { Filed } from "@outstaff/protocol";
 import type { FiledWhat, Filing } from "./chat.types.js";
 import type { Offer } from "#/office-client/index.js";
-import type { AgentEnv, DeclaredHandBack, Round } from "#/verbs/types.js";
+import type { AgentEnv, DeclaredHandBack, HandBackWords, Round } from "#/verbs/types.js";
 import type { Attachment } from "./types.js";
 import { saveTicketFiles } from "./attachments.js";
 import { safeId } from "#/repos/workspaces.js";
@@ -156,13 +156,14 @@ export function itemEnv(
   const made = producedTracker();
   const vcs = opts.env.vcs ? { vcs: made.vcs(opts.env.vcs) } : {};
   // The hand-back the agent states with `ost handback`; the last one counts.
-  let declared: { status: DeclaredHandBack; message?: string | undefined } | undefined;
+  let declared: ({ status: DeclaredHandBack } & HandBackWords) | undefined;
   // A note changed through the office's `notes_changed` report answers the lesson check.
   const lessons = createLessons(offer.workItem.kind, offer.context.feedback);
   const handBack = {
     handBack: {
       kind: offer.workItem.kind,
-      declare: (status: DeclaredHandBack, message?: string) => (declared = { status, message }),
+      declare: (status: DeclaredHandBack, words: HandBackWords) =>
+        (declared = { status, ...words }),
       lessons,
       // The agent's own moves count (a ticket it blocked is handed back as blocked), so it reads the base tracker.
       ticket: createTicketCheck(offer, baseTracker, moved, log),
@@ -226,6 +227,7 @@ export function itemEnv(
     produced: made.produced,
     declared: () => declared?.status,
     message: () => declared?.message,
+    afterMerge: () => declared?.afterMerge,
     lesson: () => lessons.outcome(),
   };
 }

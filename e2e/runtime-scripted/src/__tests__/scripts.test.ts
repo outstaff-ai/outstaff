@@ -9,6 +9,7 @@ import {
   keepBoth,
   ALREADY_MERGED,
   merge,
+  afterMerge,
   mergedFeedback,
   mentioned,
   nothingToReview,
@@ -508,6 +509,19 @@ describe("assigned", () => {
     expect(text).toContain("https://github.acme.example/acme/shop/pull/1");
   });
 
+  it("says the step that follows the merge when the ticket names one", async () => {
+    const { seen } = await play(assigned(ctx), (a) =>
+      a.type === "tool" && a.tool === "ticket_show"
+        ? "SHOP-1 Add a greeting\nafter merge: point the runner at the new image"
+        : answer(a),
+    );
+
+    expect(seen.at(-1)).toMatchObject({
+      tool: "handback",
+      input: { status: "done", afterMerge: "point the runner at the new image" },
+    });
+  });
+
   it("names the branch by the repository's rule when its files give one", async () => {
     const { seen } = await play(assigned(ctx), (a) =>
       a.type === "read" && a.path.endsWith("CONTRIBUTING.md")
@@ -949,6 +963,41 @@ describe("mergedFeedback", () => {
       tool: "pr_comment",
       input: { number: 1, body: "Follow-up: https://git.example/acme/shop/pull/3" },
     });
+  });
+});
+
+describe("afterMerge", () => {
+  const woken = { ...ctx, kind: "merged", pr: 1, nextStep: "point the runner at the new image" };
+
+  it("takes the step the wake quotes: a second pull request on the ticket from the default branch", async () => {
+    const { seen, text } = await play(afterMerge(woken), (a) =>
+      a.type === "read"
+        ? "hello\nworld\n"
+        : a.type === "tool" && a.tool === "pr_open"
+          ? "Opened acme/shop#2\nhttps://git.example/acme/shop/pull/2"
+          : "",
+    );
+
+    const steps = seen.map((a) =>
+      a.type === "tool" ? a.tool : a.type === "shell" ? a.command : a.type,
+    );
+
+    expect(steps).toContain("git switch -c 'feat/SHOP-1-after-1' origin/main");
+    expect(seen.find((a) => a.type === "tool" && a.tool === "pr_open")).toMatchObject({
+      input: {
+        title: "SHOP-1: point the runner at the new image",
+        body: expect.stringContaining("Closes SHOP-1\n\nThe step after #1"),
+      },
+    });
+
+    expect(seen.at(-1)).toMatchObject({ tool: "handback", input: { status: "done" } });
+    expect(text).toContain("https://git.example/acme/shop/pull/2");
+  });
+
+  it("needs the step the wake quotes", async () => {
+    await expect(play(afterMerge({ ...ctx, kind: "merged", pr: 1 }), () => "")).rejects.toThrow(
+      /the step the wake quotes/,
+    );
   });
 });
 

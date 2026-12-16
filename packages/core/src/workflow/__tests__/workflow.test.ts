@@ -392,6 +392,21 @@ describe("conditions", () => {
     expect(ok({ actor_in_round: false }, noTicket())).toBe(true);
   });
 
+  it("after_merge: the ticket's agent said work on it follows the merge", () => {
+    const merged = (data: Record<string, unknown>) =>
+      ev("pr.merge_checks_passed", { data: { base: "main", ...data } });
+
+    expect(ok({ after_merge: true }, merged({ afterMerge: "Open the second one." }))).toBe(true);
+    expect(ok({ after_merge: true }, merged({ afterMerge: "" }))).toBe(false);
+    expect(holds({ after_merge: false }, merged({})).detail).toBe(
+      "the ticket's agent did not say work on it follows the merge, wanted not",
+    );
+
+    expect(holds({ after_merge: true }, merged({ afterMerge: "Open it." })).detail).toBe(
+      "the ticket's agent said work on it follows the merge, wanted said",
+    );
+  });
+
   it("work_from_chat: the round's work item came from a request in chat", () => {
     const started = (data: Record<string, unknown>) =>
       ev("agent.started", { data: { workItem: "w-1", kind: "assigned", ...data } });

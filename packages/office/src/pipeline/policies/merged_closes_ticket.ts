@@ -10,7 +10,7 @@ const RECOVERED = "Moved to done: {{recovered}}.";
 export const policy = definePolicy({
   id: "merged_closes_ticket",
   summary:
-    "A merge into the default branch closes the ticket once the checks on its merge commit pass (or none start, or the ones that failed pass later on a commit of the default branch that contains it), unless another of its pull requests or one of its sub-tickets is open; the ticket ends with the agent who did the work: for the author, or, for a human's pull request, the agent the ticket is assigned to, else the agent who last worked on it.",
+    "A merge into the default branch closes the ticket once the checks on its merge commit pass (or none start, or the ones that failed pass later on a commit of the default branch that contains it), unless another of its pull requests or one of its sub-tickets is open, or its agent said in a done hand-back that work on the ticket follows the merge (`merged_follow_up_to_agent` wakes it then); the ticket ends with the agent who did the work: for the author, or, for a human's pull request, the agent the ticket is assigned to, else the agent who last worked on it.",
   on: ["pr.merge_checks_passed"],
   when: {
     all: [
@@ -18,6 +18,7 @@ export const policy = definePolicy({
       { pr_base_default: true },
       { not: { ticket_prs_open: true } },
       { not: { open_subtickets: true } },
+      { not: { after_merge: true } },
     ],
   },
   instruction:

@@ -10,6 +10,7 @@ const ROUNDS = [
   "rebase",
   "ci_failed",
   "merge_checks_failed",
+  "merged",
 ];
 
 const marks: ActSpec = { as: "actor", ops: [{ assign: "self" }, { move: "active" }] };

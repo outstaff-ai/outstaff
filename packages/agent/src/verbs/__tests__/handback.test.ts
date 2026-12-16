@@ -3,22 +3,28 @@ import { fakeEnv } from "@outstaff/testing.agent";
 import { describe, expect, it } from "vitest";
 import { createLessons } from "#/notes/index.js";
 import { findVerb, runVerb } from "#/verbs/index.js";
-import type { DeclaredHandBack, TicketCheck } from "#/verbs/types.js";
+import type { DeclaredHandBack, HandBackWords, TicketCheck } from "#/verbs/types.js";
 
 /** An item of the given kind with the round's feedback, and the statuses its agent stated. */
 function item(kind: string | undefined, feedback: Feedback[] = [], ticket?: TicketCheck) {
   const said: DeclaredHandBack[] = [];
   const messages: (string | undefined)[] = [];
+  const afterMerges: (string | undefined)[] = [];
   const { env } = fakeEnv();
-  const declare = (s: DeclaredHandBack, message?: string) => {
+  const declare = (s: DeclaredHandBack, words: HandBackWords) => {
     said.push(s);
-    messages.push(message);
+    messages.push(words.message);
+    afterMerges.push(words.afterMerge);
   };
 
   const lessons = createLessons(kind, feedback);
   const checks = { lessons, ticket: ticket ?? { check: async () => undefined } };
   const withItem = kind ? { ...env, handBack: { kind, declare, ...checks } } : env;
-  const run = (status: string, message?: string, flags: { nothingToKeep?: boolean } = {}) =>
+  const run = (
+    status: string,
+    message?: string,
+    flags: { nothingToKeep?: boolean; afterMerge?: string } = {},
+  ) =>
     runVerb(
       findVerb("handback")!,
       withItem,
@@ -26,7 +32,7 @@ function item(kind: string | undefined, feedback: Feedback[] = [], ticket?: Tick
       { workItemId: "w1" },
     );
 
-  return { said, messages, run, lessons };
+  return { said, messages, afterMerges, run, lessons };
 }
 
 const review: Feedback = {
@@ -52,6 +58,20 @@ describe("ost handback", () => {
     expect(i.messages).toEqual(["Added the preview step; nothing needed from you.", undefined]);
     expect(JSON.stringify(out)).toContain("with your message");
     await expect(i.run("done", " ")).rejects.toThrow(/message/);
+  });
+
+  it("takes the step the agent takes once its pull request merges, with done only", async () => {
+    const i = item("assigned");
+    const out = await i.run("done", "First of two.", { afterMerge: " Open the second one. " });
+    expect(i.afterMerges).toEqual(["Open the second one."]);
+    expect(JSON.stringify(out)).toContain("with your message, and you are woken");
+    const alone = await i.run("done", undefined, { afterMerge: "Open the second one." });
+    expect(JSON.stringify(alone)).toContain("as done when the round ends, and you are woken");
+    await expect(i.run("silent", undefined, { afterMerge: "Open it." })).rejects.toThrow(
+      /--after-merge goes with done/,
+    );
+
+    expect(i.said).toEqual(["done", "done"]);
   });
 
   it("lets a comment round finish silently", async () => {

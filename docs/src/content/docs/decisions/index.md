@@ -51,3 +51,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0040](/decisions/0040-pm-summarises-a-finished-initiative/)  | When an initiative finishes, the PM says what it shipped                                     |
 | [0041](/decisions/0041-escalation-asks-the-human-once/)       | An escalation asks the human once, with the blocked agent's question                         |
 | [0042](/decisions/0042-answers-go-to-the-blocked-agent/)      | A human's answer goes straight back to the blocked agent                                     |
+| [0043](/decisions/0043-agent-follows-its-merge/)              | An agent's own merge wakes it when it said work follows the merge                            |

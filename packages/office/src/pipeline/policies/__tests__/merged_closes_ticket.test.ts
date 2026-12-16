@@ -93,6 +93,18 @@ describe("merged_closes_ticket", () => {
     });
   });
 
+  it("leaves the ticket open when its agent said work on it follows the merge", () => {
+    const followed = onPr(
+      "pr.merge_checks_passed",
+      { base: "main", afterMerge: "Open the second pull request." },
+      OFFICE,
+    );
+
+    expect(judge("merged_closes_ticket", followed, prWorld({ state: "merged" }))).toEqual({
+      failed: { not: { after_merge: true } },
+    });
+  });
+
   it("a human's pull request, as the agent the ticket is assigned to", () => {
     expect(judge("merged_closes_ticket", merged, humans(t("review", "sam")))).toEqual([
       "act for sam: move ACME-9 to done",
