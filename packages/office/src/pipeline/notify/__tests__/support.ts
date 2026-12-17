@@ -102,6 +102,9 @@ export function deskHarness(
   const refs: ItemRef[] = [];
   const prs: PrRecord[] = [];
   const refreshes: string[] = [];
+
+  /** The status of a ticket as the work state has it, by key; none by default. */
+  const statuses = new Map<string, string>();
   let failures = o.failSend ?? 0;
   let storeFailures = o.failStore ?? 0;
   const log: Logger = {
@@ -129,7 +132,10 @@ export function deskHarness(
     },
     workState: {
       inRound: (ticket, person) => rounds.has(`${person}/${ticket}`),
-      ticket: (key) => (key === "ACME-1" ? ({ title: "Add a greeting" } as never) : undefined),
+      ticket: (key) =>
+        key === "ACME-1"
+          ? ({ title: "Add a greeting", status: statuses.get(key) } as never)
+          : undefined,
       prsOfTicket: (ticket) => prs.filter((p) => p.ticket === ticket),
       prSubject: (pr) => `${pr.repo.owner}/${pr.repo.name}#${pr.number}`,
       refreshPrsOf: async (ticket) => {
@@ -287,5 +293,6 @@ export function deskHarness(
     subjects,
     pr,
     refreshes,
+    statuses,
   };
 }

@@ -21,7 +21,7 @@ Use this each time a pull request you own gets review feedback. It comes in thre
 
 ## When the review loop ends
 
-A teammate's review and your answer are one round. The office wakes the teammate again after you push or answer, for at most {{ policies.review.max_rounds }} rounds of its review (`policies.review.max_rounds`). When its review in round {{ policies.review.max_rounds }}, the last one, still requests changes (the review says it is the last round), the loop ends: fix what you agree with, answer the rest once, and say in a comment on the pull request (`ost pr comment`) that the human needs to decide, linking the must-fix threads still open. Do not ask the teammate for another round.
+A teammate's review and your answer are one round. The office wakes the teammate again after you push or answer, for at most {{ policies.review.max_rounds }} rounds of its review (`policies.review.max_rounds`), and the human is told when its review reaches that cap without an approval. When its review in round {{ policies.review.max_rounds }}, the last one, still requests changes (the review says it is the last round), the loop ends: fix what you agree with, answer the rest once, and say in a comment on the pull request (`ost pr comment`) that the human needs to decide, linking the must-fix threads still open. Do not ask the teammate for another round. Its request for changes blocks the merge until it approves, so your next push or answer still wakes it to re-review, whatever the round; a comment-only review is not re-reviewed past the cap.
 
 ## Decisions
 

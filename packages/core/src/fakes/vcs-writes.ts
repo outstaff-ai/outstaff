@@ -138,7 +138,7 @@ export function fakeVcsWrites(st: FakeVcsState): VcsWrites {
       }
 
       const reviewId = `rv${++counters.review}`;
-      record(s, reviewId, self, state);
+      record(s, { id: reviewId, author: self, state, body: review.body });
       emit(
         "pr.review_submitted",
         repo,

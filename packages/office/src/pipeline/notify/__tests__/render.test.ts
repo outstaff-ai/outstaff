@@ -169,7 +169,7 @@ describe("groupNotices and renderNotice", () => {
       ]),
     ).toBe(
       [
-        "Peer review by noor stopped after 3 rounds without an approval.",
+        "Peer review by noor reached its cap of 3 rounds without an approval: you decide what is still in dispute.",
         "Must-fix threads still open:",
         "- [Guard the @U0BOSS balance.](https://g/70#t1)",
         "Ready for your review: pull request [acme/app#70](https://g/70) (checks passed on 0123456), for [ACME-91](https://t/ACME-91) Preview builds",
@@ -209,7 +209,7 @@ describe("groupNotices and renderNotice", () => {
     ).toBe(
       [
         "Waiting for you:",
-        "- Peer review by noor stopped after 2 rounds without an approval.",
+        "- Peer review by noor reached its cap of 2 rounds without an approval: you decide what is still in dispute.",
         "  Ready for your review: [ACME-91](https://t/ACME-91) Preview builds",
         "- Approved by noor, its peer reviewer.",
         "  Suggestions still open:",

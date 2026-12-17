@@ -35,10 +35,13 @@ function unionPrs(entries: readonly NoticeEntry[]): NoticePr[] {
  * A human's notices as the lines of one message: one per ticket (a pull request without a ticket is one of its own),
  * with every pull request named for it, the latest need and the latest text.
  */
+/** The group a notice joins in a message: its ticket, else its first pull request, else its own event. */
+export const groupKey = (e: NoticeEntry) => e.ticket ?? `pr:${e.prs[0]?.ref ?? e.event}`;
+
 export function groupNotices(entries: readonly NoticeEntry[]): NoticeGroup[] {
   const groups = new Map<string, NoticeEntry[]>();
   for (const e of entries) {
-    const key = e.ticket ?? `pr:${e.prs[0]?.ref ?? e.event}`;
+    const key = groupKey(e);
     groups.set(key, [...(groups.get(key) ?? []), e]);
   }
 
@@ -122,7 +125,7 @@ function peerLines(item: NoticeItem): string[] {
   }
 
   return [
-    `Peer review by ${peer.by} stopped after ${peer.rounds} rounds without an approval.`,
+    `Peer review by ${peer.by} reached its cap of ${peer.rounds} rounds without an approval: you decide what is still in dispute.`,
     ...(threads.length > 0 ? ["Must-fix threads still open:", ...threads] : []),
   ];
 }

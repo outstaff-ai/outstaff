@@ -127,6 +127,7 @@ export function conversationOperations(
                 author: r.user?.login ?? "ghost",
                 state,
                 at: r.submitted_at,
+                body: r.body ?? "",
                 ...(r.commit_id ? { commitSha: r.commit_id } : {}),
               },
             ];

@@ -88,7 +88,10 @@ export interface FakeVcsState {
   settingsOf: (repo: RepoRef) => MergeOptions;
 
   /** Records a submitted review: it answers a request for that reviewer and is listed for `reviewState`. */
-  record: (s: StoredPr, id: string, author: string, state: PullRequestReview["state"]) => void;
+  record: (
+    s: StoredPr,
+    review: Pick<PullRequestReview, "id" | "author" | "state" | "body">,
+  ) => void;
   grant: (repo: RepoRef, level: "write" | "read") => void;
 }
 

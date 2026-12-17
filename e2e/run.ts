@@ -7236,8 +7236,8 @@ async function keepsWhatATeammateTaught() {
 /**
  * 13f. a CI fix handed back while more work on the same pull request waits: sam is busy with another ticket when the
  * human asks in chat about the pull request whose fix just handed back, so the attached round waits in the queue. The
- * fix's notice is dropped as superseded once its checks pass, and the human hears once, after the requested round,
- * in the thread they asked in (work attached from chat reports there).
+ * fix's notice waits for that round once its checks pass, and the human hears once, after the requested round, in the
+ * thread they asked in (work attached from chat reports there), which takes the place of the fix's notice.
  */
 async function supersededByChat() {
   await agentIdle();
@@ -7310,15 +7310,15 @@ async function supersededByChat() {
   );
 
   await check("success");
-  await until(`the office dropping the fix's notice about ${key} as superseded`, () =>
+  await until(`the office holding the fix's notice about ${key} for the requested round`, () =>
     new RegExp(
-      `notify: nothing sent to ada\\.admin about ${key}: superseded by \\S+ \\(review_feedback on `,
+      `notify: sam holds the notice to ada\\.admin about ${key}: work \\S+ \\(review_feedback on .*\\) comes first`,
     ).test(logs("office"))
       ? true
       : undefined,
   );
 
-  await officePolledTwice(`the fix's notice about ${key} dropped`);
+  await officePolledTwice(`the fix's notice about ${key} held`);
   assertEq(
     direct(await state()).length,
     0,

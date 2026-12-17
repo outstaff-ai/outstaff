@@ -129,24 +129,68 @@ describe("re_review_to_reviewer", () => {
     ]);
   });
 
-  it("says when the round is the last one, and stops waking at the cap", () => {
+  it("says when the round is the last one, and stops waking a comment-only review at the cap", () => {
     expect(proposed(pushed, miraAsked(2))).toEqual([
       expect.objectContaining({
         instruction: expect.stringContaining(
-          "this is round 3 of 3 (policies.review.max_rounds). It is the last round: approve it, or request changes saying what still blocks it so the human can decide",
+          "this is round 3 of 3 (policies.review.max_rounds), the last. The human decides what is still in dispute: approve it if nothing blocks any more, or request changes saying only what still blocks it",
         ),
       }),
     ]);
 
-    expect(reReview(pushed, miraAsked(3))).toEqual([
-      "drop: mira reached policies.review.max_rounds (3) without approving it: the human decides",
+    const noorCommented = (n: number) =>
+      prWorld({ agentReviews: [rounds("noor", "commented", n)] });
+
+    expect(reReview(pushed, noorCommented(3))).toEqual([
+      "drop: noor reached policies.review.max_rounds (3) with a comment-only review: the human decides",
     ]);
 
-    expect(reReview(replied, miraAsked(1), 1)).toEqual([
-      "drop: mira reached policies.review.max_rounds (1) without approving it: the human decides",
+    expect(reReview(replied, noorCommented(1), 1)).toEqual([
+      "drop: noor reached policies.review.max_rounds (1) with a comment-only review: the human decides",
     ]);
 
-    expect(reReview(replied, miraAsked(4), 5)).toEqual(WAKE_MIRA);
+    expect(proposed(pushed, noorCommented(2))).toEqual([
+      expect.objectContaining({
+        instruction: expect.stringContaining(
+          "After a comment-only review the author's next change does not wake you again; a request for changes does, until you approve.",
+        ),
+      }),
+    ]);
+
+    expect(reReview(replied, noorCommented(4), 5)).toEqual([
+      "wake noor (re_review) on pr acme-example/shop#9",
+    ]);
+  });
+
+  it("a standing request for changes is re-reviewed whatever the round: only its reviewer can lift it", () => {
+    expect(reReview(pushed, miraAsked(3))).toEqual(WAKE_MIRA);
+    expect(reReview(replied, miraAsked(1), 1)).toEqual(WAKE_MIRA);
+    expect(proposed(pushed, miraAsked(3))).toEqual([
+      expect.objectContaining({
+        instruction: expect.stringContaining(
+          "this is round 4, past policies.review.max_rounds (3), as your request for changes still stands. The human decides",
+        ),
+        reason: expect.stringContaining("mira's request for changes still stands, round 4, past 3"),
+      }),
+    ]);
+
+    // A comment-only round after it leaves the request for changes standing: still woken, as in round 3 of #762.
+    const commentedLast = miraAsked(3, { agentReviews: [rounds("mira", "commented", 3)] });
+    expect(reReview(pushed, commentedLast)).toEqual(WAKE_MIRA);
+    expect(proposed(pushed, commentedLast)).toEqual([
+      expect.objectContaining({
+        instruction: expect.stringContaining(
+          "a comment-only review leaves it standing, and only you can lift it: the author's next change wakes you again, whatever the round.",
+        ),
+      }),
+    ]);
+
+    // Beside it, a comment-only review at the cap is not woken.
+    const both = miraAsked(3, {
+      agentReviews: [rounds("mira", "changes_requested", 3), rounds("noor", "commented", 3)],
+    });
+
+    expect(reReview(pushed, both)).toEqual(WAKE_MIRA);
   });
 
   it("a trusted human's approval over a teammate's standing request for changes wakes it, even after the cap", () => {

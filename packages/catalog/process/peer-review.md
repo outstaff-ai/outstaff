@@ -29,12 +29,12 @@ Use this when you are woken to review a pull request you did not open (a work it
 
 ## Re-review
 
-The office wakes you again (a `re_review` work item) while your request for changes, or your comment-only review, still stands and the pull request moved on: the author pushed or answered, or a trusted human approved it over your request for changes. The work prompt says which, and which round of `policies.review.max_rounds` ({{ policies.review.max_rounds }}) it is. It does not wake you after you approved.
+The office wakes you again (a `re_review` work item) while your request for changes, or your comment-only review, still stands and the pull request moved on: the author pushed or answered, or a trusted human approved it over your request for changes. The work prompt says which, and which round of `policies.review.max_rounds` ({{ policies.review.max_rounds }}) it is. It does not wake you after you approved. A comment-only review is not re-reviewed past the cap; a request for changes always is, since only you can lift it.
 
 1. Read the new changes (`ost pr diff <n>`) and every reply (`ost pr threads <repo> <n>`; answer with `ost pr reply`). Resolve a thread only when the fix is right and you are the one who opened it; otherwise reply and leave it open.
 2. Re-check that earlier must-fix items are gone and that the fixes did not break anything else.
 3. Update your verdict with `ost pr review`, always: never leave a request for changes standing on a pull request that moved on. On the code host it blocks the merge until you approve, whoever else approved.
    - Nothing blocks any more: approve (`--approve`), with any suggestions still open in the body.
    - Something still blocks: a new review (`--request-changes`) that says what still blocks and why, so the author, or the human, can act on it. Do not repeat what was fixed.
-4. In the last round, or when a trusted human approved over your request for changes, the human decides next: approve, or say in the review what still blocks so the human can weigh it. Do not ask the author for another round.
+4. In the last round and past it, or when a trusted human approved over your request for changes, the human decides what is still in dispute: approve if nothing blocks any more, or request changes saying only what still blocks, so the human can weigh it. Do not ask the author for another round. While your request for changes stands, the author's next change wakes you again: re-review it and approve once it no longer blocks.
 5. Hand back as in "Review", step 6.

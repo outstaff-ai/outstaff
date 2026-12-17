@@ -1,24 +1,19 @@
-import { humanOf } from "#/office-requester.js";
 import type { Notify } from "#/pipeline/decisions.types.js";
 import { createNoticeBook, recentSent } from "./book.js";
-import { holdNotice, keysOf } from "./held.js";
+import { holdNotice } from "./held.js";
 import type {
   NoticeBook,
   NoticeDesk,
   NoticeDeskOptions,
   NoticeEntry,
-  NoticeGroup,
-  NoticeThread,
   PendingNotices,
 } from "./notify.types.js";
-import { groupNotices, renderNotice } from "./render.js";
-import { createNoticeLinker } from "./links.js";
+import { groupKey } from "./render.js";
 import { askedInChat, tiedThread } from "./asked.js";
 import { createChecksGate } from "./checks.js";
 import { createSupersede } from "./superseded.js";
 import { writeNotified } from "./seen.js";
-import { escalationText, questionText } from "./text.js";
-import { peerThreads } from "./threads.js";
+import { createNoticeSender } from "./send.js";
 
 /** How long a notice waits for more to join it, when the team sets nothing (`pipeline.notify.debounce_seconds`). */
 export const DEFAULT_DEBOUNCE_SECONDS = 60;
@@ -34,25 +29,21 @@ export const debounceSeconds = (team: NoticeDeskOptions["team"]) =>
 /** A round that runs on and on holds its notices no longer than this. */
 export const MAX_HOLD_MS = 30 * 60 * 1000;
 
-/** A human's held notices by where they go: the direct message to `chat`, or a chat thread, in the order they came. */
-function destinations(entries: readonly NoticeEntry[], chat: string) {
-  const out = new Map<string, [{ to: string } | NoticeThread, NoticeEntry[]]>();
-  for (const e of entries) {
-    const key = e.thread ? `${e.thread.channel}:${e.thread.thread}` : "";
-    const [where, held] = out.get(key) ?? [e.thread ?? { to: chat }, []];
-    out.set(key, [where, [...held, e]]);
-  }
+/** The held notices in the order they came, which the message keeps: the latest words of a ticket win. */
+const inOrder = (p: PendingNotices, held: readonly NoticeEntry[]) => {
+  const at = (e: NoticeEntry) =>
+    p.entries.findIndex((o) => o.event === e.event && o.ticket === e.ticket);
 
-  return [...out.values()];
-}
+  return held.toSorted((a, b) => at(a) - at(b));
+};
 
 /**
  * The notices of the pipeline, sent by the agent each is from as one direct message per human. A notice waits for
  * the debounce window to pass with no new one for the same human and agent, and while the agent's round on its ticket
  * still runs (a pull request opened in a round goes with that round's hand-back), at most `MAX_HOLD_MS`. A review
- * notice then waits for the checks on its pull requests' heads (`createChecksGate`), and a notice that more work of
- * the agent on its ticket or pull request, queued or running, makes stale is dropped (`createSupersede`). What the
- * human was told within the last hour is not told again.
+ * notice then waits for the checks on its pull requests' heads (`createChecksGate`), and for more work of the agent
+ * on its ticket or pull request, queued or running; a blocked notice that work makes stale is dropped
+ * (`createSupersede`). `createNoticeSender` sends what is due, and leaves out what the human was told within the hour.
  */
 export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
   const { team, workState, clock, logger: log } = opts;
@@ -60,7 +51,7 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
   const gate = createChecksGate(opts);
   const supersede = createSupersede(opts);
   const debounceMs = debounceSeconds(team) * 1000;
-  const link = createNoticeLinker(opts);
+  const send = createNoticeSender(opts);
   const timers = new Set<() => void>();
   const now = () => clock.now();
 
@@ -77,124 +68,27 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
     return !held || t - Date.parse(p.first) >= MAX_HOLD_MS;
   };
 
-  /**
-   * A group's words: with an agent's question, the question (linked) and the sender's line, or only its link for a
-   * reminder; else the agent's own words, or, for a blocked ticket it gave to a human, its latest comment on it.
-   */
-  async function textOf(p: PendingNotices, g: NoticeGroup) {
-    if (g.question || g.need === "reminder") {
-      return questionText(opts, g);
-    }
-
-    return (
-      g.text ??
-      (g.ticket && g.need === "blocked" ? escalationText(opts, p.as, g.ticket) : undefined)
-    );
-  }
-
-  /**
-   * The message for the groups not told yet, or undefined when the human was told all of it. A hand-back (a notice
-   * with the agent's words), an agent's question and the end of a peer review are always news; a pull request or an assignment told in the
-   * last hour is not.
-   */
-  async function message(p: PendingNotices, sent: ReadonlySet<string>) {
-    const groups = groupNotices(p.entries).filter(
-      (g) => g.text || g.peer || g.question || keysOf(p.human, g).some((k) => !sent.has(k)),
-    );
-
-    if (groups.length === 0) {
-      return undefined;
-    }
-
-    const items = await Promise.all(
-      groups.map(async (g) => ({
-        ...g,
-        threads: await peerThreads(opts, g),
-        text: await textOf(p, g),
-        ticket: g.ticket
-          ? {
-              key: g.ticket,
-              url: opts.tracker?.links.issue(g.ticket),
-              title: workState.ticket(g.ticket)?.title,
-            }
-          : undefined,
-      })),
-    );
-
-    return { body: renderNotice(items, link), keys: groups.flatMap((g) => keysOf(p.human, g)) };
-  }
-
-  /** One message: in the human's direct messages (`to`), or as a reply in a chat thread with them. */
-  async function post(
-    p: PendingNotices,
-    where: { to: string } | NoticeThread,
-    sent: ReadonlySet<string>,
-  ): Promise<string[]> {
-    const m = await message(p, sent);
-    if (!m) {
-      return [];
-    }
-
-    const first = p.entries[0]!.event;
-    const thread = "to" in where ? "" : `:${where.channel}:${where.thread}`;
-    await opts.acts.send(p.as, {
-      id: `notify:${first}:${p.as}:${p.human}${thread}`,
-      ops: [
-        "to" in where
-          ? { op: "chat_dm", to: where.to, body: m.body }
-          : { op: "chat_reply", channel: where.channel, thread: where.thread, body: m.body },
-      ],
-      event: first,
-    });
-
-    log.info(
-      `notify: ${p.as} tells ${p.human} in chat${thread ? ` (thread ${thread.slice(1)})` : ""}`,
-      {
-        events: p.entries.map((e) => e.event),
-      },
-    );
-
-    return m.keys;
-  }
-
-  /**
-   * Sends one human's notices, or logs why it cannot; what the human was told, to remember. Notices about tickets tied
-   * to a chat thread with them go as a reply in that thread, the rest as one direct message.
-   */
-  async function send(p: PendingNotices, b: NoticeBook, at: Date): Promise<string[]> {
-    const chat = humanOf(team, p.human)?.identities.chat;
-    if (!chat) {
-      log.info(`notify: ${p.human} has no chat identity (humans[].identities.chat): nothing sent`, {
-        as: p.as,
-        tickets: p.entries.map((e) => e.ticket).filter((t) => t !== undefined),
-      });
-
-      return [];
-    }
-
-    const sent = new Set(recentSent(b, at.getTime()).map((s) => s.key));
-    const told: string[] = [];
-    for (const [where, entries] of destinations(p.entries, chat)) {
-      told.push(...(await post({ ...p, entries }, where, sent)));
-    }
-
-    return told;
-  }
-
   /** Sends what of a due human's notices may go; what it keeps for later, and what the human was told. */
   async function sendDue(p: PendingNotices, b: NoticeBook, at: Date) {
     const split = await gate.split(p);
-    const held = split.hold.length > 0 ? [{ ...p, entries: split.hold }] : [];
-    // Judged each time a notice is due, so work queued while it waited for its checks supersedes it too.
-    const go = await supersede(p, split.go);
+    // Judged each time a notice is due, so work queued while it waited for its checks holds it too.
+    const after = await supersede(p, split.go);
+    const waiting = inOrder(p, [...split.hold, ...after.hold]);
+    const held = waiting.length > 0 ? [{ ...p, entries: waiting }] : [];
+    const go = after.go;
     if (go.length === 0) {
       return { keep: held, told: [] };
     }
 
     try {
       const told = await send({ ...p, entries: go }, b, at);
-      await gate.sent(p.human, go);
-      return { keep: held, told };
+      // Only what a message carried was put in front of the human: the next comparison sees the rest as new.
+      await gate.sent(
+        p.human,
+        go.filter((e) => told.groups.has(groupKey(e))),
+      );
+
+      return { keep: held, told: told.keys };
     } catch (error) {
       // Kept for the next flush: the act desk takes the same id once.
       log.warn("notify: could not hand a notice to its agent", {
@@ -242,6 +136,20 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
     timers.add(cancel);
   };
 
+  /** Logs the held notices a notice told elsewhere (a reply in a chat thread) takes the place of. */
+  const replaced = (b: NoticeBook, n: Notify) => {
+    const held = b.pending
+      .filter((p) => p.as === n.as && p.human === n.human)
+      .flatMap((p) => p.entries.filter((e) => e.ticket === n.ticket));
+
+    for (const e of held) {
+      log.info(
+        `notify: nothing sent to ${n.human} about ${n.ticket}: told elsewhere (in a chat thread, or they asked in chat)`,
+        { as: n.as, event: e.event },
+      );
+    }
+  };
+
   return {
     async add(given: Notify, eventId: string, at?: string) {
       const asked = await askedInChat(opts, given, at);
@@ -258,10 +166,16 @@ export function createNoticeDesk(opts: NoticeDeskOptions): NoticeDesk {
       }
 
       const thread = await tiedThread(opts, notice);
-      await book.change(async (b) => ({
-        book: holdNotice(b, notice, eventId, now().toISOString(), thread),
-        out: undefined,
-      }));
+      await book.change(async (b) => {
+        if (notice.told) {
+          replaced(b, notice);
+        }
+
+        return {
+          book: holdNotice(b, notice, eventId, now().toISOString(), thread),
+          out: undefined,
+        };
+      });
 
       if (!notice.told) {
         later();

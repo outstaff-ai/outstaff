@@ -136,16 +136,24 @@ function openAsks(review: PeerReviewOptions, pr: WorkflowPr): { open: ReviewAsk[
   return { open: all.filter((a) => !settled(review, pr, all)(a)), of: all.length };
 }
 
-/** The teammate agents whose approval stands on the pull request and ended an asked review, in the order they approved. */
-export function peerApprovers(ctx: PolicyContext, pr: WorkflowPr): string[] {
+/** Whether a teammate's review counts for a review the office asks of the pull request: none with no ask. */
+function countsForAny(ctx: PolicyContext, pr: WorkflowPr): (handle: string) => boolean {
   const review = ctx.options.peerReview;
   const asks = review ? reviewAsks(review, pr) : undefined;
   if (!review || !asks || "skip" in asks) {
-    return [];
+    return () => false;
   }
 
-  return approvers(pr).filter((h) => asks.value.some((a) => countsFor(review, asks.value, a)(h)));
+  return (handle) => asks.value.some((a) => countsFor(review, asks.value, a)(handle));
 }
+
+/** The teammate agents whose approval stands on the pull request and ended an asked review, in the order they approved. */
+export const peerApprovers = (ctx: PolicyContext, pr: WorkflowPr): string[] =>
+  approvers(pr).filter(countsForAny(ctx, pr));
+
+/** Whether the teammate's review counts for a review the office asks of the pull request. */
+export const countsForAsk = (ctx: PolicyContext, pr: WorkflowPr, handle: string): boolean =>
+  countsForAny(ctx, pr)(handle);
 
 /**
  * The review by path the teammate is asked for on the pull request: the files of its role's paths, unless the role

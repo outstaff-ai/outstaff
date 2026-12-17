@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { manualClock } from "#/clock.js";
-import { notifyingScheduler } from "#/office-scheduler.js";
+import { notifyingScheduler, startChecks } from "#/office-scheduler.js";
 import { createScheduler } from "#/scheduler/scheduler.js";
 import type { Scheduler } from "#/scheduler/types.js";
 import { openStore } from "#/store/open.js";
@@ -96,5 +96,53 @@ describe("notifyingScheduler", () => {
     told = [];
     await scheduler.finish(task.id, { outcome: "ok" });
     expect(told).toEqual([]);
+  });
+});
+
+describe("startChecks: why a queued item must not start", () => {
+  it("drops a re-review with nothing new, and stops work on a ticket closed since it was queued", async () => {
+    const clock = manualClock();
+    const store = await openStore("sqlite::memory:", { now: () => clock.now() });
+    const ref = "acme-example/shop#9";
+    await store.upsertSubject("pr", ref, {
+      ref: { repo: { owner: "acme-example", name: "shop" }, number: 9 },
+      headSha: "b2c3d4e5f6",
+      state: "open",
+      author: { login: "acme-sam[bot]", kind: "agent", person: "sam" },
+    });
+
+    const { stopped } = startChecks({
+      store,
+      workState: { ticket: () => undefined, blockedAt: () => undefined } as never,
+      vcs: {
+        reviewState: async () => ({
+          reviews: [
+            {
+              id: "r2",
+              author: "acme-alex[bot]",
+              state: "changes_requested",
+              at: "2026-11-03T10:20:00Z",
+              body: "Must fix: 1.",
+              commitSha: "b2c3d4e5f6",
+            },
+          ],
+          requestedReviewers: [],
+        }),
+        conversation: async () => [],
+        reviewThreads: async () => [],
+      },
+      team: { people: [{ handle: "alex", identities: { vcs: "acme-alex[bot]" } }] } as never,
+      logger: { debug() {}, info() {}, warn() {}, error() {} },
+    });
+
+    const queue = (person: string, kind: string) =>
+      store.enqueue({ person, kind, title: kind, trigger: "agent", subject: { type: "pr", ref } });
+
+    expect(await stopped(await queue("alex", "re_review"))).toMatch(
+      /^Dropped: nothing new to re-review\./,
+    );
+
+    expect(await stopped(await queue("sam", "review_feedback"))).toBeUndefined();
+    await store.close();
   });
 });
