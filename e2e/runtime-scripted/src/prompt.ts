@@ -82,6 +82,9 @@ export interface ItemContext {
   /** The prompt says the item's ticket is in backlog: planned for later, so the round answers, never starts it. */
   backlog?: true;
 
+  /** The backlog note says a trusted human started the round: their ask for the work starts it. */
+  backlogGo?: true;
+
   /** The wake says a human's comment answers what the agent asked them on the ticket. */
   answersAsker?: true;
 
@@ -270,6 +273,17 @@ function parseAbout(prompt: string): Pick<ItemContext, "about"> {
       state: about[1] === "running" ? "running" : "finished",
     },
   };
+}
+
+/** The backlog note: the ticket is in backlog, and whether a trusted human's ask for the work starts it. */
+function parseBacklog(prompt: string): Pick<ItemContext, "backlog" | "backlogGo"> {
+  if (!/ is in backlog: work planned for later/.test(prompt)) {
+    return {};
+  }
+
+  return / that is their go-ahead: assign the ticket as they asked/.test(prompt)
+    ? { backlog: true, backlogGo: true }
+    : { backlog: true };
 }
 
 /**
@@ -467,7 +481,7 @@ export function parsePrompt(prompt: string): ItemContext | undefined {
     ...parseScope(prompt),
     ...parseConversations(prompt),
     ...parseCapacity(prompt),
-    ...(/ is in backlog: work planned for later/.test(prompt) ? { backlog: true as const } : {}),
+    ...parseBacklog(prompt),
     ...(/, where you asked them something: this is their answer to you\./.test(prompt)
       ? { answersAsker: true as const }
       : {}),

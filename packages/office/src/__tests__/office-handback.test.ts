@@ -118,6 +118,17 @@ describe("the hand-back of an item", () => {
     expect(judged.at(-1)?.data).toMatchObject({
       before: { status: "blocked", escalated: true },
     });
+
+    // Work a human asked for in chat says so: its start took the ticket even in backlog.
+    const asked = await done({ kind: "assigned", subject: { type: "ticket", ref: "ACME-1" } });
+    await store.upsertSubject("round_start", asked.id, {
+      ticket: "ACME-1",
+      status: "backlog",
+      fromChat: true,
+    });
+
+    await handedBack()(asked, { summary: "Nothing to do.", status: "silent" });
+    expect(judged.at(-1)?.data).toMatchObject({ before: { status: "backlog", fromChat: true } });
   });
 
   it("re-reads a ticket attached to the round before judging, without handing it to anyone", async () => {
