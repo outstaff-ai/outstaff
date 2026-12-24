@@ -104,6 +104,19 @@ describe("the start of an item", () => {
     });
   });
 
+  it("says when a human asked for the work in chat: its start takes even a backlog ticket", async () => {
+    const w = await item({ subject: { type: "ticket", ref: "ACME-1" } });
+    await store.upsertSubject("chat_origin", w.id, { channel: "C1", thread: "T1" });
+    await started()(w);
+    expect(judged[0]?.event.data).toEqual({ workItem: w.id, kind: "assigned", fromChat: true });
+    expect((await store.getSubject("round_start", w.id))?.data).toEqual({
+      ticket: "ACME-1",
+      status: "review",
+      assignee: { id: "ada.admin", kind: "human" },
+      fromChat: true,
+    });
+  });
+
   it("raises it for a pull request's ticket, and not for a pull request without one or other subjects", async () => {
     await store.upsertSubject("pr", "acme/app#4", {
       ref: { repo: REPO, number: 4 },

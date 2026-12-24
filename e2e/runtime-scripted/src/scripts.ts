@@ -290,8 +290,23 @@ async function* recallHistory(key: string, shown: string): AsyncGenerator<Action
   return `Recalled ${query}.`;
 }
 
+/** A ticket that says `note: <text>` is done once the agent posts the text on it. Undefined for any other. */
+async function* noteOnTicket(
+  key: string,
+  shown: string,
+): AsyncGenerator<Action, string | undefined, string> {
+  const note = /^note: (.+)$/m.exec(shown)?.[1];
+  if (!note) {
+    return undefined;
+  }
+
+  yield { type: "tool", tool: "ticket_comment", input: { key, body: note } };
+  yield { type: "tool", tool: "ticket_move", input: { key, to: "done" } };
+  return `Posted the note on ${key}.`;
+}
+
 /**
- * A ticket whose whole work is a check, answered in a comment (`network:`, `recall:`): the answer is conclusive, so
+ * A ticket whose whole work is a check, answered in a comment (`network:`, `recall:`, `note:`): the answer is conclusive, so
  * the agent closes the ticket and the round is done. Returns the message to stop with, or undefined to go on.
  */
 async function* answerOnTicket(
@@ -300,7 +315,7 @@ async function* answerOnTicket(
 ): AsyncGenerator<Action, string | undefined, string> {
   const network = /^network: /m.test(shown);
   if (!network && !/^recall: /m.test(shown)) {
-    return undefined;
+    return yield* noteOnTicket(key, shown);
   }
 
   const answer = network ? yield* checkNetwork(key) : yield* recallHistory(key, shown);
@@ -1283,10 +1298,33 @@ function commentRound(ctx: ItemContext, key: string, body: string): Script | und
   }
 
   if (ctx.backlog) {
-    return answerOnBacklog(key, body);
+    return startOnBacklog(ctx, key, body) ?? answerOnBacklog(key, body);
   }
 
   return ctx.answersAsker ? splitOnAnswer(ctx, key) : undefined;
+}
+
+/**
+ * A trusted human's comment on a ticket in backlog that says `have <name> work on this`: their go-ahead. The agent
+ * assigns the ticket to the name, moves it to ready, says on the ticket who has it, and finishes silently; the
+ * assignee starts the work in a round of its own. Undefined for any other comment, or a round no human started.
+ */
+function startOnBacklog(ctx: ItemContext, key: string, body: string): Script | undefined {
+  const to = /\bhave (\S+) work on (?:this|it)\b/i.exec(body)?.[1];
+  return ctx.backlogGo && to ? giveBacklogTicket(key, to) : undefined;
+}
+
+async function* giveBacklogTicket(key: string, to: string): AsyncGenerator<Action, string, string> {
+  yield { type: "tool", tool: "ticket_assign", input: { key, to } };
+  yield { type: "tool", tool: "ticket_move", input: { key, to: "ready" } };
+  yield {
+    type: "tool",
+    tool: "ticket_comment",
+    input: { key, body: `Started: ${to} has ${key}.` },
+  };
+
+  yield* handBack({ status: "silent" });
+  return `Gave ${key} to ${to}, ready to start.`;
 }
 
 /**
