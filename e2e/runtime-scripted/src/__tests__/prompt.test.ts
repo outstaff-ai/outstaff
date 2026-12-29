@@ -105,6 +105,16 @@ describe("parsePrompt", () => {
 
     expect(parsePrompt(buildWorkPrompt(onBacklog, { resumed: false }))?.backlog).toBe(true);
     expect(parsePrompt(buildWorkPrompt(comment, { resumed: false }))?.backlog).toBeUndefined();
+
+    // A trusted human started the round: their ask for the work starts it. A teammate's round only answers.
+    expect(parsePrompt(buildWorkPrompt(onBacklog, { resumed: false }))?.backlogGo).toBe(true);
+    const byAgent = {
+      ...onBacklog,
+      workItem: { ...onBacklog.workItem, trigger: "agent" as const },
+    };
+
+    const parsed = parsePrompt(buildWorkPrompt(byAgent, { resumed: false }));
+    expect([parsed?.backlog, parsed?.backlogGo]).toEqual([true, undefined]);
   });
 
   it("reads that a human's comment answers what the agent asked them, from the wake's instruction", () => {

@@ -82,6 +82,19 @@ describe("hand_back_silent_restores", () => {
     expect(judge("hand_back_silent_restores", assigned, world("active"))).toEqual([left]);
   });
 
+  it("restores nothing after a round on a backlog ticket: what the agent did as a human asked stays", () => {
+    // A human asked sam on ACME-1, in backlog with them, to take it: sam assigned it to itself and moved it to ready.
+    const found = { status: "backlog", assignee: ADA_TARGET };
+    expect(judge("hand_back_silent_restores", silent(found), world("ready"))).toEqual([
+      "drop: the round found ACME-1 in backlog, which its start left alone: nothing to restore, and what the agent changed stays",
+    ]);
+
+    // Work a human asked for in chat took the ticket at its start, so a silent finish puts it back.
+    expect(
+      judge("hand_back_silent_restores", silent({ ...found, fromChat: true }), world("active")),
+    ).toEqual(["act for sam: move ACME-1 to backlog, assign ACME-1 to human ada.admin"]);
+  });
+
   it("keeps a ticket the round found ready active while it waits on work in flight: the idle pull would start it again", () => {
     const inFlight = (before: Record<string, unknown>) =>
       event("agent.handed_back", {

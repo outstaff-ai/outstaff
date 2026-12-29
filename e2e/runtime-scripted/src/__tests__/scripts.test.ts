@@ -678,6 +678,28 @@ describe("assigned, for a ticket that asks for the granted services", () => {
   });
 });
 
+describe("assigned, for a ticket whose work is a note", () => {
+  it("posts the note on the ticket and closes it", async () => {
+    const { seen, text } = await play(assigned(ctx), (a) => {
+      if (a.type === "shell") {
+        return "9.0.0";
+      }
+
+      return a.type === "tool" && a.tool === "ticket_show" ? "SHOP-1\nnote: Archived them." : "ok";
+    });
+
+    expect(seen.filter((a) => a.type === "tool").map((a) => a.type === "tool" && a.tool)).toEqual([
+      "ticket_show",
+      "ticket_comment",
+      "ticket_move",
+    ]);
+
+    expect(seen.at(-2)).toMatchObject({ input: { key: "SHOP-1", body: "Archived them." } });
+    expect(seen.at(-1)).toMatchObject({ input: { key: "SHOP-1", to: "done" } });
+    expect(text).toBe("Posted the note on SHOP-1.");
+  });
+});
+
 describe("assigned, for a ticket that asks what the agent recalls", () => {
   it("recalls the words, about the ticket and with the person, and reports all three on the ticket", async () => {
     const { seen, text } = await play(assigned(ctx), (a) => {
@@ -1932,6 +1954,47 @@ describe("ticketComment on a ticket in backlog", () => {
     expect(seen[1]).toMatchObject({
       input: { body: "Noted for later: CSV first.\nStarted: filed the work." },
     });
+  });
+
+  const asking = (body: string, backlogGo?: true) => ({
+    ...comment,
+    kind: "asked",
+    ...(backlogGo ? { backlogGo } : {}),
+    feedback: [{ kind: "ticket_comment" as const, actor: "ada.admin", body, threads: [] }],
+  });
+
+  it("gives the ticket to whom a trusted human asked for, ready, and finishes silently", async () => {
+    const { seen, text } = await play(
+      ticketComment(asking("@pia can you have sam work on this?", true)),
+      () => "ok",
+    );
+
+    expect(seen).toEqual([
+      { type: "tool", tool: "ticket_assign", input: { key: "SHOP-1", to: "sam" } },
+      { type: "tool", tool: "ticket_move", input: { key: "SHOP-1", to: "ready" } },
+      {
+        type: "tool",
+        tool: "ticket_comment",
+        input: { key: "SHOP-1", body: "Started: sam has SHOP-1." },
+      },
+      expect.objectContaining({ type: "tool", tool: "handback", input: { status: "silent" } }),
+    ]);
+
+    expect(text).toBe("Gave SHOP-1 to sam, ready to start.");
+  });
+
+  it("only answers when no human started the round, or the comment asks for no work", async () => {
+    for (const round of [
+      asking("@pia can you have sam work on this?"),
+      asking("@pia is this for the next release?", true),
+    ]) {
+      const { seen } = await play(ticketComment(round), () => "");
+      expect(seen.map((a) => (a.type === "tool" ? a.tool : a.type))).toEqual([
+        "ticket_create",
+        "ticket_comment",
+        "handback",
+      ]);
+    }
   });
 });
 

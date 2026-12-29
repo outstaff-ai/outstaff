@@ -156,7 +156,7 @@ describe("a round on a ticket in backlog starts no new work", () => {
       expect(ticket.code).toBe("forbidden");
       expect(ticket.message).toMatch(/on a ticket in backlog, so it does not file a ticket/);
       expect(ticket.message).toContain(
-        "moves the ticket to ready or active, or asks for the work in chat",
+        "moves the ticket to ready or active, or asks for the work. When a trusted human asked for it in this round, assign the ticket as they asked and move it to ready instead",
       );
 
       expect(ticket.message).toContain("Backlog is not a blocker");

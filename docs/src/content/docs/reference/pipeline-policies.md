@@ -342,7 +342,7 @@ Instruction:
 
 ### assigned_to_assignee
 
-A ticket assigned to an agent, by anyone but that agent, wakes the agent. A ticket in backlog wakes no one either: it is planned for later, and its work starts when a human moves it to ready (the idle pull, `idle_pulls_next`) or to active (`moved_active_to_assignee`). A ticket that is blocked because a ticket that blocks it is still open wakes no one: `unblocked_to_ready` wakes the agent when its last blocker closes.
+A ticket assigned to an agent, by anyone but that agent, wakes the agent. A ticket in backlog wakes no one either: it is planned for later, and its work starts when it moves to ready (the idle pull, `idle_pulls_next`), by a human or by an agent a human asked for the work, or to active (`moved_active_to_assignee`). A ticket that is blocked because a ticket that blocks it is still open wakes no one: `unblocked_to_ready` wakes the agent when its last blocker closes.
 
 Listens to `ticket.assigned`, `ticket.created`. Decides: wake `assignee` (kind `assigned`).
 
@@ -388,7 +388,7 @@ When:
 Instruction:
 
 ```text
-{{actor.id}} commented on {{ticket}}. Read the comment and act on it. {{ticket}}'s status now: {{status}}. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work.
+{{actor.id}} commented on {{ticket}}. Read the comment and act on it. {{ticket}}'s status now: {{status}}. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog until a trusted human asks for the work: then assign it as they asked and move it to ready; otherwise answer or update it, and do not start the work.
 ```
 
 ### ticket_comment_to_mentioned_agent
@@ -411,7 +411,7 @@ When:
 Instruction:
 
 ```text
-{{actor.id}} mentioned you in a comment on {{ticket}}. Read the comment and judge first whether anything in it is for you: a question you can answer, or an action that is yours. If something is, answer it, or do what it asks, on the ticket, once. A teammate's mention starts no new work: when an agent mentioned you, file no ticket and open no pull request for it (both are refused); propose the work to a trusted human on the ticket instead. If nothing is, end the round silently: no comment and no message; finish with `ost handback silent` and a one-line journal note. Never restate what someone else already said or asked. The ticket stays with its assignee: leave its assignee and status as they are, unless the comment asks you to take the ticket over. {{ticket}}'s status now: {{status}}. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work.
+{{actor.id}} mentioned you in a comment on {{ticket}}. Read the comment and judge first whether anything in it is for you: a question you can answer, or an action that is yours. If something is, answer it, or do what it asks, on the ticket, once. A teammate's mention starts no new work: when an agent mentioned you, file no ticket and open no pull request for it (both are refused); propose the work to a trusted human on the ticket instead. If nothing is, end the round silently: no comment and no message; finish with `ost handback silent` and a one-line journal note. Never restate what someone else already said or asked. The ticket stays with its assignee: leave its assignee and status as they are, unless the comment asks you to take the ticket over, or a trusted human asks in it for the work on a backlog ticket. {{ticket}}'s status now: {{status}}. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog until a trusted human asks for the work: then assign it as they asked and move it to ready; otherwise answer or update it, and do not start the work.
 ```
 
 ### ticket_comment_to_blocked_agent
@@ -461,7 +461,7 @@ When:
 Instruction:
 
 ```text
-{{actor.id}} commented on {{ticket}}, which you handed back. Answer the comment on the ticket. If it needs more work, assign the ticket to yourself, move it to active and do the work. {{ticket}}'s status now: {{status}}. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work.
+{{actor.id}} commented on {{ticket}}, which you handed back. Answer the comment on the ticket. If it needs more work, assign the ticket to yourself, move it to active and do the work. {{ticket}}'s status now: {{status}}. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog until a trusted human asks for the work: then assign it as they asked and move it to ready; otherwise answer or update it, and do not start the work.
 ```
 
 ### ticket_comment_to_waiting_agent
@@ -479,7 +479,7 @@ When:
 Instruction:
 
 ```text
-{{actor.id}} commented on {{ticket}}, where you asked them something: this is their answer to you. Act on it: continue the work you held for it, on whichever ticket that is (for example the one you are blocked on, or a parent you were splitting), and say there what you did. It is a trusted human's word, so it starts new work a teammate's mention cannot, such as filing the tickets it confirms. If it does not answer what you asked, answer it on {{ticket}} and keep waiting. {{ticket}}'s status now: {{status}}. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work.
+{{actor.id}} commented on {{ticket}}, where you asked them something: this is their answer to you. Act on it: continue the work you held for it, on whichever ticket that is (for example the one you are blocked on, or a parent you were splitting), and say there what you did. It is a trusted human's word, so it starts new work a teammate's mention cannot, such as filing the tickets it confirms. If it does not answer what you asked, answer it on {{ticket}} and keep waiting. {{ticket}}'s status now: {{status}}. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog until a trusted human asks for the work: then assign it as they asked and move it to ready; otherwise answer or update it, and do not start the work.
 ```
 
 ### answer_to_blocked_agent
@@ -844,7 +844,7 @@ Note posted with the change: none, since the ticket shows the change. A team can
 
 ### start_marks_active
 
-A round of work starting on a ticket assigns the ticket to the agent and moves it to active, for the agent. A round on a ticket in backlog (a comment or a mention on it) leaves its status and assignee alone: backlog is work for later, and only a human starts it, by moving the ticket on or by asking for the work in chat (a round from a chat request does start it). A comment's round on a blocked ticket leaves it alone too: the agent judges whether the comment unblocks the work, and if so takes the ticket and moves it to active itself. So does a round queued before the ticket went to a human, blocked (an escalation after a blocked hand-back): a queued round never takes a ticket back from a human.
+A round of work starting on a ticket assigns the ticket to the agent and moves it to active, for the agent. A round on a ticket in backlog (a comment or a mention on it) leaves its status and assignee alone: backlog is work for later, and only a human starts it, by moving the ticket on or by asking for the work: a round from a chat request starts it, and a human's comment or mention that asks for it has the agent assign the ticket and move it to ready, for its assignee's own round. A comment's round on a blocked ticket leaves it alone too: the agent judges whether the comment unblocks the work, and if so takes the ticket and moves it to active itself. So does a round queued before the ticket went to a human, blocked (an escalation after a blocked hand-back): a queued round never takes a ticket back from a human.
 
 Listens to `agent.started`. Decides: act for `actor`: assign it to the agent acted for, move the ticket to `active`; nothing when the round was queued before the ticket went to a human, blocked (`data.escalatedSinceQueued`).
 
@@ -886,7 +886,7 @@ Note posted with the change: none, since the ticket shows the change. A team can
 
 ### hand_back_silent_restores
 
-A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A round that resumes a ticket the agent blocked (a comment's round on the blocked ticket, or an `unblocked` round) restores nothing: its start left the ticket alone, so what the agent did (taking the ticket, say) stays. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review too, and stay with the agent. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again. A peer's review round restores nothing: the ticket is the author's.
+A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A round that resumes a ticket the agent blocked (a comment's round on the blocked ticket, or an `unblocked` round) restores nothing: its start left the ticket alone, so what the agent did (taking the ticket, say) stays. Nor does a round on a backlog ticket that no chat request started: what the agent did as a human asked (assigning the ticket and moving it to ready) stays. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review too, and stay with the agent. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again. A peer's review round restores nothing: the ticket is the author's.
 
 Listens to `agent.handed_back`. Decides: act for the agent: move the ticket back to the status it had before the round, and assign it back to whom it had, for each of the two still as the round's start set it; the item's other tickets awaiting review (the ones it created that are in review, and the ones whose pull request it opened) move to `review` and stay with the agent.
 
@@ -1032,7 +1032,7 @@ When:
 
 ### idle_pulls_next
 
-An agent with nothing queued or running is woken with its next ready ticket: the highest tracker priority, then the one ready the longest (policies.pull_ready). For a sub-ticket of an open parent the agent is woken on the parent, so it takes the sub-tickets in the order it planned. A ticket the agent handed back silent (or whose parent it did) is skipped, with a drop that says so, until someone other than the agent acts on it.
+An agent with nothing queued or running is woken with its next ready ticket: the highest tracker priority, then the one ready the longest (policies.pull_ready). For a sub-ticket of an open parent the agent is woken on the parent, so it takes the sub-tickets in the order it planned. A ticket the agent handed back silent (or whose parent it did) is skipped, with a drop that says so, until someone other than the agent acts on it; not after a round that found the ticket in backlog, other than work asked for in chat.
 
 Listens to `agent.idle`. Decides: wake `actor` (kind `assigned`), with its next ready ticket (for a sub-ticket, on its parent).
 

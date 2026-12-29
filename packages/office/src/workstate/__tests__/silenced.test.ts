@@ -105,6 +105,19 @@ describe("silent hand-backs in the work state", () => {
     expect(ws.silencedAt(key, "sam")).toBe(at);
   });
 
+  it("holds nothing after a round that found the ticket in backlog: one the agent moved to ready, as a human asked, is its to start", async () => {
+    const key = await ready();
+    const backlog = { status: "silent", before: { status: "backlog" } };
+    await heard("agent.handed_back", key, SAM, backlog);
+    expect(ws.silencedAt(key, "sam")).toBeUndefined();
+    expect(ws.readyTickets("sam")).toMatchObject([{ key }]);
+
+    // A round a human asked for in chat took the ticket at its start: its silent finish holds it as any other.
+    const chat = { status: "silent", before: { status: "backlog", fromChat: true } };
+    await heard("agent.handed_back", key, SAM, chat);
+    expect(ws.silencedAt(key, "sam")).toBe("2030-01-01T08:00:00.000Z");
+  });
+
   it("is not released by the agent's own events: the restore's echo, its start, its comment, its idle pull", async () => {
     const key = await ready();
     await silentBack(key);

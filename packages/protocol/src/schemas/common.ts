@@ -115,7 +115,7 @@ export const workItemSchema = z.strictObject({
     .string()
     .optional()
     .describe(
-      "Canonical status of the ticket the item is about, as the office knew it when it offered the item, for example backlog or ready. A round on a ticket in backlog starts no new work, except the PM's wakes to start backlog tickets (kinds `capacity` and `reconcile`), which may move it to ready.",
+      "Canonical status of the ticket the item is about, as the office knew it when it offered the item, for example backlog or ready. A round on a ticket in backlog starts no new work, except the PM's wakes to start backlog tickets (kinds `capacity` and `reconcile`), which may move it to ready. In a round a trusted human started (their comment or mention), their ask for the work has the agent assign the ticket and move it to ready, for its assignee's own round.",
     ),
   assignedToYou: z
     .literal(true)

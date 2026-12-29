@@ -29,17 +29,38 @@ function headerLines(item: OfferedWorkItem): string[] {
  */
 const STARTS_BACKLOG = new Set(["chat", "capacity", "reconcile"]);
 
-/** A round on a ticket in backlog, but not a human's request in chat nor the PM's wake to start it: answer, never start the work. */
+/** How the work on a backlog ticket starts, in every backlog note. */
+const BACKLOG_STARTS =
+  "The work starts when a trusted human moves the ticket to ready or active, or asks for the work.";
+
+/**
+ * A round a trusted human started on a backlog ticket (their comment or mention on it): asking for the work is their
+ * go-ahead, so the agent hands it to whoever they asked for, and the assignee starts it in a round of its own.
+ */
+const humanGo = (key: string): string =>
+  `${BACKLOG_STARTS} A trusted human started this round. If they ask for the work to start, for you or a teammate, that is their go-ahead: assign the ticket as they asked (\`ost ticket assign ${key} role:<role>\`, a name, or \`me\`), move it to ready (\`ost ticket move ${key} ready\`), tell them on the ticket who has it, and hand back silent. Its assignee starts the work in a round of its own, so file no ticket and open no pull request here (both are refused in this round). If they only ask or comment, answer it, or update the ticket (its description, its plan), and leave its status and assignee as they are. Backlog is not a blocker: hand back silent, or with your answer, never blocked.`;
+
+/** A round on a backlog ticket that no trusted human started: it answers and starts nothing. */
+const ANSWER_ONLY = `Answer the comment or question, or update the ticket (its description, its plan), and leave its status and assignee as they are. Do not start the work: file no ticket and open no pull request (both are refused in this round). ${BACKLOG_STARTS} Backlog is not a blocker: hand back silent, or with your answer, never blocked.`;
+
+/** The note for a round on a backlog ticket: a human's round may start the work, any other only answers. */
+function backlogNote(item: OfferedWorkItem): string {
+  const key = item.subject?.type === "ticket" ? item.subject.ref : undefined;
+  const ticket = key ? `The ticket ${key}` : "Its ticket";
+  const note = item.trigger === "human" ? humanGo(key ?? "<ticket>") : ANSWER_ONLY;
+  return `${ticket} is in backlog: work planned for later, not started. ${note}`;
+}
+
+/**
+ * A round on a ticket in backlog, but not a human's request in chat nor the PM's wake to start it. A trusted human's
+ * comment or mention that asks for the work starts it; any other round answers and never starts the work.
+ */
 function backlogLines(item: OfferedWorkItem): string[] {
   if (item.ticketStatus !== "backlog" || STARTS_BACKLOG.has(item.kind) || item.origin) {
     return [];
   }
 
-  const ticket = item.subject?.type === "ticket" ? `The ticket ${item.subject.ref}` : "Its ticket";
-  return [
-    "",
-    `${ticket} is in backlog: work planned for later, not started. Answer the comment or question, or update the ticket (its description, its plan), and leave its status and assignee as they are. Do not start the work: file no ticket and open no pull request (both are refused in this round). The work starts when a trusted human moves the ticket to ready or active. Backlog is not a blocker: hand back silent, or with your answer, never blocked.`,
-  ];
+  return ["", backlogNote(item)];
 }
 
 function subjectLine(s: OfferContext["subjects"][number]): string {

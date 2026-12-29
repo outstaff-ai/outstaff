@@ -32,6 +32,16 @@ const releasesOwn = (event: HeardEvent) =>
   (event.type === "agent.started" && event.data["fromChat"] === true);
 
 /**
+ * A silent hand-back of a round that found its ticket in backlog, and that no chat request started, holds nothing: the
+ * idle pull never starts a backlog ticket, and one the agent moved to ready itself, as a human asked, is for it to
+ * start.
+ */
+const onBacklog = (event: HeardEvent) => {
+  const before = event.data["before"] as { status?: unknown; fromChat?: unknown } | undefined;
+  return before?.status === "backlog" && before.fromChat !== true;
+};
+
+/**
  * The silent hand-backs of each agent on each ticket that nothing from anyone else followed (`policies.pull_ready`):
  * an idle pull does not hand the agent that ticket again, and a second silent hand-back on it is taken as blocked.
  */
@@ -68,6 +78,16 @@ export function createSilenced(core: WorkstateCore) {
     return gone.length > 0;
   };
 
+  /** Holds the ticket for the agent of a silent hand-back, unless its round found the ticket in backlog. */
+  const hold = async (ticket: string, event: HeardEvent) => {
+    if (onBacklog(event)) {
+      return;
+    }
+
+    silenced.set(ticket, (silenced.get(ticket) ?? new Map()).set(event.actor.id, event.at));
+    await save();
+  };
+
   return {
     async load() {
       const data = (await store.getSubject(SILENCED_SUBJECT, REF))?.data as
@@ -92,8 +112,7 @@ export function createSilenced(core: WorkstateCore) {
       }
 
       if (event.type === "agent.handed_back" && event.data["status"] === "silent") {
-        silenced.set(ticket, (silenced.get(ticket) ?? new Map()).set(event.actor.id, event.at));
-        await save();
+        await hold(ticket, event);
         return;
       }
 

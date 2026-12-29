@@ -32,7 +32,7 @@ describe("ticket_comment_to_mentioned_agent", () => {
         person: "mira",
         kind: "asked",
         instruction:
-          "sam mentioned you in a comment on ACME-1. Read the comment and judge first whether anything in it is for you: a question you can answer, or an action that is yours. If something is, answer it, or do what it asks, on the ticket, once. A teammate's mention starts no new work: when an agent mentioned you, file no ticket and open no pull request for it (both are refused); propose the work to a trusted human on the ticket instead. If nothing is, end the round silently: no comment and no message; finish with `ost handback silent` and a one-line journal note. Never restate what someone else already said or asked. The ticket stays with its assignee: leave its assignee and status as they are, unless the comment asks you to take the ticket over. ACME-1's status now: active. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work.",
+          "sam mentioned you in a comment on ACME-1. Read the comment and judge first whether anything in it is for you: a question you can answer, or an action that is yours. If something is, answer it, or do what it asks, on the ticket, once. A teammate's mention starts no new work: when an agent mentioned you, file no ticket and open no pull request for it (both are refused); propose the work to a trusted human on the ticket instead. If nothing is, end the round silently: no comment and no message; finish with `ost handback silent` and a one-line journal note. Never restate what someone else already said or asked. The ticket stays with its assignee: leave its assignee and status as they are, unless the comment asks you to take the ticket over, or a trusted human asks in it for the work on a backlog ticket. ACME-1's status now: active. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog until a trusted human asks for the work: then assign it as they asked and move it to ready; otherwise answer or update it, and do not start the work.",
       },
     ]);
 
@@ -104,7 +104,7 @@ describe("ticket_comment_to_mentioned_agent", () => {
     expect(wakes(late, closed)).toEqual([`${ID}: wake mira (asked)`]);
     expect(traceOf(late, closed).decisions[0]).toMatchObject({
       instruction: expect.stringContaining(
-        "ACME-1's status now: done. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work.",
+        "ACME-1's status now: done. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog until a trusted human asks for the work: then assign it as they asked and move it to ready; otherwise answer or update it, and do not start the work.",
       ),
     });
 

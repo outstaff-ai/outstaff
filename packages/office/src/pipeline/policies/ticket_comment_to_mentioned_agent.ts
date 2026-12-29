@@ -21,7 +21,7 @@ export const policy = definePolicy({
   when: {
     all: [{ not: { actor_kind: "automation" } }, BY_HUMAN_OR_OPEN, { agent_mentioned: true }],
   },
-  instruction: `{{actor.id}} mentioned you in a comment on {{ticket}}. Read the comment and judge first whether anything in it is for you: a question you can answer, or an action that is yours. If something is, answer it, or do what it asks, on the ticket, once. ${TEAMMATE_LIMIT}If nothing is, end the round silently: no comment and no message; finish with \`ost handback silent\` and a one-line journal note. Never restate what someone else already said or asked. The ticket stays with its assignee: leave its assignee and status as they are, unless the comment asks you to take the ticket over. ${STATUS_NOW}`,
+  instruction: `{{actor.id}} mentioned you in a comment on {{ticket}}. Read the comment and judge first whether anything in it is for you: a question you can answer, or an action that is yours. If something is, answer it, or do what it asks, on the ticket, once. ${TEAMMATE_LIMIT}If nothing is, end the round silently: no comment and no message; finish with \`ost handback silent\` and a one-line journal note. Never restate what someone else already said or asked. The ticket stays with its assignee: leave its assignee and status as they are, unless the comment asks you to take the ticket over, or a trusted human asks in it for the work on a backlog ticket. ${STATUS_NOW}`,
   decides: WAKE.decides,
   decide(event, ctx): Proposal[] {
     return WAKE.decide(event, ctx).map((p) =>

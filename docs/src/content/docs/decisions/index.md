@@ -54,3 +54,4 @@ Each record explains one decision: the context, what was decided, and what follo
 | [0043](/decisions/0043-agent-follows-its-merge/)                     | An agent's own merge wakes it when it said work follows the merge                            |
 | [0044](/decisions/0044-stack-not-block/)                             | A dependency on code is a stack, not a block                                                 |
 | [0045](/decisions/0045-standing-request-for-changes-is-re-reviewed/) | A standing request for changes is always re-reviewed, past the review-round cap              |
+| [0046](/decisions/0046-human-ask-starts-backlog-ticket/)             | A trusted human's ask on a backlog ticket starts it                                          |

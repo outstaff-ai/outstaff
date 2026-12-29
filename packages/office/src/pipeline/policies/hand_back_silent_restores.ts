@@ -15,6 +15,9 @@ interface Before {
 
   /** The round was queued before the ticket went to a human, blocked: its start left the ticket alone. */
   escalated?: boolean | undefined;
+
+  /** A human asked for the work in chat: its start took the ticket even in backlog. */
+  fromChat?: boolean | undefined;
 }
 
 const beforeOf = (event: PipelineEvent): Before | undefined =>
@@ -74,18 +77,32 @@ const staysActive = (event: PipelineEvent, before: Before, now: string | undefin
   inFlightOf(event).length > 0 && before.status === "ready" && now === STARTED_AS;
 
 /**
- * A round that resumes a ticket the agent blocked (a comment's round on it, or an `unblocked` round): its start left
- * the ticket alone, so there is nothing to put back, and what the agent did stays.
+ * A round on a backlog ticket that no chat request started: its start left the ticket alone, and what the agent did
+ * (assigning it and moving it to ready, as a human asked) stays.
+ */
+const onBacklog = (before: Before | undefined) =>
+  before?.status === "backlog" && before.fromChat !== true;
+
+/** Why the round's start left the ticket alone, so a silent finish restores nothing, if it did. */
+function whyLeftAlone(event: PipelineEvent, ticket: string): string | undefined {
+  const before = beforeOf(event);
+  if (resumedLeftAlone(event.data["kind"], before)) {
+    return `the round resumed ${ticket}, which its start left alone`;
+  }
+
+  return onBacklog(before)
+    ? `the round found ${ticket} in backlog, which its start left alone`
+    : undefined;
+}
+
+/**
+ * A round that resumes a ticket the agent blocked (a comment's round on it, or an `unblocked` round), or one on a
+ * backlog ticket: its start left the ticket alone, so there is nothing to put back, and what the agent did stays.
  */
 function leftAlone(event: PipelineEvent, ctx: PolicyContext): Proposal[] | undefined {
-  const before = beforeOf(event);
-  return ctx.ticket && resumedLeftAlone(event.data["kind"], before)
-    ? [
-        {
-          type: "drop",
-          reason: `the round resumed ${ctx.ticket}, which its start left alone: nothing to restore, and what the agent changed stays`,
-        },
-      ]
+  const why = ctx.ticket && whyLeftAlone(event, ctx.ticket);
+  return why
+    ? [{ type: "drop", reason: `${why}: nothing to restore, and what the agent changed stays` }]
     : undefined;
 }
 
@@ -120,7 +137,7 @@ function restore(event: PipelineEvent, ctx: PolicyContext): Proposal[] {
 export const policy = definePolicy({
   id: "hand_back_silent_restores",
   summary:
-    "A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A round that resumes a ticket the agent blocked (a comment's round on the blocked ticket, or an `unblocked` round) restores nothing: its start left the ticket alone, so what the agent did (taking the ticket, say) stays. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review too, and stay with the agent. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again. A peer's review round restores nothing: the ticket is the author's.",
+    "A silent hand-back leaves the ticket as it was before the round: what the round's start changed (the move to active, the assignment to the agent) is undone, for the agent. A field someone changed since is left alone, and so is a parent the agent kept active for its open sub-tickets. A round that resumes a ticket the agent blocked (a comment's round on the blocked ticket, or an `unblocked` round) restores nothing: its start left the ticket alone, so what the agent did (taking the ticket, say) stays. Nor does a round on a backlog ticket that no chat request started: what the agent did as a human asked (assigning the ticket and moving it to ready) stays. A ticket the round found ready that waits on work in flight stays active: back in ready, the idle pull would only start it again. The work item's other tickets awaiting review go to review too, and stay with the agent. A blocked hand-back the office found waiting on work in flight (the ticket's pull requests open for review, its sub-tickets in review or with an agent) comes as silent, and its trace names that work: no PM is woken, and no human is told again. A peer's review round restores nothing: the ticket is the author's.",
   on: ["agent.handed_back"],
   when: { all: [{ hand_back_status: ["silent"] }, NOT_CLOSED, NOT_PEER_REVIEW] },
   decides: `act for the agent: move the ticket back to the status it had before the round, and assign it back to whom it had, for each of the two still as the round's start set it; ${HANDED_IN}`,

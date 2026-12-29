@@ -97,8 +97,9 @@ const ANSWER_INSTEAD =
  * may answer, comment, route existing work and hand back, but files no ticket and opens no pull request; it puts the
  * proposal to a trusted human instead. Work an approved ticket needs is not new work, though: a question's answer
  * tells the asker to file it from its own round on that ticket. A pull request for the agent's own assigned ticket is the exception: the ticket
- * is its to work on. A round on a ticket in backlog (a comment or a mention on it) starts nothing either: the work
- * starts when a human moves the ticket on, or asks for it in chat. Other rounds a human started, and work on an
+ * is its to work on. A round on a ticket in backlog (a comment or a mention on it) files and opens nothing either:
+ * the work starts when a human moves the ticket on, or asks for it; a human's ask is met by assigning the ticket and
+ * moving it to ready, for its assignee's own round. Other rounds a human started, and work on an
  * assigned ticket, are not limited.
  */
 export function requireHumanStarted(env: AgentEnv, what: "file a ticket" | "open a pull request") {
@@ -114,7 +115,7 @@ export function requireHumanStarted(env: AgentEnv, what: "file a ticket" | "open
   if (round && onBacklog(round)) {
     throw new PortError(
       "forbidden",
-      `This round is on a ticket in backlog, so it does not ${what}: backlog is work planned for later, and it starts only when a trusted human moves the ticket to ready or active, or asks for the work in chat. Answer the comment or update the ticket instead (its description, its plan, a proposal), then hand back. Backlog is not a blocker: hand back silent, or with the answer, never blocked.`,
+      `This round is on a ticket in backlog, so it does not ${what}: backlog is work planned for later, and it starts only when a trusted human moves the ticket to ready or active, or asks for the work. When a trusted human asked for it in this round, assign the ticket as they asked and move it to ready instead: its assignee starts the work in a round of its own. Otherwise answer the comment or update the ticket (its description, its plan, a proposal). Then hand back. Backlog is not a blocker: hand back silent, or with the answer, never blocked.`,
     );
   }
 }

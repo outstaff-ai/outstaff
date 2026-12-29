@@ -82,6 +82,7 @@ async function beforeOf(
         status?: string;
         assignee?: { id: string; kind: string };
         escalated?: boolean;
+        fromChat?: boolean;
       }
     | undefined;
 
@@ -90,6 +91,7 @@ async function beforeOf(
         status: start.status,
         ...(start.assignee ? { assignee: start.assignee } : {}),
         ...(start.escalated ? { escalated: true } : {}),
+        ...(start.fromChat ? { fromChat: true } : {}),
       }
     : undefined;
 }

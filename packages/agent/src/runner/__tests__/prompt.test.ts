@@ -671,11 +671,18 @@ describe("buildWorkPrompt backlog", () => {
     kind: string,
     ticketStatus: string | undefined,
     subject = { type: "ticket", ref: "ACME-9" },
+    trigger: "agent" | "automation" | "human" = "agent",
   ): Offer => {
     const o = offer();
     return {
       ...o,
-      workItem: { ...o.workItem, kind, subject, ...(ticketStatus ? { ticketStatus } : {}) },
+      workItem: {
+        ...o.workItem,
+        kind,
+        subject,
+        trigger,
+        ...(ticketStatus ? { ticketStatus } : {}),
+      },
     };
   };
 
@@ -684,11 +691,37 @@ describe("buildWorkPrompt backlog", () => {
       const prompt = buildWorkPrompt(on(kind, "backlog"), { resumed: false });
       expect(prompt).toContain("The ticket ACME-9 is in backlog: work planned for later");
       expect(prompt).toContain("file no ticket and open no pull request");
+      expect(prompt).toContain(
+        "The work starts when a trusted human moves the ticket to ready or active, or asks for the work.",
+      );
+
       expect(prompt).toContain("Backlog is not a blocker: hand back silent");
+      expect(prompt).not.toContain("that is their go-ahead");
     }
 
-    const onPr = on("ci_failed", "backlog", { type: "pr", ref: "acme/app#3" });
+    const onPr = on("ci_failed", "backlog", { type: "pr", ref: "acme/app#3" }, "automation");
     expect(buildWorkPrompt(onPr, { resumed: false })).toContain("Its ticket is in backlog");
+  });
+
+  it("tells a round a trusted human started on a backlog ticket that their ask for the work starts it", () => {
+    for (const kind of ["ticket_comment", "asked"]) {
+      const human = on(kind, "backlog", { type: "ticket", ref: "ACME-9" }, "human");
+      const prompt = buildWorkPrompt(human, { resumed: false });
+      expect(prompt).toContain("The ticket ACME-9 is in backlog: work planned for later");
+      expect(prompt).toContain(
+        "If they ask for the work to start, for you or a teammate, that is their go-ahead: assign the ticket as they asked (`ost ticket assign ACME-9 role:<role>`, a name, or `me`), move it to ready (`ost ticket move ACME-9 ready`), tell them on the ticket who has it, and hand back silent.",
+      );
+
+      expect(prompt).toContain("Its assignee starts the work in a round of its own");
+      expect(prompt).toContain(
+        "If they only ask or comment, answer it, or update the ticket (its description, its plan), and leave its status and assignee as they are.",
+      );
+    }
+
+    const onPr = on("review_feedback", "backlog", { type: "pr", ref: "acme/app#3" }, "human");
+    const prompt = buildWorkPrompt(onPr, { resumed: false });
+    expect(prompt).toContain("Its ticket is in backlog");
+    expect(prompt).toContain("`ost ticket move <ticket> ready`");
   });
 
   it("says nothing of backlog for a human's chat request or a ticket that is not in backlog", () => {

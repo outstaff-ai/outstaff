@@ -35,7 +35,7 @@ describe("a ticket in backlog stays in backlog", () => {
     expect(decisions(comment, backlog)).toEqual(["wake sam (ticket_comment) on ticket ACME-1"]);
     expect(traceOf(comment, backlog).decisions[0]).toMatchObject({
       instruction: expect.stringContaining(
-        "ACME-1's status now: backlog. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog: answer or update it, and do not start the work.",
+        "ACME-1's status now: backlog. A done or canceled ticket stays closed unless the comment asks to reopen it. A ticket in backlog stays in backlog until a trusted human asks for the work: then assign it as they asked and move it to ready; otherwise answer or update it, and do not start the work.",
       ),
     });
 
@@ -51,9 +51,16 @@ describe("a ticket in backlog stays in backlog", () => {
     }
   });
 
-  it("starts when a human moves it to ready: the idle pull wakes the agent and the round makes it active", () => {
-    const moved = onTicket("ticket.moved", { data: { ...moveData("ready"), from: "backlog" } });
-    expect(decisions(moved, ready).filter((d) => d.startsWith("wake"))).toEqual([]);
+  it("starts when a human, or the agent a human asked, moves it to ready: the idle pull wakes the agent and the round makes it active", () => {
+    // The PM a human asked on the ticket to have sam work on it moves it the same way, once she assigned it.
+    for (const actor of [ADA, { kind: "agent" as const, id: "pia" }]) {
+      const moved = onTicket("ticket.moved", {
+        actor,
+        data: { ...moveData("ready"), from: "backlog" },
+      });
+
+      expect(decisions(moved, ready).filter((d) => d.startsWith("wake"))).toEqual([]);
+    }
 
     const idle = event("agent.idle", { actor: SAM });
     const next = { ...ready, ready: { sam: [{ key: "ACME-1", readyAt: "2026-10-05T09:00:00Z" }] } };
