@@ -54,7 +54,7 @@
   "devDependencies": {
     "@outstaff/testing.core": "workspace:*",
     "@types/semver": "7.8.0",
-    "tsx": "4.23.15",
+    "tsx": "4.23.18",
     "vitest": "5.0.5"
   },
   "peerDependencies": {
