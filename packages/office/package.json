@@ -55,7 +55,7 @@
     "@outstaff/agent": "workspace:*",
     "@outstaff/testing.itsaplan": "workspace:*",
     "@outstaff/testing.office": "workspace:*",
-    "tsx": "4.23.15"
+    "tsx": "4.23.18"
   },
   "bin": {
     "outstaff-office": "./dist/main.js"
